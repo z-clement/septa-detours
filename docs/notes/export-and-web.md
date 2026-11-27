@@ -933,3 +933,24 @@ gave Claude a free hand on these, with your decisions on the open ones.
   `web/test/` was loaded as a module (`MODULE_NOT_FOUND`). The command is now `node --test
   web/test/*.test.js` (the shell expands it), checked on Node 20 and 24:
   179 pass on both.
+
+## Mobile pass (`docs/mobile-plan.md`, from 2026-11-27)
+
+- **M1, free sheet heights** (pure first, then the switch): `sheet.js`
+  stores the sheet as a **fraction of the viewport's height**, not
+  pixels (Claude's call, after reading `state.js`): `focus()` and the
+  search box raise it inside the store, which doesn't know the
+  viewport, and a turned phone keeps the same share of the screen.
+  `SHEET_STOPS` peek 0 / half 0.5 / full 0.9; `sheetPx` (kept between
+  peek, never above half, and full), `sheetFractionAt` (where a drag
+  ends; snaps to exactly 0 or 0.9 at the limits, so peek and full
+  survive a resize), `nextStop` (taps: the next stop at least
+  `SHEET_TAP_MIN_PX` 24 px up, else peek; compared in pixels, so a
+  short landscape phone goes peek -> full). The store: `cycleSheet
+  (viewportHeight)`, `raiseSheet` and `focus` with `Math.max` (safe:
+  `sheetPx` never falls as the fraction rises), `setSheet`.
+  `data-sheet` is `peek` / `open` (app.css only reads `peek`). Headless
+  check at 390 x 844: taps half -> full -> peek, a route from peek
+  raises to half, labels and `aria-expanded` follow. Headless pages
+  have no focus (`document.hasFocus()` false), so `.focus()` fires no
+  event there: dispatch one to check the search box's raise.

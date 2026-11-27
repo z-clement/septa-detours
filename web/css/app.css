@@ -306,7 +306,7 @@ body {
 
 /* Below 700 px the map fills the screen and the sidebar sits over its
    bottom as a sheet. Its height comes from main.js (sheet.js's
-   `sheetHeightPx`, as `--sheet-height` on <html>), the same number the
+   `sheetPx`, as `--sheet-height` on <html>), the same number the
    map's fit and pan leave room for; MapLibre's bottom controls (the
    attribution) sit just above it. */
 @media (max-width: 699px) {

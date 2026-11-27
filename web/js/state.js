@@ -5,7 +5,7 @@
 // PURE: no DOM, no `maplibregl`, no fetch (main.js reads and writes
 // `location.hash`; this module only parses and formats it).
 
-import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
+import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
 
 /**
  * @typedef {object} State
@@ -15,8 +15,9 @@ import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
  * @property {string} search the search box's text
  * @property {ReadonlySet<string>} modes the modes switched on
  * @property {Date} now the time detour timing is computed at
- * @property {string} sheet the mobile bottom sheet's height (sheet.js);
- *   kept on wide screens too, where it does nothing
+ * @property {number} sheet the mobile bottom sheet's height, a fraction of
+ *   the viewport's (sheet.js); kept on wide screens too, where it does
+ *   nothing
  */
 
 /**
@@ -37,8 +38,9 @@ import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
  *   setSearch: (text: string) => void,
  *   toggleMode: (mode: string) => void,
  *   setNow: (now: Date) => void,
- *   cycleSheet: () => void,
- *   raiseSheet: (atLeast: string) => void,
+ *   cycleSheet: (viewportHeight: number) => void,
+ *   raiseSheet: (atLeast: number) => void,
+ *   setSheet: (fraction: number) => void,
  * }}
  */
 export function createState({ modes, now }) {
@@ -82,7 +84,11 @@ export function createState({ modes, now }) {
       if (key === null) {
         update({ focus: null, selectedDetour: null });
       } else {
-        update({ focus: key, selectedDetour: detour, sheet: raisedSheet(state.sheet, "half") });
+        update({
+          focus: key,
+          selectedDetour: detour,
+          sheet: Math.max(state.sheet, SHEET_STOPS.half),
+        });
       }
     },
     setSearch(text) {
@@ -104,13 +110,20 @@ export function createState({ modes, now }) {
         update({ now: date });
       }
     },
-    // The sheet's handle: the next height in tap order.
-    cycleSheet() {
-      update({ sheet: nextSheet(state.sheet) });
+    // The sheet's handle: the next stop up (sheet.js's `nextStop`, which
+    // compares in pixels, hence the viewport).
+    cycleSheet(viewportHeight) {
+      update({ sheet: nextStop(state.sheet, viewportHeight) });
     },
-    // Make room for something (a focused route, the search box); never lowers.
+    // Make room for something (the search box): at least `atLeast`, a
+    // `SHEET_STOPS` value; never lowers. A higher fraction is never a
+    // lower height (sheet.js's `sheetPx`), so fractions compare.
     raiseSheet(atLeast) {
-      update({ sheet: raisedSheet(state.sheet, atLeast) });
+      update({ sheet: Math.max(state.sheet, atLeast) });
+    },
+    // Where a drag let go (sheet.js's `sheetFractionAt`).
+    setSheet(fraction) {
+      update({ sheet: fraction });
     },
   };
 }

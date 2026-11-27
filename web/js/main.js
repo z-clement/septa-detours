@@ -25,7 +25,7 @@ import {
   timingCounts,
   visibleRoutes,
 } from "./routes.js";
-import { SHEET_HEIGHTS, nextSheet, sheetHeightPx } from "./sheet.js";
+import { SHEET_STOPS, nextStop, sheetPx } from "./sheet.js";
 import { createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
 import { createState, formatHash, parseHash } from "./state.js";
 
@@ -115,23 +115,24 @@ async function main() {
 
   // Pixels the sheet hides at the map's bottom: 0 on wide screens.
   const coverBottom = () =>
-    NARROW.matches ? sheetHeightPx(store.get().sheet, window.innerHeight) : 0;
+    NARROW.matches ? sheetPx(store.get().sheet, window.innerHeight) : 0;
   const handle = document.getElementById("sheet-handle");
   const sidebar = document.getElementById("sidebar");
   const applySheet = ({ sheet }) => {
-    sidebar.dataset.sheet = sheet; // app.css hides all but the status at peek
+    const viewportHeight = window.innerHeight;
+    const px = sheetPx(sheet, viewportHeight);
+    const peeking = px === sheetPx(SHEET_STOPS.peek, viewportHeight);
+    // app.css hides all but the status at peek.
+    sidebar.dataset.sheet = peeking ? "peek" : "open";
     // On <html>: the sheet and MapLibre's bottom controls both read it.
-    document.documentElement.style.setProperty(
-      "--sheet-height",
-      `${sheetHeightPx(sheet, window.innerHeight)}px`,
-    );
+    document.documentElement.style.setProperty("--sheet-height", `${px}px`);
     // Whether the next tap raises or lowers it.
-    const raises = SHEET_HEIGHTS.indexOf(nextSheet(sheet)) > SHEET_HEIGHTS.indexOf(sheet);
+    const raises = sheetPx(nextStop(sheet, viewportHeight), viewportHeight) > px;
     handle.setAttribute("aria-label", raises ? "Show more of the panel" : "Show less of the panel");
-    handle.setAttribute("aria-expanded", String(sheet !== "peek"));
+    handle.setAttribute("aria-expanded", String(!peeking));
   };
   applySheet(store.get());
-  handle.addEventListener("click", store.cycleSheet);
+  handle.addEventListener("click", () => store.cycleSheet(window.innerHeight));
   // Heights are fractions of the viewport (rotation, the URL bar).
   window.addEventListener("resize", () => applySheet(store.get()));
 
@@ -175,7 +176,7 @@ async function main() {
   });
   // Typing on a phone: the keyboard takes half the screen, so the sheet
   // goes full (decided). Harmless on wide screens (no sheet there).
-  searchElement.addEventListener("focus", () => store.raiseSheet("full"));
+  searchElement.addEventListener("focus", () => store.raiseSheet(SHEET_STOPS.full));
   // One listener for every row (rows are rebuilt on each render).
   listElement.addEventListener("click", (event) => {
     const row = event.target.closest(".route-row");
