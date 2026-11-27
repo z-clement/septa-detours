@@ -1,6 +1,7 @@
 # SEPTA Detours
 
 [![test](https://github.com/z-clement/septa-detours/actions/workflows/test.yml/badge.svg)](https://github.com/z-clement/septa-detours/actions/workflows/test.yml)
+[![publish](https://github.com/z-clement/septa-detours/actions/workflows/publish.yml/badge.svg)](https://github.com/z-clement/septa-detours/actions/workflows/publish.yml)
 
 A live map of the detours on SEPTA's buses, trolleys and trains, updated
 every 15 minutes: **https://z-clement.github.io/septa-detours/**
