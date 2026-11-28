@@ -24,7 +24,7 @@ test("createState starts on the overview with every mode on", () => {
   const state = createState({ modes: MODES, now: NOW }).get();
   assert.deepEqual(
     { ...state, modes: [...state.modes] },
-    { focus: null, selectedDetour: null, search: "", modes: MODES, now: NOW, sheet: HALF },
+    { focus: null, selectedDetour: null, search: "", modes: MODES, now: NOW, location: null, sheet: HALF },
   );
   assert.ok(Object.isFrozen(state));
 });
@@ -88,6 +88,24 @@ test("setSearch and setNow notify their own key", () => {
   );
   assert.equal(store.get().search, "21");
   assert.equal(store.get().now, later);
+});
+
+test("setLocation keeps a frozen copy; the same place again is no change", () => {
+  const { store, calls } = recorded();
+  const point = { lon: -75.1652, lat: 39.9526, accuracy: 20 };
+  store.setLocation(point);
+  assert.deepEqual(store.get().location, { lon: -75.1652, lat: 39.9526 });
+  assert.ok(Object.isFrozen(store.get().location));
+  point.lon = 0; // the caller's object isn't kept
+  assert.equal(store.get().location.lon, -75.1652);
+  store.setLocation({ lon: -75.1652, lat: 39.9526 });
+  store.setLocation({ lon: -75.1652, lat: 39.9601 }); // moved north
+  store.setLocation({ lon: -75.17, lat: 39.9601 }); // and west
+  assert.deepEqual(
+    calls.map(([changed]) => changed),
+    [["location"], ["location"], ["location"]],
+  );
+  assert.deepEqual(store.get().location, { lon: -75.17, lat: 39.9601 });
 });
 
 test("toggleMode switches a mode off and on with a new Set each time", () => {

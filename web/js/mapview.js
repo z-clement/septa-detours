@@ -104,6 +104,8 @@ export function createMap(container) {
     center: PHILLY_CENTER,
     zoom: 11,
     attributionControl: false,
+    // The locate button's tooltip and label (mobile plan M4).
+    locale: { "GeolocateControl.FindMyLocation": LOCATE_LABEL },
   });
   map.addControl(new maplibregl.NavigationControl());
   // Compact: an (i) button that opens the credits, not a two-line box
@@ -687,6 +689,59 @@ const FIT_PADDING_PX = 40;
 export function fitPadding(coverBottom) {
   const p = FIT_PADDING_PX;
   return { top: p, right: p, bottom: p + coverBottom, left: p };
+}
+
+/** The locate button's tooltip and label: says where the location goes. */
+const LOCATE_LABEL = "Show my location (it stays on this device)";
+
+/** How close the camera comes to a found location: a few blocks around. */
+const LOCATION_ZOOM = 15;
+
+/**
+ * Add the locate button (mobile plan M4): MapLibre's `GeolocateControl`,
+ * under the zoom buttons, one reading per tap (no tracking: lighter on
+ * the battery; tap again to update), with a dot and an accuracy circle.
+ * The browser asks for permission first; the location goes only to
+ * `onLocate` (the site has no server). When it fails (denied, no fix),
+ * the control shows it on its button; nothing else changes.
+ *
+ * The control's own camera move ignores the sheet, so `onLocate` should
+ * move the camera itself (`showLocation`); it runs straight after, which
+ * replaces the control's move before it's drawn.
+ *
+ * @param {maplibregl.Map} map
+ * @param {(point: {lon: number, lat: number}) => void} onLocate
+ */
+export function addLocate(map, onLocate) {
+  const control = new maplibregl.GeolocateControl({
+    positionOptions: { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    trackUserLocation: false,
+    fitBoundsOptions: { maxZoom: LOCATION_ZOOM },
+  });
+  map.addControl(control);
+  control.on("geolocate", (position) => {
+    onLocate({ lon: position.coords.longitude, lat: position.coords.latitude });
+  });
+  control.on("error", (error) => console.warn("Couldn't find your location:", error.message));
+}
+
+/**
+ * Move the camera to a location (animated), clear of the sheet: zoomed to
+ * `LOCATION_ZOOM`, or kept if already closer.
+ *
+ * `offset`, not `padding`: padding on a camera move stays on the map and
+ * would shift every later move.
+ *
+ * @param {maplibregl.Map} map
+ * @param {{lon: number, lat: number}} point
+ * @param {number} [coverBottom] pixels hidden at the map's bottom
+ */
+export function showLocation(map, point, coverBottom = 0) {
+  map.easeTo({
+    center: [point.lon, point.lat],
+    zoom: Math.max(map.getZoom(), LOCATION_ZOOM),
+    offset: [0, -coverBottom / 2],
+  });
 }
 
 /** The closest the camera zooms when framing detours: a short detour

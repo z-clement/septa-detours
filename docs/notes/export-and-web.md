@@ -997,3 +997,15 @@ gave Claude a free hand on these, with your decisions on the open ones.
   `cdp` step in `steps.mjs`): portrait top 47 / bottom 34, landscape
   left and right 47 / bottom 21, and 1200 x 800 unchanged (320 px). Not
   checked on a real iPhone.
+- **M4, locate me**: `mapview.addLocate` (MapLibre's
+  `GeolocateControl`, under the zoom buttons; one reading per tap, no
+  tracking: battery, and a rider at a stop needs one) with its label
+  set through the map's `locale` ("Show my location (it stays on this
+  device)"); `showLocation` eases there with an `offset` clear of the
+  sheet (not `padding`, which would stay on the map for every later
+  move); it runs from the `geolocate` event, straight after the
+  control's own move, which it replaces. The store keeps `location`
+  (`setLocation`, compared by coordinates, frozen) for M5. README: a
+  "Your location" line. Headless: CDP `Browser.grantPermissions` +
+  `Emulation.setGeolocationOverride` (City Hall): the dot lands at y 211,
+  the middle of the 422 px above the half sheet.

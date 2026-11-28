@@ -10,11 +10,13 @@ import { focusAnnouncement, loadErrorText, staleNotice, statusLine } from "./for
 import {
   addClickHandler,
   addLegend,
+  addLocate,
   addOverviewLayers,
   createMap,
   fitPadding,
   fitDetours,
   fitRoute,
+  showLocation,
 } from "./mapview.js";
 import {
   detouredRoutes,
@@ -93,6 +95,12 @@ async function main() {
   // Open where there's room for it: not on phones (the sheet), nor on a
   // short screen (a phone turned sideways), where it hides a third of
   // the map.
+  // The locate button (M4): the location goes to the store (the "Near
+  // you" group reads it), and the camera, clear of the sheet.
+  addLocate(map, (point) => {
+    store.setLocation(point);
+    showLocation(map, point, coverBottom());
+  });
   const { showLegendFor } = addLegend(map, { open: !NARROW.matches && !SHORT.matches });
   showStatus(statusLine(site.status));
   const staleElement = document.getElementById("stale");
