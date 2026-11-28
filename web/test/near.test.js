@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NEAR_MAX_M, distanceToLineM, nearbyRows, routesNear } from "../js/near.js";
+import {
+  NEAR_MAX_M,
+  autoLocateOutcome,
+  distanceToLineM,
+  mayAskForLocation,
+  nearbyRows,
+  routesNear,
+} from "../js/near.js";
 
 // City Hall. Expected distances are geo.py's distance_to_line_m on the
 // same coordinates (the pipeline's method, which near.js follows).
@@ -125,4 +132,67 @@ test("nearbyRows: the shown routes only, in the near order", () => {
     { route: bus2, metres: 1585 },
   ]);
   assert.deepEqual(nearbyRows(near, []), []);
+});
+
+/** A `navigator.permissions` whose geolocation query answers `state`
+ * (a PermissionStatus's states: "granted", "prompt", "denied"). */
+function permissionsSaying(state) {
+  const asked = [];
+  return {
+    asked,
+    query: async (descriptor) => {
+      asked.push(descriptor);
+      return { state };
+    },
+  };
+}
+
+test("mayAskForLocation: asks unless geolocation is denied", async () => {
+  for (const [state, expected] of [
+    ["granted", true],
+    ["prompt", true],
+    ["denied", false],
+  ]) {
+    const permissions = permissionsSaying(state);
+    assert.equal(await mayAskForLocation(permissions), expected, state);
+    assert.deepEqual(permissions.asked, [{ name: "geolocation" }]);
+  }
+});
+
+test("mayAskForLocation: no Permissions API, or a query that fails, asks", async () => {
+  assert.equal(await mayAskForLocation(undefined), true);
+  const rejecting = { query: async () => Promise.reject(new TypeError("not supported")) };
+  assert.equal(await mayAskForLocation(rejecting), true);
+  const throwing = {
+    query: () => {
+      throw new TypeError("not supported");
+    },
+  };
+  assert.equal(await mayAskForLocation(throwing), true);
+});
+
+test("autoLocateOutcome: kept with a route near; moved only on the overview", () => {
+  const near = routesNear(network([["bus-21", WEST], ["bus-42", EAST]]), CITY_HALL).length;
+  assert.equal(near, 2);
+  assert.deepEqual(autoLocateOutcome({ nearCount: near, focus: null }), {
+    keep: true,
+    move: true,
+  });
+  assert.deepEqual(autoLocateOutcome({ nearCount: near, focus: "bus-21" }), {
+    keep: true,
+    move: false,
+  });
+});
+
+test("autoLocateOutcome: nothing near is neither kept nor moved", () => {
+  // Pittsburgh: no SEPTA route within a mile.
+  const pittsburgh = { lon: -79.9959, lat: 40.4406 };
+  const near = routesNear(network([["bus-21", WEST]]), pittsburgh).length;
+  assert.equal(near, 0);
+  for (const focus of [null, "bus-21"]) {
+    assert.deepEqual(autoLocateOutcome({ nearCount: near, focus }), {
+      keep: false,
+      move: false,
+    });
+  }
 });

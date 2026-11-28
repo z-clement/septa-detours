@@ -105,3 +105,45 @@ export function nearbyRows(near, shown) {
     .filter(({ key }) => byKey.has(key))
     .map(({ key, metres }) => ({ route: byKey.get(key), metres }));
 }
+
+/**
+ * Whether the page may ask for the rider's location on load (asked on
+ * every load unless it's been refused: decided 2026-11-28).
+ *
+ * False only when the Permissions API says "denied": asking again would
+ * fail without a prompt. With no Permissions API (older Safari), or a
+ * query that throws (iOS 16 rejects it), it asks, as MapLibre's own
+ * check does.
+ *
+ * @param {{query: (descriptor: {name: string}) => Promise<{state: string}>} | undefined} permissions
+ *   `navigator.permissions`
+ * @returns {Promise<boolean>}
+ */
+export async function mayAskForLocation(permissions) {
+  if (permissions === undefined) {
+    return true;
+  }
+  try {
+    const { state } = await permissions.query({ name: "geolocation" });
+    return state !== "denied";
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * What a location found on load (not by the locate button) does.
+ *
+ * `keep`: the location goes to the store, so the list shows "Near you";
+ * only with a route within a mile (someone far from the region keeps the
+ * list as it was). `move`: the camera goes there too, only when the page
+ * didn't open on a route (a shared route link stays on its route).
+ *
+ * @param {{nearCount: number, focus: string | null}} found `nearCount`:
+ *   `routesNear`'s length for the location; `focus`: the focused route
+ * @returns {{keep: boolean, move: boolean}}
+ */
+export function autoLocateOutcome({ nearCount, focus }) {
+  const keep = nearCount > 0;
+  return { keep, move: keep && focus === null };
+}
