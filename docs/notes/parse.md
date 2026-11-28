@@ -37,8 +37,8 @@ Decisions:
 Open (in `parse_detour`'s docstring; still undecided, see `../backlog.md`):
 - Whether recurring windows and message/API mismatches add an issue
   (adding one makes most notices `partial`).
-- A `kind` field (reroute / stop closure / relocation) would change
-  `model.py`: flag it before changing.
+- ~~A `kind` field~~ (done 2026-11-28, mobile plan M8: see "Kind"
+  below).
 
 Done: `parse/text.py::clean_text` = `" ".join(raw.split()) or None`.
 Decided: inner whitespace runs collapse to one space (typing slips in 9
@@ -279,3 +279,21 @@ stale `.pyc` made a same-length `23`->`24` mutant look survived.
   route 44 #3 (`9am -11:59`) joins `NOT_COMPLETE`; a new `HOURS` pin
   lists the 8 fixture items with hours (103 #0-1, 2 #0, 24 #2-3, 32 #2
   overnight, 61 #0-1).
+
+## Kind (mobile plan M8, 2026-11-28)
+
+`model.py`: `type NoticeKind = Literal["detour", "stop_closure"]`,
+`DetourNotice.kind` (default `"detour"`, so older output reads back;
+flagged in the plan, 2026-11-27). Your decision: unclear or mixed is a
+detour, never "just a closed stop". `parse/kind.py::notice_kind(message)`:
+`stop_closure` when the message has the word `stop(s)` and a discontinue
+word (`\bdisc?onti`: also the real typo "disontiuned") and no `via`
+(`\bvia`, wider than steps.py's, so a route parse can't follow still
+counts). A first version also took the route steps; the mutation check
+showed they never mattered (steps need a `via`), so they went. Real
+(snapshot `2026-11-27T160311Z`): 31 of 131 notices are closures (24
+distinct messages); the only messages naming a stop that stay detours
+are the BSO "Clothespin stop" relocations. Pin:
+`STOP_CLOSURES` in `test_notice.py` (15 fixture items; breaks on purpose
+when a fixture is added). ty: one more diagnostic (`make_notice`'s
+`**dict`, as predicted), 51.

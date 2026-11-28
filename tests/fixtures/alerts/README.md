@@ -40,13 +40,13 @@ parser exists; parse tests are built from it. LS/LE = `location_start` /
 | `rr_route_mfo` | - | Owl *bus* (route `MFO`) with an `rr_` id and mode "Market/ Frankford" | match must not treat it as rail |
 | `rr_route_mfo` | 0 | "W/B"; every turn ends in a doubled comma | WB |
 | `rr_route_mfo` | 1 | "Schuykill" typo in LS; message ends with trailing spaces | EB |
-| `rr_route_mfo` | 2, 3 | Stop closure, not a reroute; "until 12/3126" (date typo) | direction EB / WB; end from API; stop-closure kind (open question) |
+| `rr_route_mfo` | 2, 3 | Stop closure, not a reroute; "until 12/3126" (date typo) | direction EB / WB; end from API; kind `stop_closure` |
 | `bus_route_64` | - | `advisory` holds ~650 chars of HTML | ignored by detour parsing |
 | `bus_route_64` | 1 | Blank LS *and* LE; two stops in one message ("4th & Washington,, Moyamensing &, Washington") | unknown (no LS) |
 | `bus_route_64` | 2 | Blank LS and LE; single stop in message | unknown (no LS) |
 | `bus_route_64` | 3, 4 | "Eastbound" / "Westbound" spelled out, at the end; "Until 23:59" (24-hour); same text also on routes 12 and 79 | EB / WB |
 | `bus_route_64` | 5 | Clean reroute with no time text in the message at all | complete, WB |
-| `bus_route_6` | 0 | Canonical discontinued stop: blank LE, no direction, 4-digit year | stop-closure kind; no direction -> partial |
+| `bus_route_6` | 0 | Canonical discontinued stop: blank LE, no direction, 4-digit year | kind `stop_closure`; no direction -> partial |
 | `bus_route_9` | 0 | Closure in prose, typo "disontiuned"; LS is the *replacement* boarding spot and LE the closed stop | NB; LS/LE meaning differs from reroutes |
 | `bus_route_7` | 0 | Dash shorthand "L-Fairmount R--23rd L-, Spring Garden" (double dash, turn split across a comma); "3pm - 2am 11/25/26, - 11/26/26"; reason double space | SB |
 | `bus_route_7` | 1 | LS "22nd  &  Chestnut" (double spaces on both sides) | NB; LS inner spaces collapsed? (decide) |
@@ -61,7 +61,7 @@ parser exists; parse tests are built from it. LS/LE = `location_start` /
 | `bus_route_49` | 5 | "Pennsylvania,Rg Rt" ("Rg Rt", no space after comma); "Left on Vine,," | NB |
 | `bus_route_61` | 0, 1 | LS "Ridge Ave & Ridge Ave"; "Stay on Ridge Ave" (no turns); #1 message says 5:30pm, API end says 5:00 PM | SB / NB |
 | `rr_route_bso` | - | Owl bus with an `rr_` id, mode "Broad Street Line" | match must not treat it as rail |
-| `rr_route_bso` | 0, 1 | Stop *relocation* ("Clothespin stop"), neither reroute nor closure; direction after the time ("Until 12/31/26 11:59pm SB,"); "15th & MArket"; broken parens "(, Clothespin Side )" | SB / NB; kind unclear |
+| `rr_route_bso` | 0, 1 | Stop *relocation* ("Clothespin stop"), neither reroute nor closure; direction after the time ("Until 12/31/26 11:59pm SB,"); "15th & MArket"; broken parens "(, Clothespin Side )" | SB / NB; kind unclear, so `detour` (decided 2026-11-27) |
 | `bus_route_32` | 0 | Truncated ending "Hunting Park Ave,Reg R" | NB |
 | `bus_route_32` | 2 | "Monday thru Wednesday, 7:00PM to 5:00AM": overnight recurring window, no dates in message; "Ben Franklinn Pkwy" | NB; recurrence -> issue |
 | `bus_route_44` | 0 | Closure with direction *before* the location ("24/7 EB 5th St & Market St") | EB |

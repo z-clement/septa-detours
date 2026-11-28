@@ -13,6 +13,7 @@ from septa_detours.model import DetourNotice, Direction, Location, SourceText
 from septa_detours.parse._api import ApiDetour, ApiRoute, read_snapshot
 from septa_detours.parse.direction import find_directions
 from septa_detours.parse.hours import parse_daily_hours
+from septa_detours.parse.kind import notice_kind
 from septa_detours.parse.location import parse_location
 from septa_detours.parse.steps import parse_route_steps
 from septa_detours.parse.text import clean_text
@@ -96,8 +97,9 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
           ``daily_hours``, or ``None`` with no issue when the message gives
           none; hours it can't read without guessing add an ``hours:``
           issue (decided 2026-11-26: unclear beats wrong).
-        - Stop closures vs reroutes: the model has no ``kind`` field yet.
-          Adding one changes ``model.py`` (flag it first).
+        - Stop closures vs reroutes (``notice_kind``, decided
+          2026-11-27): ``kind``, from the message; unclear is
+          ``"detour"``. Never an issue.
         - Route steps (``parse_route_steps``): the message's path, or
           ``()`` with no issue when it has none or it isn't recognized
           (tier B uses it when present; a missing path costs nothing).
@@ -149,6 +151,7 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
         direction=direction,
         route_steps=route_steps,
         daily_hours=daily_hours,
+        kind=notice_kind(detour.message),
         issues=tuple(issues),
     )
 

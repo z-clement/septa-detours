@@ -599,6 +599,36 @@ HOURS = {
 """Every fixture item with daily hours (the rest: ``None``)."""
 
 
+STOP_CLOSURES = {
+    (f"{OLD}__bus_route_44.json", 0),
+    (f"{OLD}__bus_route_44.json", 1),
+    (f"{OLD}__bus_route_49.json", 0),
+    (f"{OLD}__bus_route_49.json", 1),
+    (f"{OLD}__bus_route_49.json", 2),
+    (f"{OLD}__bus_route_49.json", 3),
+    (f"{OLD}__bus_route_6.json", 0),
+    (f"{OLD}__bus_route_64.json", 0),
+    (f"{OLD}__bus_route_64.json", 1),
+    (f"{OLD}__bus_route_64.json", 2),
+    (f"{OLD}__bus_route_64.json", 3),
+    (f"{OLD}__bus_route_64.json", 4),
+    (f"{OLD}__bus_route_9.json", 0),
+    (f"{OLD}__rr_route_mfo.json", 2),
+    (f"{OLD}__rr_route_mfo.json", 3),
+}
+"""Every fixture item that's a stop closure (the rest: ``"detour"``; the
+BSO relocation #0-1 among them, decided: unclear draws as a detour)."""
+
+
+def test_parse_detour_fixture_kinds_are_pinned(
+    read_alert_fixture: Callable[[str], bytes], alert_fixture_names: list[str]
+) -> None:
+    notices = parse_all_fixtures(read_alert_fixture, alert_fixture_names)
+    closures = {key for key, notice in notices.items() if notice.kind == "stop_closure"}
+    assert closures == STOP_CLOSURES
+    assert {notice.kind for notice in notices.values()} == {"detour", "stop_closure"}
+
+
 def test_parse_detour_fixture_hours_are_pinned(
     read_alert_fixture: Callable[[str], bytes], alert_fixture_names: list[str]
 ) -> None:

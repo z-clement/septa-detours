@@ -399,6 +399,19 @@ def test_daily_hours_rejects(fields, error):
         DailyHours(**values)
 
 
+def test_notice_kind_defaults_to_detour_and_round_trips():
+    # The default reads back output written before the field existed.
+    assert make_notice().kind == "detour"
+    notice = make_notice(kind="stop_closure")
+    assert DetourNotice.model_validate_json(notice.model_dump_json()) == notice
+    assert json.loads(notice.model_dump_json())["kind"] == "stop_closure"
+
+
+def test_notice_kind_rejects_anything_else():
+    with pytest.raises(ValidationError, match="kind"):
+        make_notice(kind="relocation")
+
+
 def test_notice_daily_hours_default_and_round_trip():
     assert make_notice().daily_hours is None
     notice = make_notice(daily_hours=WEEKDAYS_7_TO_4)
