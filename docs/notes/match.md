@@ -361,3 +361,19 @@ The mutation runner is now a scratch script taking a mutations file
   the target set. Tests: the grid as route 79 in miniature (route east
   on Washington, north up 17th; start at Broad & Washington); a shared
   way the next name claims ("Washington Ave") pins the split.
+- Wired in (same day): `detour_path` walks the path as before, then
+  prepends `walk_lead_in`'s leg when the turn at the start agrees with
+  `steps[1]` (checked against the first middle leg, or the last leg with
+  two steps). No lead-in, or a disagreeing turn: the line is exactly
+  today's. The single-point check runs before the lead-in (a lead-in
+  doesn't rescue a path that goes nowhere). `_join` builds the line.
+  Tests: round the block from Broad & Washington (lead-in from 17th), a
+  wrong first turn, two steps (right / left), a route Washington never
+  meets, and a 15th Street east of Broad so the first and last middle
+  legs read differently (kills checking against `legs[-1]`).
+- Real effect (against HEAD's own output, not the stale files):
+  `121123Z` 13 paths gain a lead-in (84-431 m; route 79 389 m), the old
+  path unchanged as the tail, nothing else moved; `160311Z` 5. Rejected
+  by the turn: routes 7 and 48 (`Pennsylvania`, reads right, message
+  says left). Every kept lead-in leaves the route before the rejoin
+  along the shape, route K's 431 m one included.

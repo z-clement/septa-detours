@@ -42,7 +42,10 @@ class DetourPath(NamedTuple):
     """Where a detour goes, from its start to where it's back on the route.
 
     Attributes:
-        line: ``(lon, lat)`` points in travel order, at least two.
+        line: ``(lon, lat)`` points in travel order, at least two. It
+            begins where the bus leaves the route when the start is off
+            it and the lead-in can be walked (``walk_lead_in``), else at
+            the start.
         rejoin: Where it gets back on the route: tier B's rejoin, or the
             node ``walk_to_route`` reached.
     """
@@ -65,6 +68,12 @@ def detour_path(
     last one; the turn onto the last street must agree too. The legs
     join into one line: a corner shared by two legs appears once (a wide
     crossing's two nodes both stay: a jump of a few metres).
+
+    A start off the route gets a lead-in (``walk_lead_in``) in front when
+    the turn at the start, onto ``steps[1]``'s street, agrees with the
+    message. Without one (it can't be walked, or the turn disagrees) the
+    line begins at the start, as before: it's still the detour, just in
+    mid-air, and the reader can usually tell where it leaves the route.
 
     Args:
         steps: The notice's ``route_steps``.
@@ -95,18 +104,29 @@ def detour_path(
         return None
     if legs and not _turn_agrees(legs[-1], last, steps[-1].turn):
         return None
+    if len(_join((*legs, last))) < 2:
+        return None
+    lead_in = walk_lead_in(steps, start.node_id, ways, keys, lines)
+    first = legs[0] if legs else last
+    if lead_in is not None and _turn_agrees(lead_in, first, steps[1].turn):
+        line = _join((lead_in, *legs, last))
+    else:
+        line = _join((*legs, last))
+    lon, lat = last.points[-1]
+    return DetourPath(
+        line=line,
+        rejoin=StartPoint(node_id=last.nodes[-1], lon=lon, lat=lat),
+    )
+
+
+def _join(legs: Iterable[Leg]) -> tuple[tuple[float, float], ...]:
+    """The legs' points as one line, a corner shared by two legs once."""
     line: list[tuple[float, float]] = []
-    for leg in (*legs, last):
+    for leg in legs:
         for point in leg.points:
             if not line or line[-1] != point:
                 line.append(point)
-    if len(line) < 2:
-        return None
-    lon, lat = last.points[-1]
-    return DetourPath(
-        line=tuple(line),
-        rejoin=StartPoint(node_id=last.nodes[-1], lon=lon, lat=lat),
-    )
+    return tuple(line)
 
 
 def walk_turns(

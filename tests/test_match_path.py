@@ -432,3 +432,92 @@ def test_a_single_point_is_no_path() -> None:
         "Washington", (START, 9999), (point(0, 0), point(0, 0))
     )
     assert detour_path(two, start_at(0, 0), rejoin, ways, keys, [ON_17TH]) is None
+
+
+# detour_path with a start off the route, like route 79: the route comes
+# east on Washington and turns south down 17th; the alert's start is two
+# blocks further east, at Broad, and the detour comes back round the block.
+EAST_THEN_SOUTH = [list(point(-1, 0)), list(point(0, 0)), list(point(0, -2))]
+ROUND_THE_BLOCK = steps(
+    ("via", "Washington"), ("right", "Broad"), ("right", "Reed"), ("left", "17th")
+)
+
+
+def line_of(*grid: tuple[int, int]) -> tuple[tuple[float, float], ...]:
+    return tuple(point(x, y) for x, y in grid)
+
+
+def test_off_route_start_gets_a_lead_in() -> None:
+    rejoin = start_at(0, -1)
+    path = detour_path(
+        ROUND_THE_BLOCK, start_at(2, 0), rejoin, GRID, KEYS, [EAST_THEN_SOUTH]
+    )
+    assert path == DetourPath(
+        line=line_of((0, 0), (1, 0), (2, 0), (2, -1), (1, -1), (0, -1)),
+        rejoin=rejoin,
+    )
+
+
+def test_lead_in_turn_is_checked_against_the_first_leg() -> None:
+    # East of the start this time, up a 15th Street a block east of Broad:
+    # Broad (the first leg) is a right from the lead-in; Reed, heading east,
+    # would read as a left.
+    ways = pl.concat(
+        [GRID, make_ways([(5, "South 15th Street", [(3, y) for y in SOUTH])])]
+    )
+    east = steps(
+        ("via", "Washington"), ("right", "Broad"), ("left", "Reed"), ("left", "15th")
+    )
+    path = detour_path(
+        east,
+        start_at(2, 0),
+        start_at(3, 0),
+        ways,
+        street_key_table(ways),
+        [EAST_THEN_SOUTH],
+    )
+    assert path is not None
+    assert path.line == line_of((0, 0), (1, 0), (2, 0), (2, -1), (3, -1), (3, 0))
+
+
+def test_lead_in_whose_turn_disagrees_is_left_off() -> None:
+    # East on Washington, then south on Broad: a right, not a left. (The
+    # lead-in may have reached the route ahead of the start instead.)
+    wrong = [
+        ROUND_THE_BLOCK[0],
+        Step(turn="left", street="Broad"),
+        *ROUND_THE_BLOCK[2:],
+    ]
+    path = detour_path(
+        wrong, start_at(2, 0), start_at(0, -1), GRID, KEYS, [EAST_THEN_SOUTH]
+    )
+    assert path is not None
+    assert path.line == line_of((2, 0), (2, -1), (1, -1), (0, -1))
+
+
+@pytest.mark.parametrize(
+    ("turn", "line"),
+    [
+        ("right", line_of((0, 0), (1, 0), (2, 0), (2, -1))),
+        ("left", line_of((2, 0), (2, -1))),
+    ],
+)
+def test_two_steps_check_the_lead_in_against_the_last_leg(
+    turn: Turn, line: tuple[tuple[float, float], ...]
+) -> None:
+    two = steps(("via", "Washington"), (turn, "Broad"))
+    path = detour_path(
+        two, start_at(2, 0), start_at(2, -1), GRID, KEYS, [EAST_THEN_SOUTH]
+    )
+    assert path is not None
+    assert path.line == line
+
+
+def test_lead_in_that_cant_be_walked_keeps_the_path() -> None:
+    # The route only on 17th south of Reed: Washington never comes near it.
+    south_of_reed = [list(point(0, -1)), list(point(0, -2))]
+    path = detour_path(
+        ROUND_THE_BLOCK, start_at(2, 0), start_at(0, -1), GRID, KEYS, [south_of_reed]
+    )
+    assert path is not None
+    assert path.line == line_of((2, 0), (2, -1), (1, -1), (0, -1))
