@@ -95,6 +95,23 @@ export function routeLabel(route) {
 }
 
 /**
+ * What the route panel's Share button shares (mobile plan M6): the
+ * page's link (with the route, and the detour when one is selected) and
+ * a line naming the route. Says whose page it is, not SEPTA's.
+ *
+ * @param {object} route a routes.json entry
+ * @param {string} url the page's address now
+ * @returns {{title: string, text: string, url: string}}
+ */
+export function shareData(route, url) {
+  return {
+    title: `Route ${route.short_name} detours`,
+    text: `Detours on ${routeLabel(route)}, on a map (unofficial):`,
+    url,
+  };
+}
+
+/**
  * The status line: how many detours there are, and when they're from.
  *
  * e.g. "127 detours as of Nov 27, 2026, 8:44 AM". A hand-named snapshot

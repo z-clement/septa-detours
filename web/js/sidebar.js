@@ -357,9 +357,10 @@ function detourCard(detour, directions, selected, originalOpen, now) {
  * @param {object | null} detail its route detail, once loaded
  * @param {() => void} onBack
  * @param {() => void} onWholeRoute
+ * @param {() => Promise<string | null>} onShare see `shareButton`
  * @returns {HTMLElement}
  */
-function panelHeader(route, detail, onBack, onWholeRoute) {
+function panelHeader(route, detail, onBack, onWholeRoute, onShare) {
   const header = element("header", "panel-header");
   const back = element("button", "back", "\u2190 All routes");
   back.type = "button";
@@ -367,6 +368,7 @@ function panelHeader(route, detail, onBack, onWholeRoute) {
   back.addEventListener("click", onBack);
   const actions = element("div", "panel-actions");
   actions.append(back);
+  const tools = element("div", "panel-tools");
   if (route.has_shapes) {
     // The camera frames the route's detours (UI plan C1); this shows all
     // of it.
@@ -374,8 +376,10 @@ function panelHeader(route, detail, onBack, onWholeRoute) {
     whole.type = "button";
     whole.dataset.focusId = "whole-route";
     whole.addEventListener("click", onWholeRoute);
-    actions.append(whole);
+    tools.append(whole);
   }
+  tools.append(shareButton(onShare));
+  actions.append(tools);
   // The panel's label (index.html's aria-labelledby), and where keyboard
   // focus lands when a route is focused (tabindex -1: focusable from
   // script, not a Tab stop).
@@ -399,6 +403,35 @@ function panelHeader(route, detail, onBack, onWholeRoute) {
   return header;
 }
 
+/** How long the Share button shows what happened ("Link copied"). */
+const SHARE_FEEDBACK_MS = 2000;
+
+/**
+ * The route panel's Share button (mobile plan M6). `onShare` does the
+ * sharing and resolves to a word for the button ("Link copied"), or null
+ * when there's nothing to say (the share sheet closed); the word shows
+ * for `SHARE_FEEDBACK_MS`, and is read out (`aria-live`).
+ *
+ * @param {() => Promise<string | null>} onShare
+ * @returns {HTMLButtonElement}
+ */
+function shareButton(onShare) {
+  const button = element("button", "share", "Share");
+  button.type = "button";
+  button.dataset.focusId = "share";
+  button.setAttribute("aria-live", "polite");
+  button.addEventListener("click", async () => {
+    const said = await onShare();
+    if (said !== null) {
+      button.textContent = said;
+      setTimeout(() => {
+        button.textContent = "Share";
+      }, SHARE_FEEDBACK_MS);
+    }
+  });
+  return button;
+}
+
 /**
  * Draw one route's panel into `container`, replacing what was there.
  *
@@ -418,10 +451,11 @@ function panelHeader(route, detail, onBack, onWholeRoute) {
  * @param {string | null} view.selectedDetour a detour's `source_key`
  * @param {() => void} view.onBack
  * @param {() => void} view.onWholeRoute show the whole route on the map
+ * @param {() => Promise<string | null>} view.onShare share the page's link
  */
 export function renderRoutePanel(
   container,
-  { route, detail, error, now, selectedDetour, onBack, onWholeRoute },
+  { route, detail, error, now, selectedDetour, onBack, onWholeRoute, onShare },
 ) {
   const endedWasOpen =
     container.dataset.key === route.key &&
@@ -473,7 +507,7 @@ export function renderRoutePanel(
       body.append(group);
     }
   }
-  container.replaceChildren(panelHeader(route, detail, onBack, onWholeRoute), body);
+  container.replaceChildren(panelHeader(route, detail, onBack, onWholeRoute, onShare), body);
   if (focusId !== undefined) {
     container
       .querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`)

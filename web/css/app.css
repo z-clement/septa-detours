@@ -602,7 +602,12 @@ body {
   align-items: center;
   justify-content: space-between;
 }
-.panel-header .whole-route {
+.panel-tools {
+  display: flex;
+  gap: 6px;
+}
+.panel-header .whole-route,
+.panel-header .share {
   padding: 2px 8px;
   border: 1px solid #c8ccd2;
   border-radius: 4px;

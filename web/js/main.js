@@ -6,7 +6,13 @@
 
 import { isNewerExport, latestVersion, loadSite, routeDetailLoader } from "./data.js";
 import { detourBounds, inEffectKeys, isInEffect, rejoinCollection } from "./detours.js";
-import { focusAnnouncement, loadErrorText, staleNotice, statusLine } from "./format.js";
+import {
+  focusAnnouncement,
+  loadErrorText,
+  shareData,
+  staleNotice,
+  statusLine,
+} from "./format.js";
 import {
   addClickHandler,
   addLegend,
@@ -324,7 +330,30 @@ async function main() {
         selectedDetour: state.selectedDetour,
         onBack: () => leaveRoute(),
         onWholeRoute: () => fitRoute(map, routesByKey.get(store.get().focus), coverBottom()),
+        onShare: shareRoute,
       });
+    }
+  };
+  // The Share button (M6): the phone's share sheet where there is one;
+  // otherwise, or when it fails, the link copied. A closed share sheet
+  // (AbortError) is the rider's choice: nothing to say.
+  const shareRoute = async () => {
+    const data = shareData(routesByKey.get(store.get().focus), window.location.href);
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share(data);
+        return null;
+      } catch (err) {
+        if (err.name === "AbortError") {
+          return null;
+        }
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(data.url);
+      return "Link copied";
+    } catch {
+      return "Couldn't copy the link";
     }
   };
   const startLoading = (key) => {

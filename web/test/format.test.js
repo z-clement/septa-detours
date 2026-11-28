@@ -23,6 +23,7 @@ import {
   plural,
   rejoinText,
   routeLabel,
+  shareData,
   STALE_AFTER_MS,
   loadErrorText,
   staleNotice,
@@ -614,4 +615,17 @@ test("distanceText: miles to one decimal; under 0.05 mi, <0.1 mi", () => {
   );
   // 0.05 mi exactly is the first "0.1 mi".
   assert.equal(distanceText(1609.344 * 0.05), "0.1 mi");
+});
+
+test("shareData: the link, the route's name, and that it's unofficial", () => {
+  const url = "https://example.org/septa-detours/#route=bus-2&detour=abc";
+  assert.deepEqual(shareData(ROUTE_2, url), {
+    title: "Route 2 detours",
+    text: "Detours on Route 2 20-Johnston to Pulaski-Hunting Park, on a map (unofficial):",
+    url,
+  });
+  assert.equal(
+    shareData({ ...ROUTE_2, short_name: "K", long_name: null }, url).text,
+    "Detours on Route K, on a map (unofficial):",
+  );
 });

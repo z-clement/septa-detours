@@ -1025,3 +1025,13 @@ gave Claude a free hand on these, with your decisions on the open ones.
   10 s. Headless: City Hall (10 + 46, chips filter it, a search with no
   match shows "No routes match."), and a point in Bucks County ("No
   routes within a mile.").
+- **M6, Share**: a Share button beside "Whole route" (`.panel-tools`).
+  `format.shareData(route, url)` (pure): "Route 2 detours", "Detours on
+  Route 2 ..., on a map (unofficial):", and the page's address (so a
+  selected detour goes too). main.js `shareRoute`: `navigator.share`
+  where it exists; a closed sheet (AbortError) says nothing; otherwise,
+  or when sharing fails, the link to the clipboard and "Link copied"
+  for 2 s (`aria-live`). Headless: a stubbed `navigator.share` got the
+  data; the copy needs page focus (CDP `Emulation.setFocusEmulationEnabled`),
+  then "Link copied". `Browser.grantPermissions` replaces the whole set:
+  leaving out geolocation there disables the locate button.
