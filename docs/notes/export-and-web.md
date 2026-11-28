@@ -1035,3 +1035,17 @@ gave Claude a free hand on these, with your decisions on the open ones.
   data; the copy needs page focus (CDP `Emulation.setFocusEmulationEnabled`),
   then "Link copied". `Browser.grantPermissions` replaces the whole set:
   leaving out geolocation there disables the locate button.
+- **M7, add to home screen**: `web/manifest.webmanifest` ("SEPTA
+  Detours (unofficial)", short name "Detours", standalone, start and
+  scope `./` so it works under the Pages path), `apple-touch-icon`,
+  `theme-color`; no service worker (no offline mode, decided). Icons:
+  `web/icons/icon.svg` (favicon's drawing on a full square at 75%, so
+  the 512 px icon's farthest corner is 37% from the centre, inside the
+  40% a maskable icon keeps), rendered to `icon-192.png`,
+  `icon-512.png` and `apple-touch-icon.png` (180) by headless Brave: open
+  the SVG at N x N and screenshot (`steps.mjs ... icons/icon.svg N N`).
+  Redo all three if the SVG changes. CDP `Page.getAppManifest`: no
+  errors; `Page.getInstallabilityErrors`: none. `export deploy` copies
+  them (everything but `test/`). In the standalone window there's no
+  browser Back or reload on iOS: the panel's "All routes", the reload
+  offer (banner) and Share (M6) cover those.

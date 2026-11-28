@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The home-screen icon's source (the PNGs beside it are rendered from
+       it; docs/notes/export-and-web.md, M7). favicon.svg's drawing, on a
+       full square (phones round or crop it themselves) and at 75%, inside
+       the safe zone a "maskable" icon is cropped to. -->
+  <rect width="32" height="32" fill="#4a4f55"/>
+  <g transform="translate(16 16) scale(0.75) translate(-16 -15.5)">
+    <path d="M3 21H9M23 21H29" stroke="#c9cdd2" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M9 21V10H23V21" fill="none" stroke="#D500F9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
