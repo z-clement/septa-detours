@@ -20,6 +20,7 @@ import {
   hoursText,
   legendRows,
   modeLabel,
+  modesSummary,
   plural,
   rejoinText,
   routeLabel,
@@ -231,6 +232,32 @@ test("modeLabel: an unknown mode shows as itself", () => {
   assert.equal(modeLabel("ferry"), "ferry");
   // Not an Object method found through the prototype chain.
   assert.equal(modeLabel("toString"), "toString");
+});
+
+// --- modesSummary ------------------------------------------------------------
+
+test("modesSummary: all on is plain; some off says how many are on", () => {
+  assert.deepEqual(modesSummary(5, 5), { text: "Modes", label: "Modes: all shown" });
+  assert.deepEqual(modesSummary(3, 5), {
+    text: "Modes\u00a0\u00b7 3",
+    label: "Modes: 3 of 5 shown",
+  });
+  // One off (e.g. Regional Rail hidden) is still a filter.
+  assert.deepEqual(modesSummary(4, 5), {
+    text: "Modes\u00a0\u00b7 4",
+    label: "Modes: 4 of 5 shown",
+  });
+  assert.deepEqual(modesSummary(1, 4), {
+    text: "Modes\u00a0\u00b7 1",
+    label: "Modes: 1 of 4 shown",
+  });
+});
+
+test("modesSummary: none on says none", () => {
+  assert.deepEqual(modesSummary(0, 5), {
+    text: "Modes\u00a0\u00b7 0",
+    label: "Modes: none shown",
+  });
 });
 
 // --- timingSummary ----------------------------------------------------------

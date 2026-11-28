@@ -83,6 +83,26 @@ export function modeLabel(mode) {
 }
 
 /**
+ * The phones' "Modes" button, which opens the mode chips: its text, and
+ * its label for screen readers. Some modes off shows how many are on, so
+ * a filter is never hidden behind the closed button.
+ *
+ * @param {number} onCount modes shown
+ * @param {number} total modes there are
+ * @returns {{text: string, label: string}} e.g. "Modes \u00b7 3" (a no-break
+ *   space before the dot, so it never starts a line), "Modes: 3 of 5 shown"
+ */
+export function modesSummary(onCount, total) {
+  if (onCount === total) {
+    return { text: "Modes", label: "Modes: all shown" };
+  }
+  return {
+    text: `Modes\u00a0\u00b7 ${onCount}`,
+    label: `Modes: ${onCount === 0 ? "none" : `${onCount} of ${total}`} shown`,
+  };
+}
+
+/**
  * "Route 21 Chestnut-Walnut", or "Route K" when there's no long name.
  *
  * @param {object} route a routes.json entry
