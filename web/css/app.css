@@ -396,6 +396,22 @@ body {
     padding-top: env(safe-area-inset-top, 0px);
   }
 }
+/* The phone's status bar, in the app added to the home screen: the page
+   runs under it (viewport-fit=cover), and iOS blurs what's behind it, so
+   the map's top looked smeared. A plain strip as tall as the status bar
+   gives it white to sit on (the manifest's theme colour). 0 tall in a
+   browser tab and on desktops. Over the map's controls and the sheet. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--color-surface);
+  pointer-events: none;
+}
 .maplibregl-ctrl-top-left,
 .maplibregl-ctrl-top-right {
   top: env(safe-area-inset-top, 0px);

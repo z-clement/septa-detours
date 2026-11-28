@@ -1044,7 +1044,14 @@ gave Claude a free hand on these, with your decisions on the open ones.
   40% a maskable icon keeps), rendered to `icon-192.png`,
   `icon-512.png` and `apple-touch-icon.png` (180) by headless Brave: open
   the SVG at N x N and screenshot (`steps.mjs ... icons/icon.svg N N`).
-  Redo all three if the SVG changes. CDP `Page.getAppManifest`: no
+  Redo all three if the SVG changes. **Render with mobile emulation
+  off** (found 2026-11-28 from your iPhone: the home-screen icon was off
+  centre): `steps.mjs` turned it on below 700 px, which laid the SVG out
+  on a wider page, so the 180 and 192 px icons came out with the drawing
+  at ~60% / ~65% instead of 50% (the 512 was fine). Re-rendered with
+  `DESKTOP=1` (steps.mjs: emulation off), each icon measured: centre
+  0.500 / 0.500, drawing ~69% wide. A `data:` HTML page wrapping the SVG
+  doesn't work (it can't load the localhost image: a broken-image box). CDP `Page.getAppManifest`: no
   errors; `Page.getInstallabilityErrors`: none. `export deploy` copies
   them (everything but `test/`). In the standalone window there's no
   browser Back or reload on iOS: the panel's "All routes", the reload
@@ -1082,3 +1089,13 @@ gave Claude a free hand on these, with your decisions on the open ones.
   choices at least 44 px, chips and panel buttons 36 px, and the search
   text 16 px (iOS zooms the page into any smaller field it focuses).
   Screenshot set: `scratchpad/m9/shots.sh <prefix>` (4 views).
+- **Status bar (2026-11-28, from your iPhone)**: the home-screen app runs
+  under the status bar (`viewport-fit=cover`) and iOS blurs what's behind
+  it, so the map's top looked smeared. `body::before` is a fixed white
+  strip `env(safe-area-inset-top)` tall (0 in a browser tab and on
+  desktops), over the map and its controls. Headless with a 59 px top
+  inset: white strip, controls below it. Location on iPhone Safari: the
+  locate button was greyed because Safari's site permission was denied
+  (MapLibre disables the control when `permissions.query` says
+  "denied", until reload); Chrome on the same phone works. Left as is
+  (your call).
