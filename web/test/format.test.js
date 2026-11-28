@@ -14,6 +14,7 @@ import {
   detourPlaces,
   directionLabel,
   directionSummary,
+  distanceText,
   focusAnnouncement,
   formatTime,
   hoursText,
@@ -604,4 +605,13 @@ test("timingSummary and timingHeading: off-hours detours", () => {
     "1 now, 2 off-hours, 1 ended",
   );
   assert.equal(timingHeading("resting", 2), "Not running now (2)");
+});
+
+test("distanceText: miles to one decimal; under 0.05 mi, <0.1 mi", () => {
+  assert.deepEqual(
+    [0, 80, 81, 482.8, 1585, 1609.344].map(distanceText),
+    ["<0.1 mi", "<0.1 mi", "0.1 mi", "0.3 mi", "1.0 mi", "1.0 mi"],
+  );
+  // 0.05 mi exactly is the first "0.1 mi".
+  assert.equal(distanceText(1609.344 * 0.05), "0.1 mi");
 });

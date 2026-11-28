@@ -10,6 +10,7 @@ import {
   TIMING_WORDS,
   detourHeadline,
   directionSummary,
+  distanceText,
   formatTime,
   hoursText,
   modeLabel,
@@ -26,13 +27,15 @@ import { detouredNow, groupByMode, timingCounts } from "./routes.js";
  * One route's row: badge, long name, detour count by timing.
  *
  * A `<button>` so it's focusable and clickable; `data-key` names the
- * route for the click handler (main.js listens on the whole list).
+ * route for the click handler (main.js listens on the whole list). In
+ * "Near you", the distance goes under the name.
  *
  * @param {object} route a routes.json entry
  * @param {Date} now
+ * @param {number | null} [metres] how far away (the "Near you" rows)
  * @returns {HTMLButtonElement}
  */
-function routeRow(route, now) {
+function routeRow(route, now, metres = null) {
   const row = element("button", "route-row");
   row.type = "button"; // not "submit", should it ever sit in a form
   row.dataset.key = route.key;
@@ -41,12 +44,51 @@ function routeRow(route, now) {
     row.title = "No map lines for this route";
   }
 
+  const name = element("span", "name", route.long_name ?? "");
+  if (metres !== null) {
+    name.append(element("span", "distance", distanceText(metres)));
+  }
   row.append(
     routeBadge(route),
-    element("span", "name", route.long_name ?? ""),
+    name,
     element("span", "count", timingSummary(timingCounts(route, now))),
   );
   return row;
+}
+
+/** The "Near you" section's title (also its `data-section`). */
+const NEAR_TITLE = "Near you";
+
+/** "Near you" rows shown before "Show N more" (56 routes are within a
+ * mile of City Hall, which would bury the rest of the list). */
+export const NEAR_SHOWN = 10;
+
+/**
+ * The "Near you" section (mobile plan M5): the routes within a mile,
+ * nearest first, each with its distance; a line saying so when none are.
+ * Past `NEAR_SHOWN`, the rest wait behind a "Show N more" button (the
+ * caller keeps whether it was pressed, across rebuilds).
+ *
+ * @param {{route: object, metres: number}[]} rows from near.js's `nearbyRows`
+ * @param {Date} now
+ * @param {boolean} all every row, not just the first `NEAR_SHOWN`
+ * @returns {HTMLElement}
+ */
+function nearSection(rows, now, all) {
+  const section = element("section", "route-section");
+  section.dataset.section = NEAR_TITLE;
+  section.append(element("h2", undefined, NEAR_TITLE));
+  if (rows.length === 0) {
+    section.append(element("p", "route-list-empty", "No routes within a mile."));
+  }
+  const shown = all ? rows : rows.slice(0, NEAR_SHOWN);
+  section.append(...shown.map(({ route, metres }) => routeRow(route, now, metres)));
+  if (shown.length < rows.length) {
+    const more = element("button", "near-more", `Show ${rows.length - shown.length} more`);
+    more.type = "button";
+    section.append(more);
+  }
+  return section;
 }
 
 /**
@@ -136,7 +178,8 @@ function focusSelector(active) {
 /**
  * Draw the route list into `container`, replacing what was there.
  *
- * "Detoured now" first (left out when no detour is active), then every
+ * "Near you" first once the rider's location is known (`near` not null),
+ * then "Detoured now" (left out when no detour is active), then every
  * route grouped by mode, groups in `modeOrder`. A route in "Detoured now"
  * is also in its group. Rebuilt whole on every call: 181 rows is cheap,
  * and it avoids patching. Draws whatever routes it's given, in their
@@ -155,8 +198,15 @@ function focusSelector(active) {
  * @param {string[]} view.modeOrder the catalog's mode order
  * @param {string} view.emptyText shown when `routes` is empty
  * @param {object[]} view.unmatched `status.unmatched` detours to list
+ * @param {{route: object, metres: number}[] | null} view.near the "Near
+ *   you" rows (near.js's `nearbyRows`), or null before the rider asks
+ * @param {boolean} [view.nearAll] show every "Near you" row (its "Show N
+ *   more" button, `.near-more`, was pressed: main.js listens)
  */
-export function renderRouteList(container, { routes, now, modeOrder, emptyText, unmatched }) {
+export function renderRouteList(
+  container,
+  { routes, now, modeOrder, emptyText, unmatched, near, nearAll = false },
+) {
   const opened = new Set(
     [...container.querySelectorAll("details.unmatched[open]")].map((d) => d.dataset.sourceKey),
   );
@@ -169,6 +219,9 @@ export function renderRouteList(container, { routes, now, modeOrder, emptyText, 
     return;
   }
   const sections = [];
+  if (near !== null) {
+    sections.push(nearSection(near, now, nearAll));
+  }
   const active = detouredNow(routes, now);
   if (active.length > 0) {
     sections.push(routeSection("Detoured now", active.map((row) => row.route), now));

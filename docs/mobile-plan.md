@@ -70,8 +70,10 @@ review.
 - **M5 Near you.** A pure function (node tests): each route's least
   distance from a point to its lines (equirectangular metres, like
   `geo.py`), those within 1 mile, nearest first. A "Near you" group
-  above the list, each row with its distance ("0.3 mi"). Open: if
-  Center City lists too many, a "show more" (decide with real numbers).
+  above the list, each row with its distance ("0.3 mi"). Real numbers:
+  56 routes are within a mile of City Hall, so the nearest 10 show and
+  a "Show 46 more" button lists the rest (Claude's call, 2026-11-28;
+  nothing within the mile is dropped).
 - **M6 Share.** A button on the route panel: the phone's share sheet
   (`navigator.share`) with the route's link (`#route=bus-31`); where
   there's none (most desktops), copy the link and say so.

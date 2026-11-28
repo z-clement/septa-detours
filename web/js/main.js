@@ -34,7 +34,8 @@ import {
   releasedSheet,
   sheetPx,
 } from "./sheet.js";
-import { createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
+import { nearbyRows, routesNear } from "./near.js";
+import { NEAR_SHOWN, createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
 import { createState, formatHash, historyStep, parseHash } from "./state.js";
 
 /** How often `now` moves on, so detours become active/ended on screen. */
@@ -246,7 +247,17 @@ async function main() {
     modeOrder,
     store.toggleMode,
   );
-  const renderList = ({ search, modes, now }) => {
+  // "Near you" (M5): measured once per location, not on every render.
+  let nearCache = { location: null, near: [] };
+  // Whether "Show N more" was pressed; a new location starts short again.
+  let nearAll = false;
+  const nearFor = (location) => {
+    if (nearCache.location !== location) {
+      nearCache = { location, near: routesNear(site.network, location) };
+    }
+    return nearCache.near;
+  };
+  const renderList = ({ search, modes, now, location }) => {
     // A chip is greyed when the search alone has none of its mode (the
     // other chips don't count, or switching one off would grey it).
     const searched = searchRoutes(site.routes, search);
@@ -254,8 +265,11 @@ async function main() {
     // "Not on the map" only in the unfiltered list (decided): its detours
     // have no mode, and a search for "21" shouldn't end with route L's.
     const filtered = search.trim() !== "" || modes.size < modeOrder.length;
+    const shown = visibleRoutes(site.routes, search, modes);
     renderRouteList(listElement, {
-      routes: visibleRoutes(site.routes, search, modes),
+      routes: shown,
+      near: location === null ? null : nearbyRows(nearFor(location), shown),
+      nearAll,
       now,
       modeOrder,
       emptyText: modes.size === 0 ? "No modes selected." : "No routes match.",
@@ -272,6 +286,15 @@ async function main() {
   searchElement.addEventListener("focus", () => store.raiseSheet(SHEET_STOPS.full));
   // One listener for every row (rows are rebuilt on each render).
   listElement.addEventListener("click", (event) => {
+    if (event.target.closest(".near-more") !== null) {
+      nearAll = true;
+      renderList(store.get());
+      // The button is gone: keep the keyboard in the list, on the next row.
+      listElement
+        .querySelectorAll('.route-section[data-section="Near you"] .route-row')
+        [NEAR_SHOWN]?.focus({ preventScroll: true });
+      return;
+    }
     const row = event.target.closest(".route-row");
     if (row !== null) {
       store.focus(row.dataset.key);
@@ -488,9 +511,15 @@ async function main() {
     // The list only while it's shown; returning to it redraws it.
     if (
       state.focus === null &&
-      ["focus", "search", "modes", "now"].some((key) => changed.has(key))
+      ["focus", "search", "modes", "now", "location"].some((key) => changed.has(key))
     ) {
+      if (changed.has("location")) {
+        nearAll = false;
+      }
       renderList(state);
+      if (changed.has("location")) {
+        listElement.scrollTop = 0; // "Near you" is at the top
+      }
     }
     if (["focus", "selectedDetour", "now"].some((key) => changed.has(key))) {
       renderFocus(state);

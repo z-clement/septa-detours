@@ -1009,3 +1009,19 @@ gave Claude a free hand on these, with your decisions on the open ones.
   "Your location" line. Headless: CDP `Browser.grantPermissions` +
   `Emulation.setGeolocationOverride` (City Hall): the dot lands at y 211,
   the middle of the 422 px above the half sheet.
+- **M5, Near you**: `near.js` (pure): `distanceToLineM` follows
+  `geo.py`'s `distance_to_line_m` (same radius, flat metres around the
+  point, nearest segment); the tests' expected values are geo.py's own
+  output on the same coordinates, matched to the millimetre.
+  `routesNear(network, point)`: each route's nearest line within
+  `NEAR_MAX_M` (a mile; at it counts), nearest first, ties by key.
+  `nearbyRows` keeps those the search and chips show. network.geojson
+  is 703 lines, ~28k points: a full pass per location is a few ms, so
+  no index; `main.js` caches it per location. `format.distanceText`:
+  "0.3 mi", "<0.1 mi" under 0.05 mi. Real numbers: 56 routes within a
+  mile of City Hall, so `NEAR_SHOWN` 10 then "Show 46 more" (resets on a
+  new location; focus moves to the 11th row). Found on the way: the
+  locate's `maximumAge` 60 s gave a second tap the old reading; now
+  10 s. Headless: City Hall (10 + 46, chips filter it, a search with no
+  match shows "No routes match."), and a point in Bucks County ("No
+  routes within a mile.").

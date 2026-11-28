@@ -265,6 +265,27 @@ body {
   color: #b00020;
   font-size: 12px;
 }
+/* "Near you": past the first rows, a button for the rest. */
+.near-more {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: #1a4fd6;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.near-more:hover {
+  background: #f0f4ff;
+}
+/* "Near you": how far, on its own line under the name. */
+.route-row .distance {
+  display: block;
+  color: #666;
+  font-size: 12px;
+}
 
 /* "Not on the map": unmatched detours, each a <details>. */
 .unmatched-note {

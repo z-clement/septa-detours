@@ -6,6 +6,22 @@
 /** Detour times are SEPTA local time; show them that way on any machine. */
 export const SEPTA_TIME_ZONE = "America/New_York";
 
+/** Metres in a mile. */
+const METRES_PER_MILE = 1609.344;
+
+/**
+ * A distance for the list's "Near you" rows, in miles to one decimal:
+ * "0.3 mi". Under 0.05 mi (about 260 ft), which would read "0.0 mi":
+ * "<0.1 mi".
+ *
+ * @param {number} metres
+ * @returns {string}
+ */
+export function distanceText(metres) {
+  const miles = metres / METRES_PER_MILE;
+  return miles < 0.05 ? "<0.1 mi" : `${miles.toFixed(1)} mi`;
+}
+
 /**
  * "1 route", "2 routes", "0 routes".
  *

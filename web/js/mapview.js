@@ -714,7 +714,9 @@ const LOCATION_ZOOM = 15;
  */
 export function addLocate(map, onLocate) {
   const control = new maplibregl.GeolocateControl({
-    positionOptions: { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    // maximumAge: a reading up to 10 s old will do (a second tap after
+    // walking a few blocks must not get the old one).
+    positionOptions: { enableHighAccuracy: true, timeout: 15_000, maximumAge: 10_000 },
     trackUserLocation: false,
     fitBoundsOptions: { maxZoom: LOCATION_ZOOM },
   });
