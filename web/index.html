@@ -17,11 +17,10 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Detours" />
-    <!-- The home-screen app sits below an opaque status bar (white, from
-         theme-color), not under it: from iOS 26, a page drawn under the
-         status bar gets a system blur over its top that no CSS turns off
-         (it blurred the map and its controls). iOS reads this tag when
-         the app is added: an app added before needs adding again. -->
+    <!-- Asks for an opaque status bar with the page below it. iOS 26 on
+         the home screen still ran the page under it (2026-11-28), so the
+         white #top-edge bar (app.css) is what stops its blur; kept in
+         case iOS honours this. Read only when the app is added. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#ffffff" />
 
@@ -49,6 +48,11 @@
     <link rel="stylesheet" href="css/app.css" />
   </head>
   <body>
+    <!-- A plain white bar under the phone's status bar (app.css): iOS 26
+         fills the status bar with its colour instead of blurring the map.
+         In the HTML, not added by script: iOS samples it from the first
+         frame. -->
+    <div id="top-edge" aria-hidden="true"></div>
     <aside id="sidebar">
       <!-- The mobile sheet's handle (hidden on wide screens): a tap goes
            to the next stop up (peek, half, full, then peek); a drag here

@@ -1159,3 +1159,16 @@ gave Claude a free hand on these, with your decisions on the open ones.
   Headless on route 64: select -> zoomed in, `&detour=` in the hash;
   again -> unselected, whole route, no `&detour=`; "Original alert"
   opened and its text tapped -> still selected.
+  Result: the tag alone didn't help (re-added after the deploy; the page
+  still ran under the status bar). Second fix: `body::before` became a
+  real element, `#top-edge` (index.html, so it's there from the first
+  frame): fixed, full width, `env(safe-area-inset-top)` tall, solid
+  white, z-index 10, no `pointer-events: none`. WebKit's rule
+  (`LocalFrameView::fixedContainerEdges`, per github.com/rexdotsh/
+  ios-pwa-top-blur): hit-test 4 px below the middle of the top edge,
+  walk up to the first fixed/sticky element, use its background-color
+  if solid and over 10 px each way, else blur; the fill only when the
+  top is covered (inset > 0). The pseudo-element was passed through to
+  `#map` (fixed, no colour). Headless with a 59 px inset: that point
+  hits `#top-edge` (390 x 59, white); the zoom button below still gets
+  clicks; desktop: 0 tall. The status-bar tag is kept (harmless).

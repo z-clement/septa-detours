@@ -433,20 +433,22 @@ body {
   }
 }
 /* The phone's status bar, in the app added to the home screen: the page
-   runs under it (viewport-fit=cover), and iOS blurs what's behind it, so
-   the map's top looked smeared. A plain strip as tall as the status bar
-   gives it white to sit on (the manifest's theme colour). 0 tall in a
-   browser tab and on desktops. Over the map's controls and the sheet. */
-body::before {
-  content: "";
+   runs under it (viewport-fit=cover). From iOS 26, WebKit hit-tests 4 px
+   below the middle of the top edge, walks up to the first fixed element,
+   and fills the status bar with its background-color if it's solid and
+   over 10 px each way; otherwise it blurs the page's top, map controls
+   and all. So: a real element (a pseudo-element with pointer-events:
+   none was passed through to the map, which has no colour), fixed, full
+   width, as tall as the status bar, solid white, over everything at that
+   point. 0 tall in a browser tab and on desktops, where it's never hit. */
+#top-edge {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 3;
+  z-index: 10;
   height: env(safe-area-inset-top, 0px);
-  background: var(--color-surface);
-  pointer-events: none;
+  background-color: var(--color-surface);
 }
 .maplibregl-ctrl-top-left,
 .maplibregl-ctrl-top-right {
