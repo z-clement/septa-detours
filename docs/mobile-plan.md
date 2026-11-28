@@ -1,10 +1,10 @@
 # Mobile plan
 
-Status: **done 2026-11-28** (M1-M9), on branch `mobile-ux`, to be
-merged into `main` through a pull request (so `test` runs on it; nothing
-deploys until the merge). What was built: `notes/export-and-web.md`,
-"Mobile pass"; the kind field: `notes/parse.md`, "Kind". Written from the user's point of view: "I", "my choice" = the
-user.
+Status: **done 2026-11-28** (M1-M9), built on branch `mobile-ux` and
+merged into `main` the same day; live since. Fixes from trying it on an
+iPhone (icons, status bar) and what was built: `notes/export-and-web.md`,
+"Mobile pass"; the kind field: `notes/parse.md`, "Kind". Written from the
+user's point of view: "I", "my choice" = the user.
 
 ## Goal
 

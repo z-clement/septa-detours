@@ -85,7 +85,9 @@ docs/            operating.md (running the hosted site), backlog.md,
 .github/         workflows/publish.yml (the hosted job), test.yml (CI),
                  dependabot.yml
 tools/           local helper scripts (gitignored): shot.mjs, headless
-                 screenshots
+                 screenshots; steps.mjs, scripted headless checks (CDP:
+                 touch, insets, location; renders the icons); shots.sh,
+                 a before/after screenshot set
 ```
 
 ## Stack
@@ -238,7 +240,9 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
 
 ## Next
 
-Testers' feedback on the mobile pass, once it's live. Left for later: the off-route start lead-in and the two unchecked turns
+Watch whether the off-the-hour schedule keeps the site fresh (if not:
+`docs/backlog.md`, "A reliable 15-minute trigger"), and testers'
+feedback on the mobile pass (live since 2026-11-28). Left for later: the off-route start lead-in and the two unchecked turns
 (`docs/geography-plan.md`, tier C follow-ups), two-street detours,
 `source_key` twins, message-vs-API questions, routes H/L/R/XH (left
 unmatched, decided) and using the stored snapshots (`docs/backlog.md`).

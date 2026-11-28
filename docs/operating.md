@@ -36,7 +36,8 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
 - **Actions tab**: the `publish` runs. GitHub starts scheduled runs late
   and drops many: on `*/15` it started 3 of ~96 in the first day, which is
   why the schedule is now off the hour's busy minutes (`4,19,34,49`).
-  Count the `schedule` runs over a day to see whether that's enough.
+  Count the `schedule` runs over a day to see whether that's enough; if
+  not, `backlog.md` has the outside-trigger options (pinned 2026-11-28).
 - **Snapshots**: the `store` step can fail without turning the run red.
   Check the branch still grows:
   `git fetch origin snapshots && git log -1 --format=%cd origin/snapshots`.

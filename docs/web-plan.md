@@ -5,7 +5,7 @@ Status (2026-11-27): **done.** P1-P6 and W1-W6 are built (details:
 `ui-plan.md`, and hosting replaced "Later: hosting" below
 (`hosting-plan.md`). Kept as the record of how the contract and the
 page were designed; the code and tests are the source of truth, and the
-contract has moved on since (schema 10, `export/contract.py`).
+contract has moved on since (schema 11, `export/contract.py`).
 
 Written 2026-11-25 for a future session to pick up, with the usual rules
 in `CLAUDE.md`. Items marked **Confirm** were proposals the user hadn't

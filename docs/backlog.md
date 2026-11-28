@@ -9,6 +9,19 @@ Options and follow-ups not scheduled yet. The plans (`web-plan.md`,
 the hosted site is `operating.md`.
 
 Other options, for later:
+- **A reliable 15-minute trigger** (pinned 2026-11-28, my call): on
+  `*/15` GitHub started 3 of ~96 scheduled runs in the first day; the
+  schedule moved to `4,19,34,49` (off the hour's busy minutes). Wait a
+  day and count the `schedule` runs (`docs/operating.md`). If they're
+  still hours apart, start the workflow from outside GitHub (no computer
+  of mine needs to be on): something calls `POST /repos/z-clement/
+  septa-detours/actions/workflows/publish.yml/dispatches` with body
+  `{"ref": "main"}` every 15 minutes, with a fine-grained token for this
+  repo only (Actions: read and write; note its expiry). Options:
+  cron-job.org (a form, no code), a Cloudflare Worker with a Cron
+  Trigger (the token as an encrypted secret), or Google Cloud Scheduler
+  / AWS EventBridge (need billing; overkill). Keep GitHub's schedule as
+  the backup: `publish.yml`'s concurrency queues overlapping runs.
 - **Mobile, round two** (the first pass is `docs/mobile-plan.md`, done
   2026-11-28): testers' feedback once it's live. Not chosen in round
   one: the first load on a slow connection (`network.geojson`, ~1 MB),

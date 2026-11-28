@@ -966,7 +966,7 @@ gave Claude a free hand on these, with your decisions on the open ones.
   `--sheet-height` changes (`.sheet-dragging` on `<html>` drops the
   transitions), then one `setSheet`; the click that follows a drag on
   the handle is ignored. A cancelled pointer gets no flick. Headless:
-  `steps.mjs` gained `touch` steps (CDP `Input.dispatchTouchEvent`,
+  `tools/steps.mjs` gained `touch` steps (CDP `Input.dispatchTouchEvent`,
   with touch emulation on); synthetic `PointerEvent`s won't do, since
   `setPointerCapture` refuses a pointer that isn't down. Checked at
   390 x 844: slow drag 422 -> 572 stays, tap -> full, flick down ->
@@ -994,7 +994,7 @@ gave Claude a free hand on these, with your decisions on the open ones.
   (and the left on phones), credits and banners clear the home
   indicator. Checked headless with CDP
   `Emulation.setSafeAreaInsetsOverride` (works in Brave's Chrome 158,
-  `cdp` step in `steps.mjs`): portrait top 47 / bottom 34, landscape
+  `cdp` step in `tools/steps.mjs`): portrait top 47 / bottom 34, landscape
   left and right 47 / bottom 21, and 1200 x 800 unchanged (320 px). Not
   checked on a real iPhone.
 - **M4, locate me**: `mapview.addLocate` (MapLibre's
@@ -1043,7 +1043,8 @@ gave Claude a free hand on these, with your decisions on the open ones.
   the 512 px icon's farthest corner is 37% from the centre, inside the
   40% a maskable icon keeps), rendered to `icon-192.png`,
   `icon-512.png` and `apple-touch-icon.png` (180) by headless Brave: open
-  the SVG at N x N and screenshot (`steps.mjs ... icons/icon.svg N N`).
+  the SVG at N x N and screenshot (`tools/steps.mjs`; its header has the
+  command).
   Redo all three if the SVG changes. **Render with mobile emulation
   off** (found 2026-11-28 from your iPhone: the home-screen icon was off
   centre): `steps.mjs` turned it on below 700 px, which laid the SVG out
@@ -1088,7 +1089,7 @@ gave Claude a free hand on these, with your decisions on the open ones.
   on phones to keep the sheet's room. Phones: route rows and chooser
   choices at least 44 px, chips and panel buttons 36 px, and the search
   text 16 px (iOS zooms the page into any smaller field it focuses).
-  Screenshot set: `scratchpad/m9/shots.sh <prefix>` (4 views).
+  Screenshot set: `tools/shots.sh <prefix>` (4 views; local, gitignored).
 - **Status bar (2026-11-28, from your iPhone)**: the home-screen app runs
   under the status bar (`viewport-fit=cover`) and iOS blurs what's behind
   it, so the map's top looked smeared. `body::before` is a fixed white
@@ -1099,3 +1100,7 @@ gave Claude a free hand on these, with your decisions on the open ones.
   (MapLibre disables the control when `permissions.query` says
   "denied", until reload); Chrome on the same phone works. Left as is
   (your call).
+- **Tools kept** (2026-11-28): the scratch scripts this pass used are in
+  `tools/` (gitignored, local like `shot.mjs`): `steps.mjs` (every step
+  type and how to start Brave and the server in its header) and
+  `shots.sh`. Not in the repo: a fresh clone has neither.
