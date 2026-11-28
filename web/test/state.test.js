@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { SHEET_STOPS } from "../js/sheet.js";
-import { createState, formatHash, parseHash } from "../js/state.js";
+import { createState, formatHash, historyStep, parseHash } from "../js/state.js";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 const MODES = ["metro", "trolley", "bus"];
@@ -242,4 +242,12 @@ test("formatHash writes the route, then the detour; '' on the overview", () => {
 test("formatHash and parseHash round-trip values that need encoding", () => {
   const value = { focus: "bus-a&b=c #1", selectedDetour: "x+y/z" };
   assert.deepEqual(parseHash(formatHash(value)), value);
+});
+
+test("historyStep: a new entry only when a route opens from the overview", () => {
+  assert.equal(historyStep(null, "bus-21"), "push");
+  assert.equal(historyStep("bus-21", "bus-2"), "replace");
+  assert.equal(historyStep("bus-21", null), "replace");
+  assert.equal(historyStep("bus-21", "bus-21"), "replace");
+  assert.equal(historyStep(null, null), "replace");
 });

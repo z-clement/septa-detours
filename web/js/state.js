@@ -164,3 +164,19 @@ export function formatHash({ focus, selectedDetour }) {
   }
   return `#${params}`;
 }
+
+/**
+ * How a change of focused route goes into the browser's history: a new
+ * entry only when a route opens from the overview, so Back closes it.
+ *
+ * Route to route replaces the entry (Back still goes to the overview, not
+ * through every route looked at), and so does closing a route: a closed
+ * route is never an entry Back returns to (mobile plan M2).
+ *
+ * @param {string | null} from the focused route before
+ * @param {string | null} to the focused route now
+ * @returns {"push" | "replace"}
+ */
+export function historyStep(from, to) {
+  return from === null && to !== null ? "push" : "replace";
+}

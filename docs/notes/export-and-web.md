@@ -973,3 +973,14 @@ gave Claude a free hand on these, with your decisions on the open ones.
   half, slow drag from the status past the bottom -> peek, a 3 px wobble
   is a tap. Mutants: 16, 2 survivors killed by new tests, 1 equivalent
   (`velocity > 0` vs `>= 0`: 0 never passes the flick check).
+- **M2, Back**: the phone's Back already closed a route (focus pushed
+  an entry), but the panel's "All routes" pushed the overview as
+  another entry, so Back then reopened the route (checked headless).
+  Now `historyStep` (state.js, pure): push only when a route opens from
+  the overview (marked `{openedHere: true}`); route to route, a detour
+  selected, and closing all replace (the mark kept while a route is
+  open). `leaveRoute` (the panel's button, Escape): `history.back()`
+  when the entry is marked, else the overview in place of the route (a
+  page opened on a shared link: Back then leaves the site). Checked
+  headless: open/Back, open/All routes (history length stays), Forward,
+  a card, Escape, and opened on `#route=bus-21`.

@@ -33,7 +33,7 @@ import {
   sheetPx,
 } from "./sheet.js";
 import { createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
-import { createState, formatHash, parseHash } from "./state.js";
+import { createState, formatHash, historyStep, parseHash } from "./state.js";
 
 /** How often `now` moves on, so detours become active/ended on screen. */
 const NOW_REFRESH_MS = 60_000;
@@ -44,6 +44,9 @@ const UPDATE_CHECK_MS = 5 * 60_000;
 
 /** Where the sidebar becomes a bottom sheet; the same width as app.css. */
 const NARROW = window.matchMedia("(max-width: 699px)");
+
+/** The history entry of a route opened from the overview (`historyStep`). */
+const OPENED_HERE = Object.freeze({ openedHere: true });
 
 /** How far a press on the sheet's header moves before it's a drag, not a tap. */
 const DRAG_MIN_PX = 6;
@@ -282,7 +285,7 @@ async function main() {
         error: loaded.key === state.focus ? loaded.error : null,
         now: state.now,
         selectedDetour: state.selectedDetour,
-        onBack: () => store.focus(null),
+        onBack: () => leaveRoute(),
         onWholeRoute: () => fitRoute(map, routesByKey.get(store.get().focus), coverBottom()),
       });
     }
@@ -359,7 +362,7 @@ async function main() {
   addClickHandler(map, site.routes, loadDetail, store.focus);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && store.get().focus !== null) {
-      store.focus(null);
+      leaveRoute();
     }
   });
 
@@ -407,20 +410,37 @@ async function main() {
   };
   window.addEventListener("hashchange", readHash);
   window.addEventListener("popstate", readHash);
-  // State -> hash. A new route is a new history entry (so Back leaves
-  // it); a new selection on the same route replaces the current one.
-  // pushState/replaceState don't fire hashchange, so this doesn't loop.
+  // State -> hash (`historyStep`): a route opened from the overview is a
+  // new history entry, marked `OPENED_HERE`, so Back closes it; anything
+  // else replaces the current entry (keeping the mark while a route is
+  // open). pushState/replaceState don't fire hashchange, so this doesn't
+  // loop.
+  let hashFocus = null; // the focus the history entry was last written for
   const writeHash = (state, changed) => {
+    const from = hashFocus;
+    hashFocus = state.focus;
     const hash = formatHash(state);
     if (hash === window.location.hash) {
-      return;
+      return; // Back/Forward or the first load: the entry is already there
     }
     // "" would keep the old hash; the bare path drops it.
     const url = hash === "" ? window.location.pathname + window.location.search : hash;
-    if (changed.has("focus")) {
-      window.history.pushState(null, "", url);
+    if (changed.has("focus") && historyStep(from, state.focus) === "push") {
+      window.history.pushState(OPENED_HERE, "", url);
     } else {
-      window.history.replaceState(null, "", url);
+      const mark = state.focus === null ? null : window.history.state;
+      window.history.replaceState(mark, "", url);
+    }
+  };
+  // The panel's "All routes" and Escape (M2). A route the page opened has
+  // the overview's entry behind it: go Back to it, so the phone's Back
+  // button never reopens the route. A route the page was opened on (a
+  // shared link) has none: show the overview in its place.
+  const leaveRoute = () => {
+    if (window.history.state?.openedHere === true) {
+      window.history.back(); // popstate -> readHash -> the overview
+    } else {
+      store.focus(null);
     }
   };
 
