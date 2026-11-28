@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { SHEET_STOPS } from "../js/sheet.js";
-import { createState, formatHash, historyStep, parseHash } from "../js/state.js";
+import {
+  createState,
+  formatHash,
+  historyStep,
+  parseHash,
+  toggledDetour,
+} from "../js/state.js";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 const MODES = ["metro", "trolley", "bus"];
@@ -268,4 +274,13 @@ test("historyStep: a new entry only when a route opens from the overview", () =>
   assert.equal(historyStep("bus-21", null), "replace");
   assert.equal(historyStep("bus-21", "bus-21"), "replace");
   assert.equal(historyStep(null, null), "replace");
+});
+
+test("toggledDetour: a click selects; the selected one again unselects", () => {
+  // source_keys as in routes/<key>.json (16 hex digits).
+  const a = "5d0d22dfe7d86935";
+  const b = "0c1e8f4ab2d37f60";
+  assert.equal(toggledDetour(null, a), a);
+  assert.equal(toggledDetour(b, a), a);
+  assert.equal(toggledDetour(a, a), null);
 });

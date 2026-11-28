@@ -54,7 +54,7 @@ import {
   renderRouteList,
   renderRoutePanel,
 } from "./sidebar.js";
-import { createState, formatHash, historyStep, parseHash } from "./state.js";
+import { createState, formatHash, historyStep, parseHash, toggledDetour } from "./state.js";
 
 /** How often `now` moves on, so detours become active/ended on screen. */
 const NOW_REFRESH_MS = 60_000;
@@ -455,11 +455,22 @@ async function main() {
   };
   // Cards: one listener each for the whole panel (cards are rebuilt on
   // each render). A click anywhere on a card selects it, except inside
-  // its "Parser notes", which only opens and closes them.
+  // its "Parser notes", which only opens and closes them. On the
+  // selected card it unselects it, and the camera goes back to the whole
+  // route (only here: other ways of clearing a selection leave it).
+  // Inside "Original alert" a click only selects: opening it, or a tap
+  // on its text, mustn't unselect the card being read.
   panelElement.addEventListener("click", (event) => {
     const card = event.target.closest(".detour-card");
     if (card !== null && event.target.closest(".issues") === null) {
-      store.focus(store.get().focus, card.dataset.sourceKey);
+      const { focus, selectedDetour } = store.get();
+      const key = card.dataset.sourceKey;
+      const next =
+        event.target.closest(".original") === null ? toggledDetour(selectedDetour, key) : key;
+      store.focus(focus, next);
+      if (next === null) {
+        fitRoute(map, routesByKey.get(focus), coverBottom());
+      }
     }
   });
   panelElement.addEventListener("mouseover", (event) => {

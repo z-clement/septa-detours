@@ -192,3 +192,17 @@ export function formatHash({ focus, selectedDetour }) {
 export function historyStep(from, to) {
   return from === null && to !== null ? "push" : "replace";
 }
+
+/**
+ * The detour selected after a card is clicked: the clicked one, or none
+ * when it was already selected (a second click unselects it; main.js
+ * then shows the whole route). The card's headline is a toggle button
+ * (`aria-pressed`), so this is what it says it does.
+ *
+ * @param {string | null} selected the selected detour's `source_key`
+ * @param {string} clicked the clicked card's `source_key`
+ * @returns {string | null}
+ */
+export function toggledDetour(selected, clicked) {
+  return clicked === selected ? null : clicked;
+}

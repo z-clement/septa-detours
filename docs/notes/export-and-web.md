@@ -1148,3 +1148,14 @@ gave Claude a free hand on these, with your decisions on the open ones.
   opaque, full-width element at the top from the first frame (WebKit
   hit-tests just below the top edge; `body::before` has
   `pointer-events: none`, so the map is what it finds).
+- **Re-clicking a selected detour (2026-11-28, your calls)**: a click
+  on the selected card unselects it (`state.toggledDetour`; the
+  headline was already a toggle, `aria-pressed`) and the camera fits
+  the whole route. Cards only: a click on the map's selected dot does
+  nothing, as before; the camera move sits in the card handler, not
+  the subscriber, so other ways of clearing a selection (a click on the
+  route's line) leave the camera. Inside "Original alert" a click only
+  selects, so opening it or tapping its text keeps the card selected.
+  Headless on route 64: select -> zoomed in, `&detour=` in the hash;
+  again -> unselected, whole route, no `&detour=`; "Original alert"
+  opened and its text tapped -> still selected.
