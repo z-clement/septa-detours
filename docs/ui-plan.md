@@ -208,7 +208,7 @@ checked by eye with your screenshots. Rough sizes in brackets.
 - **Match follow-up (not UI, seen 2026-11-26 on route 79):** a path can
   start off the route; a lead-in from the route to the start point is
   logged in `geography-plan.md` (tier C follow-ups). Fit it in between
-  UI steps.
+  UI steps. (Done 2026-11-28: `path.walk_lead_in`.)
 - **U8. Daily hours (E1, second half)** (done 2026-11-26: `parse/hours.py`,
   `DailyHours`, contract 8, map hides off-hours detours, cards say the
   hours; not yet checked by eye) [large: parse windows from the

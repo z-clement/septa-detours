@@ -231,19 +231,21 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
   page), and a UI pass (design tokens, chips, buttons, 44 px rows).
 - **Geography** (geography plan tiers A-C): start points, rejoins,
   skipped stretches (cut from the drawn line), detour paths with turn
-  checks.
+  checks, and a lead-in from the route when the start sits off it.
 - **Hosting** (`docs/hosting-plan.md`): GitHub Actions every 15 min ->
   GitHub Pages; snapshots on the `snapshots` branch; CI and Dependabot.
   Then a whole-project check and cleanup, a README and an MIT LICENSE.
-- Tests: ~1855 Python, ~210 JS. The map can be rendered headless
+- Tests: ~1870 Python, ~210 JS. The map can be rendered headless
   (Brave + CDP, `tools/shot.mjs`, see `docs/notes/export-and-web.md`).
 
 ## Next
 
 Watch whether the off-the-hour schedule keeps the site fresh (if not:
 `docs/backlog.md`, "A reliable 15-minute trigger"), and testers'
-feedback on the mobile pass (live since 2026-11-28). Left for later: the off-route start lead-in and the two unchecked turns
-(`docs/geography-plan.md`, tier C follow-ups), two-street detours,
+feedback on the mobile pass (live since 2026-11-28). Left for later:
+the two unchecked turns and cutting the skipped stretch from an
+off-route start's lead-in (`docs/geography-plan.md`, tier C
+follow-ups), two-street detours,
 `source_key` twins, message-vs-API questions, routes H/L/R/XH (left
 unmatched, decided) and using the stored snapshots (`docs/backlog.md`).
 Closed stops are now marked where SEPTA names them (M8); placing each

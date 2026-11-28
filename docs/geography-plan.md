@@ -7,7 +7,9 @@ may be out of date; the code and tests are the source of truth.
 How detours get geometry. Status (2026-11-27): tiers A, B and C are
 **done** and on the map (start points, skipped stretches, detour paths;
 `notes/match.md`). Open: tier A step 4 (stop closures; may not be
-needed) and the tier C follow-ups at the end.
+needed) and the tier C follow-ups at the end (the off-route lead-in is
+done, 2026-11-28; left: two unchecked turns, the skipped stretch from
+an off-route start).
 
 Geography plan (agreed; tier A done for intersections: start point
 stored; stop closures not yet). 170 distinct real messages: 126
@@ -159,16 +161,25 @@ Steps (each committed; model and contract changes flagged):
    route -> no path (6 real cases, 5 two-street paths). Real `121123Z`:
    63 paths of 97 candidates, 22 of them with a rejoin tier B lacked.
    Follow-up: check the first turn (off the route) and a one-node last
-   leg's turn against the route shape's direction.
-   Follow-up (yours, 2026-11-26, seen on route 79 by eye): **the start
-   can sit off the route**, so the path begins in mid-air. Route 79's
-   "EB via Graysferry, Right on Washington, ..." starts at Graysferry &
-   Washington, ~150 m past where the route turns off Grays Ferry; the
-   path should begin where the bus leaves the route. Fix: a lead-in leg,
-   walking `steps[0]` (the `via` street) from where it leaves the
-   affected shapes (within `REJOIN_RADIUS_M`) to the start node, same
-   doubt rules; prepend it to `RouteMatch.path`. Measure first how many
-   starts sit > 30 m off their affected shapes.
+   leg's turn against the route shape's direction. (The first turn is
+   now checked when the start is off the route and has a lead-in, see
+   below; a start on the route and the one-node last leg are still
+   unchecked.)
+   ~~Follow-up (yours, 2026-11-26, seen on route 79 by eye): **the start
+   can sit off the route**, so the path begins in mid-air.~~ (done
+   2026-11-28: `path.walk_lead_in`, wired into `detour_path`; see
+   `notes/match.md`.) Measured: starts sit within 30 m of their affected
+   shapes or 69-391 m off (route 79: 391 m, not ~150). The lead-in walks
+   `steps[0]` from the start back to the route, and is prepended when
+   the turn at the start agrees with `steps[1]`. Your decisions: when it
+   can't be walked or the turn disagrees, keep today's path (in
+   mid-air: the reader can usually infer the rest); `start_point` stays
+   the crossing SEPTA names. Real `121123Z`: 13 paths gain one; routes
+   7 and 48 (`Pennsylvania`) are rejected by the turn.
+   Follow-up (found 2026-11-28, not decided): the skipped stretch still
+   cuts from the off-route start (`notice._skipped`, `skipped_stretch`
+   accepts starts up to 500 m off), so with a lead-in it may begin
+   ~390 m off on route 79. Option: cut from the lead-in's first point.
 4. ~~`RouteMatch.path` (model change), filled by `match_notice`~~ (done:
    a path's rejoin fills `rejoin_point`; real `121123Z` stretches 53 -> 75).
 5. ~~Contract schema 4: the detour object's `path`, a `paths.geojson`~~
