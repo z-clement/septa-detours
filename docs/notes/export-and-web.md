@@ -1135,3 +1135,16 @@ gave Claude a free hand on these, with your decisions on the open ones.
   closed (`:has`, iOS 15.4+). Wide screens: no button, chips as before.
   Known: with the wider "Modes · 4", the phone's placeholder is cut
   ("Search routes: 21, Market, o").
+- **iOS 26 status-bar blur (2026-11-28, from your iPhone)**: the white
+  strip (`body::before`) didn't help: iOS 26 fills the area under the
+  status bar of a home-screen app with its "scroll edge" blur, which
+  runs a band below the bar too (the map key and zoom buttons came out
+  soft). No CSS or meta turns it off (WebKit bug 317153: home-screen
+  apps don't support content under the status bar). Fix tried first:
+  `apple-mobile-web-app-status-bar-style` `default`, so the app sits
+  below an opaque white bar (`theme-color`); `viewport-fit=cover` stays
+  for the bottom and landscape insets. Needs the app removed and added
+  again. Not checkable headless. If it fails, next: a real fixed,
+  opaque, full-width element at the top from the first frame (WebKit
+  hit-tests just below the top edge; `body::before` has
+  `pointer-events: none`, so the map is what it finds).

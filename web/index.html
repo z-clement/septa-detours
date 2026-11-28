@@ -17,6 +17,12 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Detours" />
+    <!-- The home-screen app sits below an opaque status bar (white, from
+         theme-color), not under it: from iOS 26, a page drawn under the
+         status bar gets a system blur over its top that no CSS turns off
+         (it blurred the map and its controls). iOS reads this tag when
+         the app is added: an app added before needs adding again. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#ffffff" />
 
     <!-- MapLibre GL JS, pinned to an exact version. Stylesheet and script must match.
