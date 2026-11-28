@@ -1,8 +1,9 @@
 # Mobile plan
 
-Status: **planned 2026-11-27**, on branch `mobile-ux` (merged into `main`
-through a pull request, so `test` runs on it; nothing deploys until the
-merge). Written from the user's point of view: "I", "my choice" = the
+Status: **done 2026-11-28** (M1-M9), on branch `mobile-ux`, to be
+merged into `main` through a pull request (so `test` runs on it; nothing
+deploys until the merge). What was built: `notes/export-and-web.md`,
+"Mobile pass"; the kind field: `notes/parse.md`, "Kind". Written from the user's point of view: "I", "my choice" = the
 user.
 
 ## Goal

@@ -11,12 +11,13 @@ read the one for the area you're about to touch.
 | `streets.md` | OSM extracts (`ingest osm`) and the street cache (`streets/`) |
 | `model.md` | `model.py` (shared types) |
 | `fixtures.md` | alert fixtures, real snapshots, what the data looks like |
-| `parse.md` | `parse/`: text, times, directions, notices, locations |
+| `parse.md` | `parse/`: text, times, directions, notices, locations, kind |
 | `match.md` | `match/`: routes, directions, street names, crossings, tiers A-C |
-| `export-and-web.md` | `export/`, the match command, `web/`, the public-facing pass |
+| `export-and-web.md` | `export/`, the match command, `web/`, the public-facing pass, the mobile pass |
 
 Plans live one level up, all done: `../web-plan.md`, `../geography-plan.md`,
-`../ui-plan.md`, `../hosting-plan.md`. Open items: `../backlog.md`.
+`../ui-plan.md`, `../hosting-plan.md`, `../mobile-plan.md`. Open items:
+`../backlog.md`.
 Running the hosted site: `../operating.md`.
 
 ## Progress before "detours on the map"
