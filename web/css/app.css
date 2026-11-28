@@ -198,10 +198,17 @@ body {
   display: none;
 }
 
+/* The search, and on phones the "Modes" button beside it. */
+#search-row {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  margin: 8px 12px;
+}
 /* With a magnifier drawn in its left padding. */
 #search {
-  flex: none;
-  margin: 8px 12px;
+  flex: 1;
+  min-width: 0;
   padding: 7px 8px 7px 30px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
@@ -213,6 +220,35 @@ body {
 }
 #search:focus {
   border-color: var(--color-accent);
+}
+
+/* The phones' "Modes" button (shown below 700 px): a chip's outline,
+   and a chip's "on" look while some modes are off, so a filter shows
+   with the chips closed. A caret says it opens something. */
+#modes-toggle {
+  display: none;
+  flex: none;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#modes-toggle::after {
+  content: "\00a0\25be"; /* a no-break space and a small down triangle */
+}
+#modes-toggle[aria-expanded="true"]::after {
+  content: "\00a0\25b4"; /* up */
+}
+#modes-toggle.filtering {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 
 /* Mode chips: toggles that wrap onto a second line when needed. */
@@ -501,6 +537,23 @@ body::before {
   /* 16 px: iOS zooms the page into any smaller text field it focuses. */
   #search {
     font-size: var(--text-lg);
+  }
+  /* The chips take two rows here: closed behind "Modes" until opened. */
+  #modes-toggle {
+    display: block;
+    min-height: 44px;
+  }
+  #mode-chips:not(.open) {
+    display: none;
+  }
+  /* The line above the list is the chips' own; with them closed, the
+     search row draws it (padding, not margin, so it spans the sheet). */
+  #search-row {
+    margin: 0;
+    padding: 8px 12px;
+  }
+  #browse:not(:has(#mode-chips.open)) #search-row {
+    border-bottom: 1px solid var(--color-border);
   }
   #sheet-handle {
     display: block;

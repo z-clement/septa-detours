@@ -14,6 +14,7 @@ import {
   formatTime,
   hoursText,
   modeLabel,
+  modesSummary,
   rejoinText,
   routeLabel,
   stepText,
@@ -270,6 +271,39 @@ export function createModeChips(container, modeOrder, onToggle) {
       chip.setAttribute("aria-pressed", String(on.has(mode)));
       chip.classList.toggle("unavailable", !available.has(mode));
     }
+  };
+}
+
+/**
+ * Wire the phones' "Modes" button, which opens and closes the chips;
+ * returns the function that updates its text from the modes shown.
+ *
+ * app.css shows the button below 700 px only, and there hides the chips
+ * unless `chips` has the `open` class; wide screens ignore both.
+ * `aria-expanded` tells screen readers whether the chips are open.
+ * While some modes are off it says how many are on (`modesSummary`) and
+ * takes a chip's "on" look, so a filter shows with the chips closed.
+ *
+ * @param {HTMLButtonElement} button
+ * @param {HTMLElement} chips the chips' container (`aria-controls`)
+ * @param {() => void} onOpen called when the chips open (e.g. to raise
+ *   the sheet so they're seen)
+ * @returns {(onCount: number, total: number) => void}
+ */
+export function createModesButton(button, chips, onOpen) {
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(open));
+    chips.classList.toggle("open", open);
+    if (open) {
+      onOpen();
+    }
+  });
+  return (onCount, total) => {
+    const { text, label } = modesSummary(onCount, total);
+    button.textContent = text;
+    button.setAttribute("aria-label", label);
+    button.classList.toggle("filtering", onCount < total);
   };
 }
 

@@ -58,13 +58,20 @@
       <div id="status" role="status"></div>
       <!-- The overview's list, or one route's panel: main.js shows one. -->
       <div id="browse">
-        <input
-          id="search"
-          type="search"
-          placeholder="Search routes: 21, Market, owl"
-          aria-label="Search routes"
-          autocomplete="off"
-        />
+        <div id="search-row">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search routes: 21, Market, owl"
+            aria-label="Search routes"
+            autocomplete="off"
+          />
+          <!-- Phones only: opens the mode chips (app.css hides it on wide
+               screens, where the chips always show). -->
+          <button id="modes-toggle" type="button" aria-controls="mode-chips" aria-expanded="false">
+            Modes
+          </button>
+        </div>
         <div id="mode-chips" role="group" aria-label="Show modes"></div>
         <nav id="route-list" aria-label="Routes"></nav>
       </div>

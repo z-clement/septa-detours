@@ -1123,3 +1123,15 @@ gave Claude a free hand on these, with your decisions on the open ones.
   moves; Pittsburgh -> no "Near you", no move; denied -> not asked
   (0 calls); prompt -> refused quietly. The real prompt isn't
   checkable headless: check on a phone.
+- **Modes button (2026-11-28, your call)**: on phones the five chips
+  took two rows of the sheet (~80 px); now they sit behind a "Modes"
+  button at the end of the search row (`#search-row`,
+  `sidebar.createModesButton`), opened in place (they push the list
+  down, not over it), `aria-expanded`/`aria-controls`. Opening raises
+  the sheet to at least half. Some modes off: the button reads
+  "Modes · 4" (`format.modesSummary`; label "Modes: 4 of 5 shown") with
+  a pressed chip's look, so a filter shows with the chips closed. The
+  line above the list moves to the search row while the chips are
+  closed (`:has`, iOS 15.4+). Wide screens: no button, chips as before.
+  Known: with the wider "Modes · 4", the phone's placeholder is cut
+  ("Search routes: 21, Market, o").

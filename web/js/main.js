@@ -47,7 +47,13 @@ import {
   sheetPx,
 } from "./sheet.js";
 import { autoLocateOutcome, mayAskForLocation, nearbyRows, routesNear } from "./near.js";
-import { NEAR_SHOWN, createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
+import {
+  NEAR_SHOWN,
+  createModeChips,
+  createModesButton,
+  renderRouteList,
+  renderRoutePanel,
+} from "./sidebar.js";
 import { createState, formatHash, historyStep, parseHash } from "./state.js";
 
 /** How often `now` moves on, so detours become active/ended on screen. */
@@ -280,6 +286,13 @@ async function main() {
     modeOrder,
     store.toggleMode,
   );
+  // Phones: the chips sit behind a "Modes" button; opening them from
+  // peek raises the sheet so they show.
+  const updateModesButton = createModesButton(
+    document.getElementById("modes-toggle"),
+    document.getElementById("mode-chips"),
+    () => store.raiseSheet(SHEET_STOPS.half),
+  );
   // "Near you" (M5): measured once per location, not on every render.
   let nearCache = { location: null, near: [] };
   // Whether "Show N more" was pressed; a new location starts short again.
@@ -295,6 +308,7 @@ async function main() {
     // other chips don't count, or switching one off would grey it).
     const searched = searchRoutes(site.routes, search);
     updateChips(modes, new Set(searched.map((route) => route.mode)));
+    updateModesButton(modes.size, modeOrder.length);
     // "Not on the map" only in the unfiltered list (decided): its detours
     // have no mode, and a search for "21" shouldn't end with route L's.
     const filtered = search.trim() !== "" || modes.size < modeOrder.length;
