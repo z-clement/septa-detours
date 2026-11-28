@@ -1069,3 +1069,16 @@ gave Claude a free hand on these, with your decisions on the open ones.
   at zoom 15 (stacked closures of 17, 44, 48, L1 OWL: a click opens the
   chooser with each), route 64 focused (closures on the line, its
   detour's magenta start apart).
+- **M9, the UI pass**: first design tokens (`:root` in app.css:
+  colours, type sizes, radii, the font; near-duplicate greys merged:
+  `#555`/`#666` muted, `#bbb`/`#ccc`/`#c8ccd2` strong border; the
+  legend's map colours moved there), with no intended visual change
+  (before/after screenshots matched). Then the components: chips as
+  outlines, on = accent tint plus a check (state not by colour alone);
+  one button look (panel buttons, "Show N more", Reload); the search
+  box with a magnifier (an inline SVG data URI); on wide screens a
+  site header (favicon, "SEPTA Detours", an "Unofficial" tag), hidden
+  on phones to keep the sheet's room. Phones: route rows and chooser
+  choices at least 44 px, chips and panel buttons 36 px, and the search
+  text 16 px (iOS zooms the page into any smaller field it focuses).
+  Screenshot set: `scratchpad/m9/shots.sh <prefix>` (4 views).

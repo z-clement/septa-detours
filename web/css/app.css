@@ -158,13 +158,32 @@ body {
 }
 #update button {
   margin-left: 4px;
-  padding: 2px 10px;
-  border: 1px solid #0b3a75;
+}
+
+/* The site's name, above the status line (wide screens only: see the
+   phone rules). */
+#site-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 0;
+}
+#site-header img {
   border-radius: var(--radius-sm);
-  background: #0b3a75;
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
+}
+.site-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.site-tag {
+  padding: 1px 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 /* Status line (what's drawn), at the top of the sidebar. Hidden while
@@ -179,13 +198,21 @@ body {
   display: none;
 }
 
+/* With a magnifier drawn in its left padding. */
 #search {
   flex: none;
   margin: 8px 12px;
-  padding: 6px 8px;
+  padding: 7px 8px 7px 30px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+  background: var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235c636b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E")
+    no-repeat 9px 50%;
+  color: var(--color-text);
   font: inherit;
+}
+#search:focus {
+  border-color: var(--color-accent);
 }
 
 /* Mode chips: toggles that wrap onto a second line when needed. */
@@ -197,20 +224,29 @@ body {
   padding: 0 12px 8px;
   border-bottom: 1px solid var(--color-border);
 }
+/* Off: an outline. On: a soft accent tint and a check (the state isn't
+   told by colour alone). */
 .chip {
-  padding: 2px 9px;
+  padding: 3px 10px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
-  background: #fff;
-  color: var(--color-text);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
   font: inherit;
   font-size: var(--text-xs);
+  font-weight: 500;
   cursor: pointer;
+}
+.chip:hover {
+  background: var(--color-hover);
 }
 .chip[aria-pressed="true"] {
   border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.chip[aria-pressed="true"]::before {
+  content: "\2713\00a0"; /* a check and a no-break space */
 }
 /* The search has no routes of this mode: muted and dashed, still
    clickable. Not opacity, which made the text unreadably faint. */
@@ -219,9 +255,7 @@ body {
   color: var(--color-text-muted);
 }
 .chip.unavailable[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  background: var(--color-surface);
 }
 
 /* The scrolling part. `min-height: 0` lets a flex item shrink below its
@@ -300,17 +334,7 @@ body {
 /* "Near you": past the first rows, a button for the rest. */
 .near-more {
   display: block;
-  width: 100%;
-  padding: 8px 12px;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.near-more:hover {
-  background: var(--color-hover);
+  margin: 6px 12px 10px;
 }
 /* "Near you": how far, on its own line under the name. */
 .route-row .distance {
@@ -441,6 +465,26 @@ body {
   #sheet-handle,
   #status {
     touch-action: none;
+  }
+  /* The sheet's room goes to the list; the status line says what it is. */
+  #site-header {
+    display: none;
+  }
+  /* Fingers: rows and choices at least 44 px tall. */
+  .route-row,
+  .chooser-choice {
+    min-height: 44px;
+  }
+  .chip,
+  .panel-header .back,
+  .panel-header .whole-route,
+  .panel-header .share,
+  .near-more {
+    min-height: 36px;
+  }
+  /* 16 px: iOS zooms the page into any smaller text field it focuses. */
+  #search {
+    font-size: var(--text-lg);
   }
   #sheet-handle {
     display: block;
@@ -662,16 +706,28 @@ body {
   display: flex;
   gap: 6px;
 }
+/* The page's buttons (the route panel's, "Show N more", Reload): one
+   look, white with an accent label. */
 .panel-header .whole-route,
-.panel-header .share {
-  padding: 2px 8px;
+.panel-header .share,
+.near-more,
+#update button {
+  min-height: 28px;
+  padding: 3px 10px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-accent);
   font: inherit;
   font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
+}
+.panel-header .whole-route:hover,
+.panel-header .share:hover,
+.near-more:hover,
+#update button:hover {
+  background: var(--color-hover);
 }
 .panel-header .back {
   padding: 2px 0;

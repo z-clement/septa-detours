@@ -48,6 +48,13 @@
            to the next stop up (peek, half, full, then peek); a drag here
            or on the status line moves the sheet (main.js). -->
       <button id="sheet-handle" type="button" aria-controls="sidebar"></button>
+      <!-- The site's name (wide screens; phones keep the sheet's room for
+           the list). Says it isn't SEPTA's own. -->
+      <header id="site-header">
+        <img src="favicon.svg" alt="" width="20" height="20" />
+        <span class="site-name">SEPTA Detours</span>
+        <span class="site-tag">Unofficial</span>
+      </header>
       <div id="status" role="status"></div>
       <!-- The overview's list, or one route's panel: main.js shows one. -->
       <div id="browse">
