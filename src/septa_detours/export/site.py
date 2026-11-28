@@ -259,6 +259,7 @@ def detour_object(detour: Detour, pieces: Sequence[RouteShape] = ()) -> DetourOb
         "route": notice.source.route_id
         if match is None
         else route_key(match.feed, match.route_id),
+        "kind": notice.kind,
         "status": notice.status,
         "direction": notice.direction,
         "direction_id": direction_ids.pop() if len(direction_ids) == 1 else None,
@@ -674,8 +675,9 @@ def hours_object(hours: DailyHours | None) -> HoursObject | None:
 def _detour_properties(key: str, detour: Detour, color: str | None) -> Properties:
     """A detour feature's properties (``START_PROPERTIES``).
 
-    Its route, its ``source_key`` (the page's feature id), the route's
-    color, its overall ``start``/``end`` as in ``DetourObject``, and its
+    Its route, its ``source_key`` (the page's feature id), its ``kind``
+    (the page draws stop closures apart), the route's color, its overall
+    ``start``/``end`` as in ``DetourObject``, and its
     daily hours flattened (``hours_*``): the page decides, with its own
     clock, which detours are in effect.
     """
@@ -684,6 +686,7 @@ def _detour_properties(key: str, detour: Detour, color: str | None) -> Propertie
     return {
         "key": key,
         "source_key": notice.source_key,
+        "kind": notice.kind,
         "color": color,
         "start": _iso(notice.start),
         "end": _iso(notice.end),

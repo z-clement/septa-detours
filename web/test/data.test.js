@@ -36,7 +36,7 @@ function serve(files) {
 const GENERATED_AT = "2026-11-27T13:44:40Z"; // real (export site, snapshot 134432Z)
 const V = "?v=2026-11-27T13%3A44%3A40Z";
 const STATUS = {
-  schema_version: 10,
+  schema_version: SCHEMA_VERSION,
   generated_at: GENERATED_AT,
   snapshot: "2026-11-27T134432Z.json",
 };
@@ -54,13 +54,13 @@ const SITE = {
   [`data/paths.geojson${V}`]: PATHS,
 };
 const SITE_FILE_COUNT = Object.keys(SITE).length;
-const BUS_2 = { schema_version: 10, key: "bus-2", detours: [] };
-const RAIL_AIR = { schema_version: 10, key: "rail-AIR", detours: [] };
+const BUS_2 = { schema_version: SCHEMA_VERSION, key: "bus-2", detours: [] };
+const RAIL_AIR = { schema_version: SCHEMA_VERSION, key: "rail-AIR", detours: [] };
 
 beforeEach(() => serve({}));
 
 test("SCHEMA_VERSION matches the Python contract's", () => {
-  assert.equal(SCHEMA_VERSION, 10);
+  assert.equal(SCHEMA_VERSION, 11);
 });
 
 test("DataError: an Error with a name and a reason", () => {
@@ -114,12 +114,13 @@ test("loadSite: returns every overview file, status first", async () => {
 });
 
 test("loadSite: stale data (an older schema_version) fails before the other files", async () => {
-  serve({ ...SITE, "data/status.json": { ...STATUS, schema_version: 9 } });
+  serve({ ...SITE, "data/status.json": { ...STATUS, schema_version: SCHEMA_VERSION - 1 } });
   await assert.rejects(loadSite(), {
     name: "DataError",
     reason: "schema",
     message:
-      "data/status.json has schema_version 9; this page reads 10.\n" +
+      `data/status.json has schema_version ${SCHEMA_VERSION - 1}; ` +
+      `this page reads ${SCHEMA_VERSION}.\n` +
       "Re-export the data (or reload the page):\n" +
       "uv run python -m septa_detours.export site",
   });
@@ -129,7 +130,10 @@ test("loadSite: stale data (an older schema_version) fails before the other file
 test("loadSite: a status.json without schema_version is refused", async () => {
   const { schema_version: _, ...noVersion } = STATUS;
   serve({ ...SITE, "data/status.json": noVersion });
-  await assert.rejects(loadSite(), /has schema_version undefined; this page reads 10/);
+  await assert.rejects(
+    loadSite(),
+    new RegExp(`has schema_version undefined; this page reads ${SCHEMA_VERSION}\\.`),
+  );
 });
 
 test("loadSite: a missing file names the URL, the status and the commands", async () => {
@@ -220,11 +224,15 @@ test("routeDetailLoader: a failed load is retried next time", async () => {
 });
 
 test("routeDetailLoader: a newer route file (stale page) is refused, then retried", async () => {
-  serve({ [`data/routes/bus-2.json${V}`]: { ...BUS_2, schema_version: 11 } });
+  const newer = SCHEMA_VERSION + 1;
+  serve({ [`data/routes/bus-2.json${V}`]: { ...BUS_2, schema_version: newer } });
   const load = routeDetailLoader(GENERATED_AT);
   await assert.rejects(
     load("bus-2"),
-    /data\/routes\/bus-2\.json\?v=\S+ has schema_version 11; this page reads 10/,
+    new RegExp(
+      `data/routes/bus-2\\.json\\?v=\\S+ has schema_version ${newer}; ` +
+        `this page reads ${SCHEMA_VERSION}\\.`,
+    ),
   );
   await assert.rejects(load("bus-2"), { reason: "schema" });
   serve({ [`data/routes/bus-2.json${V}`]: BUS_2 });

@@ -1049,3 +1049,10 @@ gave Claude a free hand on these, with your decisions on the open ones.
   them (everything but `test/`). In the standalone window there's no
   browser Back or reload on iOS: the panel's "All routes", the reload
   offer (banner) and Share (M6) cover those.
+- **M8, export (schema 11)**: `DetourObject.kind` and `kind` in
+  `START_PROPERTIES` (so also skipped and path features, which share
+  it), from `notice.kind`. Real export (snapshot `160311Z`): 93 start
+  points, 23 of them stop closures. `web/test/data.test.js` now builds
+  its files and expected messages from `SCHEMA_VERSION` (older: `- 1`,
+  newer: `+ 1`), so a bump changes only the one pin test
+  ("SCHEMA_VERSION matches the Python contract's").
