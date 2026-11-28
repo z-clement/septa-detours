@@ -22,8 +22,15 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
 
   Any failed step before the deploy stops the run, and the last good
   site stays up.
+- **The trigger** (`cloudflare/trigger/worker.js`): a Cloudflare Worker
+  whose Cron Trigger (`*/15 * * * *`) starts `publish` through the
+  `workflow_dispatch` API, because GitHub's own schedule drops most runs
+  (below). GitHub's schedule stays on as a backup; overlapping runs
+  queue (`publish`'s concurrency group). Setting it up: "Routine
+  chores".
 - **`test`** (`.github/workflows/test.yml`), on every push to `main` and
-  every pull request: ruff, pytest, `node --test web/test/*.test.js`.
+  every pull request: ruff, pytest, `node --test web/test/*.test.js` and
+  `cloudflare/trigger/*.test.js`.
 - **Dependabot** (`.github/dependabot.yml`): one grouped pull request
   for action updates (weekly) and one for Python packages (monthly).
   Merge when `test` is green. `astral-sh/setup-uv` is pinned to an exact
@@ -33,11 +40,15 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
 
 - **The page** shows "N detours as of <time>". Over an hour old, an
   amber banner says so: the job has stopped or is failing.
-- **Actions tab**: the `publish` runs. GitHub starts scheduled runs late
-  and drops many: on `*/15` it started 3 of ~96 in the first day, which is
-  why the schedule is now off the hour's busy minutes (`4,19,34,49`).
-  Count the `schedule` runs over a day to see whether that's enough; if
-  not, `backlog.md` has the outside-trigger options (pinned 2026-11-28).
+- **Actions tab**: the `publish` runs. The Worker's show as
+  `workflow_dispatch`, GitHub's own as `schedule`. GitHub starts
+  scheduled runs late and drops many: on `*/15` it started 3 of ~96 in
+  the first day, and on `4,19,34,49` none in the first hour
+  (2026-11-28), hence the Worker. Without `gh`, the runs are listed at
+  `https://api.github.com/repos/z-clement/septa-detours/actions/workflows/publish.yml/runs`.
+- **The Worker**: Cloudflare dashboard -> Workers & Pages -> the worker
+  -> Logs / Cron events. A failed dispatch fails the cron event with
+  GitHub's answer (e.g. `GitHub answered 401: Bad credentials`).
 - **Snapshots**: the `store` step can fail without turning the run red.
   Check the branch still grows:
   `git fetch origin snapshots && git log -1 --format=%cd origin/snapshots`.
@@ -49,12 +60,32 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
 - **Re-run**: Actions -> publish -> "Run workflow" (branch `main`).
 - **Schedule switched off**: GitHub disables a scheduled workflow after
   60 days without activity in the repo (the job's own snapshot pushes
-  may not count). Actions -> publish -> "Enable workflow".
+  may not count). Actions -> publish -> "Enable workflow". The Worker's
+  dispatches still work while it's off.
+- **The Worker's token expired** (401s in its cron events, no
+  `workflow_dispatch` runs): make a new token as in "Setting up the
+  trigger" step 1, and replace the `GITHUB_TOKEN` secret.
 - **A failed step**: every step is a command you can run locally from
   the repo root (`CLAUDE.md`, "Commands"), against the same inputs.
 
 ## Routine chores
 
+- **Setting up the trigger** (once; again to change `worker.js`):
+  1. GitHub -> Settings -> Developer settings -> Fine-grained tokens ->
+     Generate. Repository access: only `z-clement/septa-detours`.
+     Permissions: Actions: Read and write (Metadata: read-only comes
+     with it). Pick an expiry and note it here: _not yet created_.
+  2. Cloudflare dashboard -> Workers & Pages -> Create -> Worker
+     ("Hello World"), named e.g. `septa-detours-trigger`. Edit code:
+     replace it with `cloudflare/trigger/worker.js`, Deploy. The
+     dashboard is the only copy that runs: paste again after a change.
+  3. The worker -> Settings -> Variables and Secrets -> Add, type
+     Secret, name `GITHUB_TOKEN`, the token from step 1.
+  4. Settings -> Trigger events -> Add -> Cron Triggers:
+     `*/15 * * * *` (UTC).
+  5. Check: after the next quarter hour, a `workflow_dispatch` run on
+     the Actions tab, and a successful event under the worker's cron
+     events.
 - **Refreshing the street cache** (occasionally; OSM changes slowly):
   1. `uv run python -m septa_detours.ingest osm` (~540 MB), then
      `uv run python -m septa_detours.streets` (~30 s, ~1.2 GB RAM).

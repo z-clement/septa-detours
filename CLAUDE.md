@@ -84,6 +84,9 @@ docs/            operating.md (running the hosted site), backlog.md,
                  per-area history)
 .github/         workflows/publish.yml (the hosted job), test.yml (CI),
                  dependabot.yml
+cloudflare/      trigger/worker.js: the Cloudflare Worker that starts
+                 publish every 15 min (pasted into the dashboard;
+                 node --test tests beside it)
 tools/           local helper scripts (gitignored): shot.mjs, headless
                  screenshots; steps.mjs, scripted headless checks (CDP:
                  touch, insets, location; renders the icons); shots.sh,
@@ -117,7 +120,7 @@ tools/           local helper scripts (gitignored): shot.mjs, headless
 ## Commands
 
 - Run tests: `uv run pytest`; JS (pure modules only, no npm):
-  `node --test web/test/*.test.js`
+  `node --test web/test/*.test.js cloudflare/trigger/*.test.js`
 - Lint/format: `uv run ruff check . && uv run ruff format .`
 - Run everything from the repo root (default paths are relative to it).
   The map pipeline: `ingest` -> `match` -> `export site` -> serve.
@@ -159,7 +162,8 @@ tools/           local helper scripts (gitignored): shot.mjs, headless
   `<out>`). Locally, serve `web/` as is
 - Hosted: `.github/workflows/publish.yml` runs ingest gtfs -> gtfs unpack
   -> gtfs check -> ingest -> match -> export site -> export deploy
-  -> Pages -> ingest store, every 15 minutes. `test.yml` runs lint and
+  -> Pages -> ingest store, every 15 minutes (started by the Cloudflare
+  Worker; GitHub's schedule is the backup). `test.yml` runs lint and
   both test suites on pushes and pull requests. Running it all:
   `docs/operating.md`
 - Serve the map: `python -m http.server -d web`, then open
@@ -240,8 +244,10 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
 
 ## Next
 
-Watch whether the off-the-hour schedule keeps the site fresh (if not:
-`docs/backlog.md`, "A reliable 15-minute trigger"), and testers'
+Deploy the trigger Worker (`docs/operating.md`, "Setting up the
+trigger"; my Cloudflare account) and check it keeps the site fresh;
+then, with more snapshots stored, the parse-failure report
+(`docs/backlog.md`). Testers'
 feedback on the mobile pass (live since 2026-11-28). Left for later:
 the two unchecked turns and cutting the skipped stretch from an
 off-route start's lead-in (`docs/geography-plan.md`, tier C
