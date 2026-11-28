@@ -25,7 +25,13 @@ import {
   timingCounts,
   visibleRoutes,
 } from "./routes.js";
-import { SHEET_STOPS, nextStop, sheetPx } from "./sheet.js";
+import {
+  SHEET_STOPS,
+  dragVelocity,
+  nextStop,
+  releasedSheet,
+  sheetPx,
+} from "./sheet.js";
 import { createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
 import { createState, formatHash, parseHash } from "./state.js";
 
@@ -38,6 +44,9 @@ const UPDATE_CHECK_MS = 5 * 60_000;
 
 /** Where the sidebar becomes a bottom sheet; the same width as app.css. */
 const NARROW = window.matchMedia("(max-width: 699px)");
+
+/** How far a press on the sheet's header moves before it's a drag, not a tap. */
+const DRAG_MIN_PX = 6;
 
 /**
  * Show a short status line on the page.
@@ -132,7 +141,74 @@ async function main() {
     handle.setAttribute("aria-expanded", String(!peeking));
   };
   applySheet(store.get());
-  handle.addEventListener("click", () => store.cycleSheet(window.innerHeight));
+  handle.addEventListener("click", () => {
+    // A drag that started on the handle ends in a click too: not a tap.
+    if (!dragJustEnded) {
+      store.cycleSheet(window.innerHeight);
+    }
+  });
+
+  // Dragging the sheet (mobile plan M1): from the handle or the status
+  // line, not the search box (a drag there would fight typing). The sheet
+  // follows the finger through `--sheet-height` alone, with no store
+  // update until it's let go (sheet.js's `releasedSheet`: a flick goes
+  // to the next stop, otherwise it stays). The map's fit and pan read the
+  // store, so they only change then.
+  let drag = null;
+  let dragJustEnded = false;
+  const startDrag = (event) => {
+    if (!NARROW.matches || !event.isPrimary || event.button !== 0) {
+      return;
+    }
+    drag = {
+      startY: event.clientY,
+      startPx: sheetPx(store.get().sheet, window.innerHeight),
+      px: null, // null until it moves far enough to be a drag
+      samples: [{ t: event.timeStamp, y: event.clientY }],
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDrag = (event) => {
+    if (drag === null) {
+      return;
+    }
+    const rise = drag.startY - event.clientY;
+    if (drag.px === null && Math.abs(rise) < DRAG_MIN_PX) {
+      return; // still a tap
+    }
+    if (drag.px === null) {
+      document.documentElement.classList.add("sheet-dragging"); // no transition
+    }
+    const viewportHeight = window.innerHeight;
+    drag.px = sheetPx((drag.startPx + rise) / viewportHeight, viewportHeight);
+    drag.samples.push({ t: event.timeStamp, y: event.clientY });
+    document.documentElement.style.setProperty("--sheet-height", `${drag.px}px`);
+  };
+  const endDrag = (event) => {
+    if (drag === null) {
+      return;
+    }
+    const { px, samples } = drag;
+    drag = null;
+    if (px === null) {
+      return; // a tap: the click handler has it
+    }
+    document.documentElement.classList.remove("sheet-dragging");
+    dragJustEnded = true;
+    setTimeout(() => {
+      dragJustEnded = false;
+    }, 0);
+    // A cancelled pointer (the browser took over) has no flick.
+    const velocity = event.type === "pointercancel" ? 0 : dragVelocity(samples);
+    store.setSheet(releasedSheet(px, velocity, window.innerHeight));
+    applySheet(store.get()); // also when it lands on the same height
+  };
+  for (const grip of [handle, document.getElementById("status")]) {
+    grip.addEventListener("pointerdown", startDrag);
+    grip.addEventListener("pointermove", moveDrag);
+    grip.addEventListener("pointerup", endDrag);
+    grip.addEventListener("pointercancel", endDrag);
+  }
   // Heights are fractions of the viewport (rotation, the URL bar).
   window.addEventListener("resize", () => applySheet(store.get()));
 

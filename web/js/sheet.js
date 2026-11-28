@@ -103,3 +103,59 @@ export function nextStop(fraction, viewportHeight) {
   );
   return above ?? SHEET_STOPS.peek;
 }
+
+/** A release at least this fast (px per ms, about 500 px/s) is a flick. */
+export const SHEET_FLICK_PX_PER_MS = 0.5;
+
+/** How far back `dragVelocity` looks from the last sample (ms). */
+export const SHEET_VELOCITY_WINDOW_MS = 100;
+
+/**
+ * The finger's speed at the end of a drag, in px per ms, positive upward
+ * (the sheet rising).
+ *
+ * From the last sample back to the earliest one within
+ * `SHEET_VELOCITY_WINDOW_MS` of it, so a drag that paused before letting
+ * go has no speed left. Fewer than two samples there: 0.
+ *
+ * @param {{t: number, y: number}[]} samples pointer positions in time
+ *   order: `t` in ms, `y` the pointer's clientY (down is larger)
+ * @returns {number}
+ */
+export function dragVelocity(samples) {
+  if (samples.length < 2) {
+    return 0;
+  }
+  const last = samples.at(-1);
+  const first = samples.find((sample) => last.t - sample.t <= SHEET_VELOCITY_WINDOW_MS);
+  const elapsed = last.t - first.t;
+  return elapsed > 0 ? (first.y - last.y) / elapsed : 0;
+}
+
+/**
+ * Where the sheet rests after a drag let go at `px` tall, moving at
+ * `velocity` (`dragVelocity`).
+ *
+ * A flick (at least `SHEET_FLICK_PX_PER_MS`) goes to the next stop at
+ * least `SHEET_TAP_MIN_PX` that way: up to half or full, down to half or
+ * peek; past the last stop, that last stop. Slower, it stays where it
+ * was let go (`sheetFractionAt`).
+ *
+ * @param {number} px the sheet's height when let go
+ * @param {number} velocity px per ms, positive upward
+ * @param {number} viewportHeight
+ * @returns {number} a fraction of the viewport's height
+ */
+export function releasedSheet(px, velocity, viewportHeight) {
+  if (Math.abs(velocity) < SHEET_FLICK_PX_PER_MS) {
+    return sheetFractionAt(px, viewportHeight);
+  }
+  const now = sheetPx(sheetFractionAt(px, viewportHeight), viewportHeight);
+  const stops = [SHEET_STOPS.peek, SHEET_STOPS.half, SHEET_STOPS.full];
+  if (velocity > 0) {
+    const above = stops.find((stop) => sheetPx(stop, viewportHeight) - now >= SHEET_TAP_MIN_PX);
+    return above ?? SHEET_STOPS.full;
+  }
+  const below = stops.findLast((stop) => now - sheetPx(stop, viewportHeight) >= SHEET_TAP_MIN_PX);
+  return below ?? SHEET_STOPS.peek;
+}

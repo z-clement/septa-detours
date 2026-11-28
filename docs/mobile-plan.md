@@ -14,9 +14,10 @@ sidebar is a bottom sheet), without making the desktop worse.
 ## Decisions (2026-11-27)
 
 - **Sheet**: drag it to any height and it stays where it's let go (not
-  three fixed heights). Drags start only in its header (the handle, the
-  status line, the search box's row), so they never fight the list's own
-  scrolling. Tapping the handle still steps peek -> half -> full, and
+  three fixed heights). Drags start only in its header (the handle and
+  the status line; not the search box, where a drag would fight typing),
+  so they never fight the list's own scrolling. A flick goes on to the
+  next stop that way. Tapping the handle still steps peek -> half -> full, and
   the arrow keys move it: a way in without a gesture.
 - **Location**: only when I ask (a "locate me" button). It stays in the
   browser: the site has no server to send it to.

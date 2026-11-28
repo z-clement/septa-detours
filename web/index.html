@@ -35,8 +35,9 @@
   </head>
   <body>
     <aside id="sidebar">
-      <!-- The mobile sheet's handle (hidden on wide screens): each tap
-           steps peek -> half -> full -> peek. -->
+      <!-- The mobile sheet's handle (hidden on wide screens): a tap goes
+           to the next stop up (peek, half, full, then peek); a drag here
+           or on the status line moves the sheet (main.js). -->
       <button id="sheet-handle" type="button" aria-controls="sidebar"></button>
       <div id="status" role="status"></div>
       <!-- The overview's list, or one route's panel: main.js shows one. -->

@@ -342,6 +342,12 @@ body {
   #sidebar[data-sheet="peek"] > :not(#sheet-handle, #status) {
     visibility: hidden;
   }
+  /* The sheet's header: a drag here moves the sheet (main.js), so the
+     browser mustn't scroll or zoom from it. */
+  #sheet-handle,
+  #status {
+    touch-action: none;
+  }
   #sheet-handle {
     display: block;
     flex: none;
@@ -366,6 +372,15 @@ body {
   .maplibregl-ctrl-bottom-right {
     bottom: var(--sheet-height, 50vh);
     transition: bottom 0.2s ease;
+  }
+}
+
+/* While a finger drags the sheet it follows it at once (main.js). */
+@media (max-width: 699px) {
+  .sheet-dragging #sidebar,
+  .sheet-dragging .maplibregl-ctrl-bottom-left,
+  .sheet-dragging .maplibregl-ctrl-bottom-right {
+    transition: none;
   }
 }
 

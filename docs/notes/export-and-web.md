@@ -954,3 +954,22 @@ gave Claude a free hand on these, with your decisions on the open ones.
   raises to half, labels and `aria-expanded` follow. Headless pages
   have no focus (`document.hasFocus()` false), so `.focus()` fires no
   event there: dispatch one to check the search box's raise.
+- **M1, the drag**: `sheet.js` adds `dragVelocity` (px/ms over the
+  last `SHEET_VELOCITY_WINDOW_MS` 100 ms, positive up; a pause before
+  letting go leaves 0) and `releasedSheet` (at least
+  `SHEET_FLICK_PX_PER_MS` 0.5 goes to the next stop at least 24 px that
+  way, else it stays: `sheetFractionAt`). On a short landscape phone a
+  flick down from full lands on half, which is as tall as peek (shown as
+  peek: `data-sheet` compares pixels). `main.js`: pointer events on the
+  handle and `#status` (`touch-action: none` there), captured; a move
+  under `DRAG_MIN_PX` 6 is still a tap; while dragging only
+  `--sheet-height` changes (`.sheet-dragging` on `<html>` drops the
+  transitions), then one `setSheet`; the click that follows a drag on
+  the handle is ignored. A cancelled pointer gets no flick. Headless:
+  `steps.mjs` gained `touch` steps (CDP `Input.dispatchTouchEvent`,
+  with touch emulation on); synthetic `PointerEvent`s won't do, since
+  `setPointerCapture` refuses a pointer that isn't down. Checked at
+  390 x 844: slow drag 422 -> 572 stays, tap -> full, flick down ->
+  half, slow drag from the status past the bottom -> peek, a 3 px wobble
+  is a tap. Mutants: 16, 2 survivors killed by new tests, 1 equivalent
+  (`velocity > 0` vs `>= 0`: 0 never passes the flick check).
