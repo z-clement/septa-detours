@@ -11,6 +11,11 @@ body {
   margin: 0;
 }
 
+/* The sidebar's width on wide screens, notch included (safe areas, below). */
+:root {
+  --sidebar-width: calc(320px + env(safe-area-inset-left, 0px));
+}
+
 body {
   display: flex;
 }
@@ -18,8 +23,8 @@ body {
 /* The route sidebar: fixed width, a column of status, search, then the
    route list, which alone scrolls (so the search box stays in view). */
 #sidebar {
-  flex: none; /* don't grow or shrink: always 320px */
-  width: 320px;
+  flex: none; /* don't grow or shrink: always --sidebar-width */
+  width: var(--sidebar-width);
   display: flex;
   flex-direction: column;
   border-right: 1px solid #ccc;
@@ -90,11 +95,11 @@ body {
    fills it. */
 .banner {
   position: absolute;
-  bottom: calc(12px + var(--credits-height, 0px));
-  left: calc(320px + (100% - 320px) / 2);
+  bottom: calc(12px + var(--credits-height, 0px) + env(safe-area-inset-bottom, 0px));
+  left: calc(var(--sidebar-width) + (100% - var(--sidebar-width)) / 2);
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(420px, calc(100% - 320px - 96px));
+  max-width: min(420px, calc(100% - var(--sidebar-width) - 96px));
   padding: 8px 12px;
   border: 1px solid;
   border-radius: 4px;
@@ -297,6 +302,36 @@ body {
   opacity: 0.65; /* #222 text stays above 4.5:1 contrast */
 }
 
+/* --- Safe areas (mobile plan M3) -------------------------------------------- */
+
+/* With viewport-fit=cover (index.html) the page runs under a phone's
+   notch, rounded corners and home indicator; env(safe-area-inset-*) says
+   how far, and is 0 elsewhere (desktops, phones without them). Whatever
+   sits at an edge moves in by it. The sidebar grows by its left inset,
+   so its content keeps 320 px (the banners centre on the rest). */
+#sidebar {
+  box-sizing: border-box;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 700px) {
+  #sidebar {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+.maplibregl-ctrl-top-left,
+.maplibregl-ctrl-top-right {
+  top: env(safe-area-inset-top, 0px);
+}
+.maplibregl-ctrl-top-right,
+.maplibregl-ctrl-bottom-right {
+  right: env(safe-area-inset-right, 0px);
+}
+.maplibregl-ctrl-bottom-left,
+.maplibregl-ctrl-bottom-right {
+  bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* --- Mobile: the sidebar becomes a bottom sheet ---------------------------- */
 
 /* The handle only exists on narrow screens. */
@@ -323,11 +358,17 @@ body {
     position: fixed;
     inset: 0;
   }
+  /* The map's left edge is the screen's here (a landscape notch). */
+  .maplibregl-ctrl-top-left,
+  .maplibregl-ctrl-bottom-left {
+    left: env(safe-area-inset-left, 0px);
+  }
   #sidebar {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
+    padding-right: env(safe-area-inset-right, 0px);
     z-index: 2; /* over the map's controls */
     width: auto;
     height: var(--sheet-height, 50vh);

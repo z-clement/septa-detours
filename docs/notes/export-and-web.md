@@ -984,3 +984,16 @@ gave Claude a free hand on these, with your decisions on the open ones.
   page opened on a shared link: Back then leaves the site). Checked
   headless: open/Back, open/All routes (history length stays), Forward,
   a card, Escape, and opened on `#route=bus-21`.
+- **M3, landscape and notches**: a phone sideways (844 x 390) gets the
+  desktop sidebar, which works; but the map key, open on wide screens,
+  hid a third of the map, so it now starts closed under 500 px tall
+  (`SHORT` in main.js). `viewport-fit=cover`, and app.css's "Safe
+  areas" block: the sidebar pads its notch side and bottom (and its top
+  on wide screens) and grows by its left inset (`--sidebar-width`, which
+  the banners centre on), the map's controls clear the top and right
+  (and the left on phones), credits and banners clear the home
+  indicator. Checked headless with CDP
+  `Emulation.setSafeAreaInsetsOverride` (works in Brave's Chrome 158,
+  `cdp` step in `steps.mjs`): portrait top 47 / bottom 34, landscape
+  left and right 47 / bottom 21, and 1200 x 800 unchanged (320 px). Not
+  checked on a real iPhone.

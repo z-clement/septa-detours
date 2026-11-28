@@ -45,6 +45,9 @@ const UPDATE_CHECK_MS = 5 * 60_000;
 /** Where the sidebar becomes a bottom sheet; the same width as app.css. */
 const NARROW = window.matchMedia("(max-width: 699px)");
 
+/** A screen too short for the map key to start open (a phone sideways). */
+const SHORT = window.matchMedia("(max-height: 500px)");
+
 /** The history entry of a route opened from the overview (`historyStep`). */
 const OPENED_HERE = Object.freeze({ openedHere: true });
 
@@ -87,7 +90,10 @@ async function main() {
   const { showFocus, setInEffect, setMarkers, setHoveredDot, setSelectedDot } =
     addOverviewLayers(map, site);
   // Open on wide screens; a closed "Map key" button on phones (U6).
-  const { showLegendFor } = addLegend(map, { open: !NARROW.matches });
+  // Open where there's room for it: not on phones (the sheet), nor on a
+  // short screen (a phone turned sideways), where it hides a third of
+  // the map.
+  const { showLegendFor } = addLegend(map, { open: !NARROW.matches && !SHORT.matches });
   showStatus(statusLine(site.status));
   const staleElement = document.getElementById("stale");
   const updateElement = document.getElementById("update");
