@@ -230,7 +230,8 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
   stale-data banner and a reload offer when newer detours are out.
 - **Mobile** (`docs/mobile-plan.md`, M1-M9): a draggable sheet, Back
   that never reopens a closed route, notches and landscape, locate me
-  and "Near you" (routes within a mile), Share, add to home screen,
+  (also asked on load) and "Near you" (routes within a mile), Share,
+  add to home screen,
   stop closures told apart from detours (`DetourNotice.kind`, parse to
   page), and a UI pass (design tokens, chips, buttons, 44 px rows).
 - **Geography** (geography plan tiers A-C): start points, rejoins,

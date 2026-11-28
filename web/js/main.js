@@ -46,7 +46,7 @@ import {
   releasedSheet,
   sheetPx,
 } from "./sheet.js";
-import { nearbyRows, routesNear } from "./near.js";
+import { autoLocateOutcome, mayAskForLocation, nearbyRows, routesNear } from "./near.js";
 import { NEAR_SHOWN, createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
 import { createState, formatHash, historyStep, parseHash } from "./state.js";
 
@@ -109,10 +109,21 @@ async function main() {
   // short screen (a phone turned sideways), where it hides a third of
   // the map.
   // The locate button (M4): the location goes to the store (the "Near
-  // you" group reads it), and the camera, clear of the sheet.
-  addLocate(map, (point) => {
-    store.setLocation(point);
-    showLocation(map, point, coverBottom());
+  // you" group reads it), and the camera, clear of the sheet. One found
+  // on load (`locate`, at the end) only where `autoLocateOutcome` says.
+  const locate = addLocate(map, (point, { fromLoad }) => {
+    const { keep, move } = fromLoad
+      ? autoLocateOutcome({
+          nearCount: routesNear(site.network, point).length,
+          focus: store.get().focus,
+        })
+      : { keep: true, move: true };
+    if (keep) {
+      store.setLocation(point);
+    }
+    if (move) {
+      showLocation(map, point, coverBottom());
+    }
   });
   const { showLegendFor } = addLegend(map, { open: !NARROW.matches && !SHORT.matches });
   showStatus(statusLine(site.status));
@@ -611,6 +622,13 @@ async function main() {
   renderList(store.get());
   readHash();
   setInterval(() => store.setNow(new Date()), NOW_REFRESH_MS);
+
+  // Ask for the location on every load (decided 2026-11-28), unless it
+  // was refused: then the browser wouldn't ask, only fail. Last, so a
+  // shared route link is open before the answer is weighed.
+  if ((await mayAskForLocation(navigator.permissions)) && !locate()) {
+    console.warn("The locate button wasn't ready; no location asked on load");
+  }
 }
 
 // An async function returns a Promise; an error thrown inside it becomes a

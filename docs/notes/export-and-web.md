@@ -1104,3 +1104,22 @@ gave Claude a free hand on these, with your decisions on the open ones.
   `tools/` (gitignored, local like `shot.mjs`): `steps.mjs` (every step
   type and how to start Brave and the server in its header) and
   `shots.sh`. Not in the repo: a fresh clone has neither.
+- **Location on load (2026-11-28, your calls)**: the page asks for the
+  location on every load unless the Permissions API says "denied"
+  (`near.mayAskForLocation`; no API or a query that throws still asks,
+  as MapLibre's own check). `mapview.addLocate` returns `locate()`
+  (the control's `trigger()`, done by the map's "load"); its fix
+  reaches `onLocate` with `fromLoad: true`. `near.autoLocateOutcome`:
+  kept (the store, so "Near you") only with a route within a mile, by
+  `routesNear` over the whole network, not the filtered rows; the
+  camera moves only when no route is focused. A tap always keeps and
+  moves. The control's own camera move is off (its private
+  `_updateCamera` is a no-op, a warning if MapLibre renames it):
+  `map.stop()` couldn't undo it under reduced motion, where MapLibre
+  jumps instead of easing. Headless (permission via
+  `Browser.setPermission`, `getCurrentPosition` counted): granted at
+  City Hall -> "Near you" first, centred at street zoom (phone: above
+  the sheet); with `#route=bus-21` -> stays on the route, a tap then
+  moves; Pittsburgh -> no "Near you", no move; denied -> not asked
+  (0 calls); prompt -> refused quietly. The real prompt isn't
+  checkable headless: check on a phone.

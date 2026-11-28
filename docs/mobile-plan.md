@@ -21,7 +21,8 @@ sidebar is a bottom sheet), without making the desktop worse.
   next stop that way. Tapping the handle still steps peek -> half -> full, and
   the arrow keys move it: a way in without a gesture.
 - **Location**: only when I ask (a "locate me" button). It stays in the
-  browser: the site has no server to send it to.
+  browser: the site has no server to send it to. (Changed 2026-11-28:
+  also asked on load, unless refused; `docs/notes/export-and-web.md`.)
 - **Near you**: routes ordered by the distance from me to the route's
   *line* (routes I could catch here), not to the detour. Every route
   within 1 mile, detoured or not, nearest first.

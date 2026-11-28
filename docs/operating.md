@@ -107,7 +107,10 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
 - **Updating MapLibre** (`web/index.html`): the script and stylesheet
   carry `integrity` hashes, so a new version needs new ones (the command
   is in the comment there). Stay on v5 unless MapLibre is vendored
-  (v6's worker can't load from a CDN).
+  (v6's worker can't load from a CDN). `mapview.addLocate` replaces
+  the `GeolocateControl`'s private `_updateCamera`: if the console then
+  says it's gone, the control moves the camera on its own again (a
+  route link would jump to the rider's location on load).
 - **Changing the data contract**: bump `SCHEMA_VERSION` in both
   `export/contract.py` and `web/js/data.js`. An open page with the old
   code is offered a reload, and an old cached page asks for one.

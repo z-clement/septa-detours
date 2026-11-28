@@ -805,12 +805,20 @@ const LOCATION_ZOOM = 15;
  * `onLocate` (the site has no server). When it fails (denied, no fix),
  * the control shows it on its button; nothing else changes.
  *
- * The control's own camera move ignores the sheet, so `onLocate` should
- * move the camera itself (`showLocation`); it runs straight after, which
- * replaces the control's move before it's drawn.
+ * The control never moves the camera itself: its move ignores the sheet,
+ * and a location found on load mustn't always move it. `onLocate`
+ * decides (`showLocation`). That's done by replacing the control's
+ * private `_updateCamera` (MapLibre 5.24 has no option for it); after a
+ * MapLibre update, check it's still there (a console warning if not).
+ *
+ * Returns `locate`, which asks once as a tap would; that fix reaches
+ * `onLocate` with `fromLoad: true`, a tap's with false. It returns false
+ * (and asks nothing) if the control isn't set up yet: its setup is
+ * async, but done by the map's "load".
  *
  * @param {maplibregl.Map} map
- * @param {(point: {lon: number, lat: number}) => void} onLocate
+ * @param {(point: {lon: number, lat: number}, how: {fromLoad: boolean}) => void} onLocate
+ * @returns {() => boolean} locate
  */
 export function addLocate(map, onLocate) {
   const control = new maplibregl.GeolocateControl({
@@ -818,13 +826,33 @@ export function addLocate(map, onLocate) {
     // walking a few blocks must not get the old one).
     positionOptions: { enableHighAccuracy: true, timeout: 15_000, maximumAge: 10_000 },
     trackUserLocation: false,
-    fitBoundsOptions: { maxZoom: LOCATION_ZOOM },
   });
+  if (typeof control._updateCamera === "function") {
+    control._updateCamera = () => {};
+  } else {
+    console.warn("GeolocateControl._updateCamera is gone: the control moves the camera itself");
+  }
   map.addControl(control);
+  // Whether the reading being waited for was asked by `locate`. A tap
+  // while it's pending shares its fate (the first answer clears it).
+  let fromLoad = false;
   control.on("geolocate", (position) => {
-    onLocate({ lon: position.coords.longitude, lat: position.coords.latitude });
+    const how = { fromLoad };
+    fromLoad = false;
+    onLocate({ lon: position.coords.longitude, lat: position.coords.latitude }, how);
   });
-  control.on("error", (error) => console.warn("Couldn't find your location:", error.message));
+  control.on("error", (error) => {
+    fromLoad = false;
+    console.warn("Couldn't find your location:", error.message);
+  });
+  return () => {
+    fromLoad = true;
+    if (control.trigger()) {
+      return true;
+    }
+    fromLoad = false;
+    return false;
+  };
 }
 
 /**
