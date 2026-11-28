@@ -441,18 +441,33 @@ body {
    none was passed through to the map, which has no colour), fixed, full
    width, as tall as the status bar, solid white, over everything at that
    point. 0 tall in a browser tab and on desktops, where it's never hit. */
+:root {
+  --top-edge-height: env(safe-area-inset-top, 0px);
+}
+/* In the installed app (home screen) the blur runs ~44 px past the
+   status bar, so the bar covers that too (github.com/rexdotsh/
+   ios-pwa-top-blur: a fixed opaque bar 44 px + the inset tall). Only
+   with a status-bar inset: min(44px, inset x 1000) is 0 without one
+   (an installed app on Android, below its status bar) and 44 px with. */
+@media (display-mode: standalone) {
+  :root {
+    --top-edge-height: calc(
+      env(safe-area-inset-top, 0px) + min(44px, env(safe-area-inset-top, 0px) * 1000)
+    );
+  }
+}
 #top-edge {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 10;
-  height: env(safe-area-inset-top, 0px);
+  height: var(--top-edge-height);
   background-color: var(--color-surface);
 }
 .maplibregl-ctrl-top-left,
 .maplibregl-ctrl-top-right {
-  top: env(safe-area-inset-top, 0px);
+  top: var(--top-edge-height);
 }
 .maplibregl-ctrl-top-right,
 .maplibregl-ctrl-bottom-right {
@@ -503,6 +518,8 @@ body {
     z-index: 2; /* over the map's controls */
     width: auto;
     height: var(--sheet-height, 50vh);
+    /* Full height stays below the top bar (#top-edge), handle in view. */
+    max-height: calc(100% - var(--top-edge-height));
     overflow: hidden; /* peek shows the handle and status, nothing more */
     border-right: none;
     border-radius: 12px 12px 0 0;

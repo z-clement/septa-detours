@@ -1172,3 +1172,15 @@ gave Claude a free hand on these, with your decisions on the open ones.
   `#map` (fixed, no colour). Headless with a 59 px inset: that point
   hits `#top-edge` (390 x 59, white); the zoom button below still gets
   clicks; desktop: 0 tall. The status-bar tag is kept (harmless).
+  Result: the white bar showed, but the blur went on below it. Third
+  step (experiment, 2026-11-28): the repo's recipe makes the bar 44 px
+  taller than the inset (its failing pages blur ~105 pt down past a
+  62 pt status bar), so in the installed app (`display-mode:
+  standalone`) `--top-edge-height` is inset + min(44px, inset x 1000)
+  (0 extra without an inset: Android's installed app). The map's top
+  controls sit below it; the sheet's `max-height` keeps its full stop
+  below it. Headless can't emulate `display-mode` (Chrome ignores it in
+  `setEmulatedMedia`): with the expression injected and a 59 px inset,
+  the bar is 103 px, zoom buttons at 113, the full sheet's top at 103;
+  no inset, 0. If it works on the phone: decide what the band holds
+  (the site name?) and leave room for it in the camera's fit padding.
