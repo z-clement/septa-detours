@@ -79,6 +79,10 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
      ("Hello World"), named e.g. `septa-detours-trigger`. Edit code:
      replace it with `cloudflare/trigger/worker.js`, Deploy. The
      dashboard is the only copy that runs: paste again after a change.
+     Check the deploy took: the code view shows `scheduled`, not
+     "Hello World" (a failed deploy keeps the old code, which has no
+     `scheduled`, so every cron event fails). In the editor, the
+     schedule tab's "Trigger scheduled event" runs it once now.
   3. The worker -> Settings -> Variables and Secrets -> Add, type
      Secret, name `GITHUB_TOKEN`, the token from step 1.
   4. Settings -> Trigger events -> Add -> Cron Triggers:

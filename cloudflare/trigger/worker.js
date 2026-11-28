@@ -9,9 +9,13 @@
 // so this file is the source of truth: paste it again after a change.
 // Needs one secret, GITHUB_TOKEN: a fine-grained token for this repo
 // only, with "Actions: read and write".
+//
+// The default export is the only export: Cloudflare reads named exports
+// as entrypoints (classes or handlers), so a plain constant or function
+// there can make the upload fail. The tests drive `scheduled` instead.
 
 /** The workflow to start: publish.yml on main. */
-export const DISPATCH_URL =
+const DISPATCH_URL =
   "https://api.github.com/repos/z-clement/septa-detours/actions/workflows/publish.yml/dispatches";
 
 /** GitHub rejects requests without a User-Agent. */
@@ -25,11 +29,10 @@ const USER_AGENT = "septa-detours-trigger/0.1";
  * failed and logs why (e.g. 401 "Bad credentials" once the token expires).
  *
  * @param {string} token the fine-grained GitHub token
- * @param {typeof fetch} fetchImpl `fetch`, or a stand-in for tests
  * @returns {Promise<void>}
  */
-export async function dispatchPublish(token, fetchImpl) {
-  const response = await fetchImpl(DISPATCH_URL, {
+async function dispatchPublish(token) {
+  const response = await fetch(DISPATCH_URL, {
     method: "POST",
     headers: {
       Accept: "application/vnd.github+json",
@@ -49,6 +52,6 @@ export default {
   /** Cloudflare's Cron Trigger calls this, every 15 minutes (the
    * schedule is set in the dashboard, see docs/operating.md). */
   async scheduled(_controller, env, _ctx) {
-    await dispatchPublish(env.GITHUB_TOKEN, fetch);
+    await dispatchPublish(env.GITHUB_TOKEN);
   },
 };
