@@ -3,10 +3,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createState, formatHash, parseHash } from "../js/state.js";
+import { SHEET_STOPS } from "../js/sheet.js";
+import { createState, formatHash, historyStep, parseHash } from "../js/state.js";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 const MODES = ["metro", "trolley", "bus"];
+// A phone's viewport height (iPhone 12-15), for the sheet's taps.
+const PHONE = 844;
+const { peek: PEEK, half: HALF, full: FULL } = SHEET_STOPS;
 
 /** A store plus a log of every notification as [changed keys sorted, state]. */
 function recorded() {
@@ -20,7 +24,7 @@ test("createState starts on the overview with every mode on", () => {
   const state = createState({ modes: MODES, now: NOW }).get();
   assert.deepEqual(
     { ...state, modes: [...state.modes] },
-    { focus: null, selectedDetour: null, search: "", modes: MODES, now: NOW, sheet: "half" },
+    { focus: null, selectedDetour: null, search: "", modes: MODES, now: NOW, location: null, sheet: HALF },
   );
   assert.ok(Object.isFrozen(state));
 });
@@ -86,6 +90,24 @@ test("setSearch and setNow notify their own key", () => {
   assert.equal(store.get().now, later);
 });
 
+test("setLocation keeps a frozen copy; the same place again is no change", () => {
+  const { store, calls } = recorded();
+  const point = { lon: -75.1652, lat: 39.9526, accuracy: 20 };
+  store.setLocation(point);
+  assert.deepEqual(store.get().location, { lon: -75.1652, lat: 39.9526 });
+  assert.ok(Object.isFrozen(store.get().location));
+  point.lon = 0; // the caller's object isn't kept
+  assert.equal(store.get().location.lon, -75.1652);
+  store.setLocation({ lon: -75.1652, lat: 39.9526 });
+  store.setLocation({ lon: -75.1652, lat: 39.9601 }); // moved north
+  store.setLocation({ lon: -75.17, lat: 39.9601 }); // and west
+  assert.deepEqual(
+    calls.map(([changed]) => changed),
+    [["location"], ["location"], ["location"]],
+  );
+  assert.deepEqual(store.get().location, { lon: -75.17, lat: 39.9601 });
+});
+
 test("toggleMode switches a mode off and on with a new Set each time", () => {
   const { store, calls } = recorded();
   const before = store.get();
@@ -104,52 +126,87 @@ test("cycleSheet steps half -> full -> peek -> half, notifying sheet", () => {
   const { store, calls } = recorded();
   const seen = [];
   for (let i = 0; i < 3; i += 1) {
-    store.cycleSheet();
+    store.cycleSheet(PHONE);
     seen.push(store.get().sheet);
   }
-  assert.deepEqual(seen, ["full", "peek", "half"]);
+  assert.deepEqual(seen, [FULL, PEEK, HALF]);
   assert.deepEqual(
     calls.map(([changed]) => changed),
     [["sheet"], ["sheet"], ["sheet"]],
   );
 });
 
+test("cycleSheet goes by pixels: on a short phone peek is half, so full", () => {
+  // 180 px tall: peek and half are both 90 px (sheet.js).
+  const { store } = recorded();
+  store.setSheet(PEEK);
+  store.cycleSheet(180);
+  assert.equal(store.get().sheet, FULL);
+});
+
+test("cycleSheet from a dragged height goes to the next stop up", () => {
+  const { store } = recorded();
+  store.setSheet(0.6);
+  store.cycleSheet(PHONE);
+  assert.equal(store.get().sheet, FULL);
+});
+
+test("setSheet sets any height; the same one again notifies no one", () => {
+  const { store, calls } = recorded();
+  store.setSheet(0.37);
+  store.setSheet(0.37);
+  assert.equal(store.get().sheet, 0.37);
+  assert.deepEqual(
+    calls.map(([changed]) => changed),
+    [["sheet"]],
+  );
+});
+
 test("raiseSheet raises, and a raise that doesn't change it notifies no one", () => {
   const { store, calls } = recorded();
-  store.raiseSheet("half"); // already half
-  store.raiseSheet("peek"); // never lowers
+  store.raiseSheet(HALF); // already half
+  store.raiseSheet(PEEK); // never lowers
   assert.equal(calls.length, 0);
-  store.raiseSheet("full");
-  assert.equal(store.get().sheet, "full");
+  store.raiseSheet(FULL);
+  assert.equal(store.get().sheet, FULL);
   assert.deepEqual(calls[0][0], ["sheet"]);
+});
+
+test("raiseSheet keeps a dragged height above the stop", () => {
+  const { store } = recorded();
+  store.setSheet(0.7);
+  store.raiseSheet(HALF);
+  assert.equal(store.get().sheet, 0.7);
+  store.setSheet(0.3);
+  store.raiseSheet(HALF);
+  assert.equal(store.get().sheet, HALF);
 });
 
 test("focus on a route raises the sheet to half in the same notification", () => {
   const { store, calls } = recorded();
-  store.cycleSheet();
-  store.cycleSheet(); // peek
+  store.setSheet(PEEK);
   store.focus("bus-21");
   assert.deepEqual(calls.at(-1)[0], ["focus", "sheet"]);
-  assert.equal(store.get().sheet, "half");
+  assert.equal(store.get().sheet, HALF);
 });
 
 test("focus never lowers the sheet, and Back leaves it as it is", () => {
   const { store } = recorded();
-  store.cycleSheet(); // full
+  store.setSheet(0.7);
   store.focus("bus-21", "abc");
-  assert.equal(store.get().sheet, "full");
-  store.cycleSheet(); // peek
+  assert.equal(store.get().sheet, 0.7);
+  store.setSheet(PEEK);
   store.focus(null);
-  assert.equal(store.get().sheet, "peek");
+  assert.equal(store.get().sheet, PEEK);
 });
 
 test("selecting a detour on the focused route raises a peeking sheet", () => {
   const { store, calls } = recorded();
   store.focus("bus-21");
-  store.cycleSheet();
-  store.cycleSheet(); // half -> full -> peek
+  store.setSheet(PEEK);
   store.focus("bus-21", "abc");
   assert.deepEqual(calls.at(-1)[0], ["selectedDetour", "sheet"]);
+  assert.equal(store.get().sheet, HALF);
 });
 
 test("every snapshot is frozen and earlier ones don't change", () => {
@@ -203,4 +260,12 @@ test("formatHash writes the route, then the detour; '' on the overview", () => {
 test("formatHash and parseHash round-trip values that need encoding", () => {
   const value = { focus: "bus-a&b=c #1", selectedDetour: "x+y/z" };
   assert.deepEqual(parseHash(formatHash(value)), value);
+});
+
+test("historyStep: a new entry only when a route opens from the overview", () => {
+  assert.equal(historyStep(null, "bus-21"), "push");
+  assert.equal(historyStep("bus-21", "bus-2"), "replace");
+  assert.equal(historyStep("bus-21", null), "replace");
+  assert.equal(historyStep("bus-21", "bus-21"), "replace");
+  assert.equal(historyStep(null, null), "replace");
 });

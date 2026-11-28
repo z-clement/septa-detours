@@ -4,12 +4,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  SHEET_HEIGHTS,
+  SHEET_FLICK_PX_PER_MS,
   SHEET_PEEK_PX,
   SHEET_START,
-  nextSheet,
-  raisedSheet,
-  sheetHeightPx,
+  SHEET_STOPS,
+  SHEET_TAP_MIN_PX,
+  dragVelocity,
+  nextStop,
+  releasedSheet,
+  sheetFractionAt,
+  sheetPx,
 } from "../js/sheet.js";
 
 // A common phone viewport (iPhone 12-15: 390 x 844 CSS px), and a short
@@ -17,53 +21,158 @@ import {
 const PHONE = 844;
 const LANDSCAPE = 180;
 
-test("SHEET_HEIGHTS: lowest first, frozen; the sheet starts at half", () => {
-  assert.deepEqual(SHEET_HEIGHTS, ["peek", "half", "full"]);
-  assert.ok(Object.isFrozen(SHEET_HEIGHTS));
-  assert.equal(SHEET_START, "half");
-});
+const STOPS = [SHEET_STOPS.peek, SHEET_STOPS.half, SHEET_STOPS.full];
 
-test("nextSheet: peek -> half -> full -> peek", () => {
-  assert.deepEqual(
-    SHEET_HEIGHTS.map((sheet) => nextSheet(sheet)),
-    ["half", "full", "peek"],
-  );
-});
-
-test("raisedSheet: raises to at least the given height, never lowers", () => {
-  assert.equal(raisedSheet("peek", "half"), "half");
-  assert.equal(raisedSheet("peek", "full"), "full");
-  assert.equal(raisedSheet("half", "half"), "half");
-  assert.equal(raisedSheet("full", "half"), "full");
-  assert.equal(raisedSheet("half", "peek"), "half");
-});
-
-test("sheetHeightPx: peek in pixels, half and full as fractions", () => {
-  assert.deepEqual(
-    SHEET_HEIGHTS.map((sheet) => sheetHeightPx(sheet, PHONE)),
-    [SHEET_PEEK_PX, 422, 760], // 844 * 0.9 = 759.6, rounded
-  );
+test("SHEET_STOPS: peek 0, half, full; frozen; the sheet starts at half", () => {
+  assert.deepEqual(SHEET_STOPS, { peek: 0, half: 0.5, full: 0.9 });
+  assert.ok(Object.isFrozen(SHEET_STOPS));
+  assert.equal(SHEET_START, SHEET_STOPS.half);
   assert.equal(SHEET_PEEK_PX, 112);
+  assert.equal(SHEET_TAP_MIN_PX, 24);
 });
 
-test("sheetHeightPx: an odd viewport rounds half and full to whole pixels", () => {
-  // iPhone SE: 667 CSS px tall; 333.5 and 600.3.
+test("sheetPx: the stops in pixels; peek is the peek height", () => {
   assert.deepEqual(
-    SHEET_HEIGHTS.map((sheet) => sheetHeightPx(sheet, 667)),
+    STOPS.map((stop) => sheetPx(stop, PHONE)),
+    [SHEET_PEEK_PX, 422, 760],
+  );
+  // iPhone SE: 333.5 and 600.3 round to whole pixels.
+  assert.deepEqual(
+    STOPS.map((stop) => sheetPx(stop, 667)),
     [SHEET_PEEK_PX, 334, 600],
   );
 });
 
-test("sheetHeightPx: peek is never taller than half", () => {
+test("sheetPx: any fraction between the limits, rounded", () => {
+  assert.equal(sheetPx(0.6, PHONE), 506); // 506.4
+  assert.equal(sheetPx(0.3, PHONE), 253); // 253.2
+});
+
+test("sheetPx: kept between peek and full", () => {
+  assert.equal(sheetPx(0.05, PHONE), SHEET_PEEK_PX); // 42 px
+  assert.equal(sheetPx(-1, PHONE), SHEET_PEEK_PX);
+  assert.equal(sheetPx(1, PHONE), 760);
+});
+
+test("sheetPx: on a short landscape phone peek is never taller than half", () => {
   assert.deepEqual(
-    SHEET_HEIGHTS.map((sheet) => sheetHeightPx(sheet, LANDSCAPE)),
+    STOPS.map((stop) => sheetPx(stop, LANDSCAPE)),
     [90, 90, 162],
   );
 });
 
-test("unknown heights throw (a bug, not data)", () => {
-  assert.throws(() => nextSheet("tall"), RangeError);
-  assert.throws(() => raisedSheet("half", "tall"), RangeError);
-  assert.throws(() => raisedSheet("tall", "half"), RangeError);
-  assert.throws(() => sheetHeightPx("tall", PHONE), RangeError);
+test("sheetFractionAt: a height between the limits, as a fraction", () => {
+  assert.equal(sheetFractionAt(300, PHONE), 300 / 844);
+  assert.equal(sheetFractionAt(300.5, PHONE), 300.5 / 844); // a pointer's px
+  assert.equal(sheetFractionAt(113, PHONE), 113 / 844);
+  assert.equal(sheetFractionAt(759, PHONE), 759 / 844);
+  // And back to the same pixels.
+  assert.equal(sheetPx(sheetFractionAt(300, PHONE), PHONE), 300);
+});
+
+test("sheetFractionAt: at or past a limit, that stop exactly", () => {
+  assert.equal(sheetFractionAt(SHEET_PEEK_PX, PHONE), SHEET_STOPS.peek);
+  assert.equal(sheetFractionAt(50, PHONE), SHEET_STOPS.peek);
+  assert.equal(sheetFractionAt(-20, PHONE), SHEET_STOPS.peek);
+  assert.equal(sheetFractionAt(760, PHONE), SHEET_STOPS.full);
+  assert.equal(sheetFractionAt(900, PHONE), SHEET_STOPS.full);
+});
+
+test("sheetFractionAt: the landscape limits are its own", () => {
+  assert.equal(sheetFractionAt(90, LANDSCAPE), SHEET_STOPS.peek);
+  assert.equal(sheetFractionAt(120, LANDSCAPE), 120 / 180);
+  assert.equal(sheetFractionAt(162, LANDSCAPE), SHEET_STOPS.full);
+});
+
+test("nextStop: from a stop, peek -> half -> full -> peek", () => {
+  assert.deepEqual(
+    STOPS.map((stop) => nextStop(stop, PHONE)),
+    [SHEET_STOPS.half, SHEET_STOPS.full, SHEET_STOPS.peek],
+  );
+});
+
+test("nextStop: from between stops, the next stop up", () => {
+  assert.equal(nextStop(sheetFractionAt(200, PHONE), PHONE), SHEET_STOPS.half);
+  assert.equal(nextStop(sheetFractionAt(506, PHONE), PHONE), SHEET_STOPS.full);
+});
+
+test("nextStop: skips a stop less than SHEET_TAP_MIN_PX above", () => {
+  // Half is 422 px: 24 below it goes there, 23 below skips it.
+  assert.equal(nextStop(sheetFractionAt(398, PHONE), PHONE), SHEET_STOPS.half);
+  assert.equal(nextStop(sheetFractionAt(399, PHONE), PHONE), SHEET_STOPS.full);
+  // Full is 760 px: just below it there's nothing left above, so peek.
+  assert.equal(nextStop(sheetFractionAt(736, PHONE), PHONE), SHEET_STOPS.full);
+  assert.equal(nextStop(sheetFractionAt(737, PHONE), PHONE), SHEET_STOPS.peek);
+});
+
+test("nextStop: on a short landscape phone, peek goes straight to full", () => {
+  // Peek and half are both 90 px there.
+  assert.equal(nextStop(SHEET_STOPS.peek, LANDSCAPE), SHEET_STOPS.full);
+  assert.equal(nextStop(SHEET_STOPS.full, LANDSCAPE), SHEET_STOPS.peek);
+});
+
+test("dragVelocity: px per ms over the last 100 ms, positive upward", () => {
+  // Moving up 300 px in the last 100 ms (y falls): 3 px/ms. The first
+  // sample is older than the window and is left out.
+  const samples = [
+    { t: 0, y: 900 },
+    { t: 400, y: 700 },
+    { t: 450, y: 550 },
+    { t: 500, y: 400 },
+  ];
+  assert.equal(dragVelocity(samples), 3);
+  // Moving down: negative.
+  assert.equal(dragVelocity([{ t: 10, y: 100 }, { t: 60, y: 200 }]), -2);
+});
+
+test("dragVelocity: a sample exactly 100 ms back still counts", () => {
+  assert.equal(dragVelocity([{ t: 0, y: 500 }, { t: 100, y: 400 }]), 1);
+});
+
+test("dragVelocity: a pause before letting go leaves no speed", () => {
+  assert.equal(dragVelocity([{ t: 0, y: 800 }, { t: 50, y: 400 }, { t: 400, y: 400 }]), 0);
+});
+
+test("dragVelocity: too few samples, or no time between them, is 0", () => {
+  assert.equal(dragVelocity([]), 0);
+  assert.equal(dragVelocity([{ t: 5, y: 300 }]), 0);
+  assert.equal(dragVelocity([{ t: 5, y: 300 }, { t: 5, y: 200 }]), 0);
+});
+
+test("releasedSheet: slower than a flick, it stays where it was let go", () => {
+  assert.equal(releasedSheet(300, 0, PHONE), 300 / 844);
+  assert.equal(releasedSheet(300, 0.49, PHONE), 300 / 844);
+  assert.equal(releasedSheet(300, -0.49, PHONE), 300 / 844);
+  assert.equal(releasedSheet(50, 0, PHONE), SHEET_STOPS.peek);
+});
+
+test("releasedSheet: a flick up goes to the next stop up", () => {
+  assert.equal(SHEET_FLICK_PX_PER_MS, 0.5);
+  assert.equal(releasedSheet(300, 0.5, PHONE), SHEET_STOPS.half);
+  assert.equal(releasedSheet(506, 2, PHONE), SHEET_STOPS.full);
+  // Less than SHEET_TAP_MIN_PX below half (422 px): on to full.
+  assert.equal(releasedSheet(410, 2, PHONE), SHEET_STOPS.full);
+  // Let go below peek (the height is clamped first): half, not peek.
+  assert.equal(releasedSheet(40, 2, PHONE), SHEET_STOPS.half);
+  // Already full, or past it: stays full.
+  assert.equal(releasedSheet(760, 2, PHONE), SHEET_STOPS.full);
+  assert.equal(releasedSheet(800, 2, PHONE), SHEET_STOPS.full);
+});
+
+test("releasedSheet: a flick down goes to the next stop down", () => {
+  assert.equal(releasedSheet(600, -0.5, PHONE), SHEET_STOPS.half);
+  assert.equal(releasedSheet(300, -2, PHONE), SHEET_STOPS.peek);
+  // Less than SHEET_TAP_MIN_PX above half: on to peek.
+  assert.equal(releasedSheet(440, -2, PHONE), SHEET_STOPS.peek);
+  assert.equal(releasedSheet(446, -2, PHONE), SHEET_STOPS.half);
+  // At peek, or below it: stays peek.
+  assert.equal(releasedSheet(112, -2, PHONE), SHEET_STOPS.peek);
+  assert.equal(releasedSheet(40, -2, PHONE), SHEET_STOPS.peek);
+});
+
+test("releasedSheet: on a short landscape phone peek and half are one", () => {
+  assert.equal(releasedSheet(90, 2, LANDSCAPE), SHEET_STOPS.full);
+  // Down from full: half, the next stop down (90 px, as tall as peek).
+  assert.equal(releasedSheet(162, -2, LANDSCAPE), SHEET_STOPS.half);
+  assert.equal(sheetPx(SHEET_STOPS.half, LANDSCAPE), sheetPx(SHEET_STOPS.peek, LANDSCAPE));
 });

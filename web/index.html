@@ -2,13 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: the page runs under a phone's notch and home
+         indicator, and app.css moves what's at an edge clear of them. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>SEPTA Detours</title>
     <meta
       name="description"
       content="A map of SEPTA bus, trolley and rail detours in effect now, updated every 15 minutes. Unofficial: not affiliated with SEPTA."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <!-- Add to home screen (mobile plan M7): the app's name, icons and
+         standalone window; iOS takes its icon from apple-touch-icon.
+         No offline mode (no service worker). -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Detours" />
+    <meta name="theme-color" content="#ffffff" />
 
     <!-- MapLibre GL JS, pinned to an exact version. Stylesheet and script must match.
          Deliberately v5, not v6: v6 is ESM-only and starts its web worker
@@ -35,9 +44,17 @@
   </head>
   <body>
     <aside id="sidebar">
-      <!-- The mobile sheet's handle (hidden on wide screens): each tap
-           steps peek -> half -> full -> peek. -->
+      <!-- The mobile sheet's handle (hidden on wide screens): a tap goes
+           to the next stop up (peek, half, full, then peek); a drag here
+           or on the status line moves the sheet (main.js). -->
       <button id="sheet-handle" type="button" aria-controls="sidebar"></button>
+      <!-- The site's name (wide screens; phones keep the sheet's room for
+           the list). Says it isn't SEPTA's own. -->
+      <header id="site-header">
+        <img src="favicon.svg" alt="" width="20" height="20" />
+        <span class="site-name">SEPTA Detours</span>
+        <span class="site-tag">Unofficial</span>
+      </header>
       <div id="status" role="status"></div>
       <!-- The overview's list, or one route's panel: main.js shows one. -->
       <div id="browse">

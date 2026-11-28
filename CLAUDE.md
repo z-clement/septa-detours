@@ -66,10 +66,12 @@ src/septa_detours/geo.py  shared helper (not a stage): EARTH_RADIUS_M,
                           (equirectangular metres)
 src/septa_detours/model.py
 web/             map frontend (the detours map): index.html, favicon.svg,
-                 css/app.css,
+                 manifest.webmanifest + icons/ (add to home screen; PNGs
+                 rendered from icons/icon.svg), css/app.css (design
+                 tokens in :root),
                  js/ (ES modules: main, data, mapview = the only
                  maplibregl user, sidebar = the sidebar DOM; format,
-                 routes, detours, state, sheet = pure),
+                 routes, detours, state, sheet, near = pure),
                  dom = shared DOM helpers, test/
                  (node --test); web/data/ holds the data contract
                  (`export site`; gitignored)
@@ -77,7 +79,8 @@ tests/fixtures/  saved real alerts, including ugly/ambiguous ones;
                  alerts/ holds API route entries + an annotated README
 docs/            operating.md (running the hosted site), backlog.md,
                  plans (all done: web-plan.md, geography-plan.md,
-                 ui-plan.md, hosting-plan.md) and notes/ (detailed
+                 ui-plan.md, hosting-plan.md, mobile-plan.md) and
+                 notes/ (detailed
                  per-area history)
 .github/         workflows/publish.yml (the hosted job), test.yml (CI),
                  dependabot.yml
@@ -213,30 +216,35 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
 - **The pipeline**: `ingest` -> `match` (parse + match: route, shapes,
   start point, rejoin, skipped stretch, the detour's own path walked
   along OSM streets, daily hours) -> `export site` (the data contract,
-  `export/contract.py`, **schema 10**) -> `web/`.
+  `export/contract.py`, **schema 11**) -> `web/`.
 - **The page** (web plan W1-W6, UI plan U1-U8): sidebar / bottom sheet
   with search, mode chips, route list and a route panel of detour cards;
   focus via URL hash; only detours in effect, by the page's clock and
   their daily hours; a legend; keyboard and screen-reader pass; a
   stale-data banner and a reload offer when newer detours are out.
+- **Mobile** (`docs/mobile-plan.md`, M1-M9): a draggable sheet, Back
+  that never reopens a closed route, notches and landscape, locate me
+  and "Near you" (routes within a mile), Share, add to home screen,
+  stop closures told apart from detours (`DetourNotice.kind`, parse to
+  page), and a UI pass (design tokens, chips, buttons, 44 px rows).
 - **Geography** (geography plan tiers A-C): start points, rejoins,
   skipped stretches (cut from the drawn line), detour paths with turn
   checks.
 - **Hosting** (`docs/hosting-plan.md`): GitHub Actions every 15 min ->
   GitHub Pages; snapshots on the `snapshots` branch; CI and Dependabot.
   Then a whole-project check and cleanup, a README and an MIT LICENSE.
-- Tests: ~1835 Python, ~180 JS. The map can be rendered headless
+- Tests: ~1855 Python, ~210 JS. The map can be rendered headless
   (Brave + CDP, `tools/shot.mjs`, see `docs/notes/export-and-web.md`).
 
 ## Next
 
-A targeted mobile UI/UX pass from testers' feedback (`docs/backlog.md`).
-Left for later: the off-route start lead-in and the two unchecked turns
+Testers' feedback on the mobile pass, once it's live. Left for later: the off-route start lead-in and the two unchecked turns
 (`docs/geography-plan.md`, tier C follow-ups), two-street detours,
 `source_key` twins, message-vs-API questions, routes H/L/R/XH (left
 unmatched, decided) and using the stored snapshots (`docs/backlog.md`).
-Stop closures on the map (tier A step 4) may not be needed: closures are
-well signed in person; detours aren't.
+Closed stops are now marked where SEPTA names them (M8); placing each
+skipped stop along a detour (tier A step 4) may still not be needed:
+closures are well signed in person; detours aren't.
 
 ## Testing habits (cross-cutting)
 
@@ -254,15 +262,15 @@ Details and their origins are in `docs/notes/`; the short version:
   ~ 40) so lat/lon swaps show; make counts unequal so swaps show; a "tie"
   in float tests must be binary-exact.
 - Pins break on purpose: adding a fixture breaks parse's `NOT_COMPLETE`,
-  match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`, `NOT_NEAR_ROUTE`,
+  `STOP_CLOSURES`, match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`, `NOT_NEAR_ROUTE`,
   `START_OUTCOMES` and the sweep counts. Review the new items, then
   update the pins.
 - Ruff gotchas: SIM300 wants a module constant on the *right* of `==`;
   RUF001 flags literal en dashes / NBSPs (write `"\u2013"`, `"\u00a0"`;
   Claude has typed literal NBSPs before: `sed -i
   's/\xc2\xa0/\\u00a0/g' <file>`).
-- ty: 50 pre-existing diagnostics (`uvx ty check`, ty 0.0.112,
-  2026-11-27; one more per new `DetourNotice` field from `test_model.py`'s
+- ty: 51 pre-existing diagnostics (`uvx ty check`, ty 0.0.112,
+  2026-11-28; one more per new `DetourNotice` field from `test_model.py`'s
   untyped `make_notice` helper), mostly `**dict` test helpers and `dict`
   invariance vs `Properties`; don't add more.
 - JS: `node --test web/test/*.test.js` for pure modules (no DOM, no

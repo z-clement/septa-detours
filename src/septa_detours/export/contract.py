@@ -37,16 +37,18 @@ hours: the detour object's ``hours``, the features' ``hours_*`` (the page
 hides a detour outside them); 9, each direction drawn once: network lines
 and route detail ``shapes`` are pieces (``export/simplify.distinct_pieces``),
 and route detail shapes lose ``covering``; 10, ``routes.json`` windows
-gain the detour's daily hours (the list counts what's running now).
+gain the detour's daily hours (the list counts what's running now); 11,
+the detour object and detour features gain ``kind`` (the page draws stop
+closures apart from detours: mobile plan M8).
 """
 
 from typing import Final, Literal, TypedDict
 
 from septa_detours.export.geojson import FeatureCollection, Position
 from septa_detours.gtfs.load import Feed
-from septa_detours.model import Direction, NoticeStatus, Turn
+from septa_detours.model import Direction, NoticeKind, NoticeStatus, Turn
 
-SCHEMA_VERSION: Final = 10
+SCHEMA_VERSION: Final = 11
 
 type Mode = Literal["metro", "trolley", "trackless", "bus", "rail"]
 """A route's mode, from GTFS ``route_type`` (see ``route_mode``)."""
@@ -93,6 +95,9 @@ class DetourObject(TypedDict):
     route: str
     """A route ``key`` (``bus-21``) for matched detours; the alerts API's
     ``route_id`` (``bus_route_H``) in ``Status.unmatched``."""
+    kind: NoticeKind
+    """``"stop_closure"`` (a stop discontinued, the route unchanged) or
+    ``"detour"`` (everything else, unclear included)."""
     status: NoticeStatus
     direction: Direction | None
     direction_id: int | None
@@ -228,6 +233,7 @@ rest of a route's fields come from ``routes.json`` by ``key``."""
 START_PROPERTIES: Final = (
     "key",
     "source_key",
+    "kind",
     "color",
     "start",
     "end",
@@ -236,7 +242,7 @@ START_PROPERTIES: Final = (
     "hours_end",
 )
 """Feature properties in ``starts.geojson`` (Points, one per placed
-detour). ``start``/``end`` as ``DetourObject``'s (ISO 8601 or null:
+detour). ``kind`` and ``start``/``end`` as ``DetourObject``'s (ISO 8601 or null:
 MapLibre drops nulls, but the page reads them from the parsed file).
 ``hours_*`` flatten ``HoursObject`` (GeoJSON properties stay scalars):
 ``hours_days`` is its weekday digits (``"01234"``), ``hours_start`` and

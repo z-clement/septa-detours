@@ -5,7 +5,7 @@
 // PURE: no DOM, no `maplibregl`, no fetch (main.js reads and writes
 // `location.hash`; this module only parses and formats it).
 
-import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
+import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
 
 /**
  * @typedef {object} State
@@ -15,8 +15,11 @@ import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
  * @property {string} search the search box's text
  * @property {ReadonlySet<string>} modes the modes switched on
  * @property {Date} now the time detour timing is computed at
- * @property {string} sheet the mobile bottom sheet's height (sheet.js);
- *   kept on wide screens too, where it does nothing
+ * @property {{lon: number, lat: number} | null} location where the rider
+ *   is, once they've asked (the locate button); null until then
+ * @property {number} sheet the mobile bottom sheet's height, a fraction of
+ *   the viewport's (sheet.js); kept on wide screens too, where it does
+ *   nothing
  */
 
 /**
@@ -29,7 +32,7 @@ import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
  * nothing notifies no one.
  *
  * @param {{modes: Iterable<string>, now: Date}} initial every mode starts on;
- *   no route focused, blank search, the sheet at `SHEET_START`
+ *   no route focused, blank search, no location, the sheet at `SHEET_START`
  * @returns {{
  *   get: () => State,
  *   subscribe: (listener: (state: State, changed: Set<string>) => void) => () => void,
@@ -37,8 +40,10 @@ import { SHEET_START, nextSheet, raisedSheet } from "./sheet.js";
  *   setSearch: (text: string) => void,
  *   toggleMode: (mode: string) => void,
  *   setNow: (now: Date) => void,
- *   cycleSheet: () => void,
- *   raiseSheet: (atLeast: string) => void,
+ *   setLocation: (point: {lon: number, lat: number}) => void,
+ *   cycleSheet: (viewportHeight: number) => void,
+ *   raiseSheet: (atLeast: number) => void,
+ *   setSheet: (fraction: number) => void,
  * }}
  */
 export function createState({ modes, now }) {
@@ -48,6 +53,7 @@ export function createState({ modes, now }) {
     search: "",
     modes: new Set(modes),
     now,
+    location: null,
     sheet: SHEET_START,
   });
   const listeners = new Set();
@@ -82,7 +88,11 @@ export function createState({ modes, now }) {
       if (key === null) {
         update({ focus: null, selectedDetour: null });
       } else {
-        update({ focus: key, selectedDetour: detour, sheet: raisedSheet(state.sheet, "half") });
+        update({
+          focus: key,
+          selectedDetour: detour,
+          sheet: Math.max(state.sheet, SHEET_STOPS.half),
+        });
       }
     },
     setSearch(text) {
@@ -104,13 +114,28 @@ export function createState({ modes, now }) {
         update({ now: date });
       }
     },
-    // The sheet's handle: the next height in tap order.
-    cycleSheet() {
-      update({ sheet: nextSheet(state.sheet) });
+    // Compared by coordinates: the same place again (a second tap that
+    // didn't move) is no change. Kept frozen, like the state.
+    setLocation({ lon, lat }) {
+      const now = state.location;
+      if (now === null || now.lon !== lon || now.lat !== lat) {
+        update({ location: Object.freeze({ lon, lat }) });
+      }
     },
-    // Make room for something (a focused route, the search box); never lowers.
+    // The sheet's handle: the next stop up (sheet.js's `nextStop`, which
+    // compares in pixels, hence the viewport).
+    cycleSheet(viewportHeight) {
+      update({ sheet: nextStop(state.sheet, viewportHeight) });
+    },
+    // Make room for something (the search box): at least `atLeast`, a
+    // `SHEET_STOPS` value; never lowers. A higher fraction is never a
+    // lower height (sheet.js's `sheetPx`), so fractions compare.
     raiseSheet(atLeast) {
-      update({ sheet: raisedSheet(state.sheet, atLeast) });
+      update({ sheet: Math.max(state.sheet, atLeast) });
+    },
+    // Where a drag let go (sheet.js's `sheetFractionAt`).
+    setSheet(fraction) {
+      update({ sheet: fraction });
     },
   };
 }
@@ -150,4 +175,20 @@ export function formatHash({ focus, selectedDetour }) {
     params.set("detour", selectedDetour);
   }
   return `#${params}`;
+}
+
+/**
+ * How a change of focused route goes into the browser's history: a new
+ * entry only when a route opens from the overview, so Back closes it.
+ *
+ * Route to route replaces the entry (Back still goes to the overview, not
+ * through every route looked at), and so does closing a route: a closed
+ * route is never an entry Back returns to (mobile plan M2).
+ *
+ * @param {string | null} from the focused route before
+ * @param {string | null} to the focused route now
+ * @returns {"push" | "replace"}
+ */
+export function historyStep(from, to) {
+  return from === null && to !== null ? "push" : "replace";
 }

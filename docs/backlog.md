@@ -9,10 +9,11 @@ Options and follow-ups not scheduled yet. The plans (`web-plan.md`,
 the hosted site is `operating.md`.
 
 Other options, for later:
-- **A targeted mobile UI/UX pass after hosting** (added 2026-11-27):
-  once the site is live (`docs/hosting-plan.md`), people trying it on
-  their phones will show what the desktop-led UI pass missed. Collect
-  that feedback first, then plan the pass from it.
+- **Mobile, round two** (the first pass is `docs/mobile-plan.md`, done
+  2026-11-28): testers' feedback once it's live. Not chosen in round
+  one: the first load on a slow connection (`network.geojson`, ~1 MB),
+  a first-visit hint. Check the safe areas and add to home screen on a
+  real iPhone (only emulated so far).
 - **Settle parse's open questions** (each is my decision; ask):
   ~~recurring windows ("7am - 4pm Mon thru Fri")~~ (done 2026-11-26:
   `parse/hours.py`, UI plan U8) and message-vs-API mismatches (route

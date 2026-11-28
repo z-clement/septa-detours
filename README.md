@@ -43,6 +43,10 @@ The page is plain JavaScript with [MapLibre GL JS](https://maplibre.org/)
 and no build step. It shows only the detours in effect at the moment you
 look, by their dates and daily hours.
 
+**Your location** is used only if you tap the locate button, and only
+in your browser: the site is static files, with no server to send it to,
+and the page doesn't store it.
+
 **A wrong map is worse than an incomplete one.** A notice that can't be
 read without guessing (an unclear location, streets that don't meet, a
 step that doesn't parse) is still listed, but isn't drawn. About two

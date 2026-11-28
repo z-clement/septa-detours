@@ -6,6 +6,22 @@
 /** Detour times are SEPTA local time; show them that way on any machine. */
 export const SEPTA_TIME_ZONE = "America/New_York";
 
+/** Metres in a mile. */
+const METRES_PER_MILE = 1609.344;
+
+/**
+ * A distance for the list's "Near you" rows, in miles to one decimal:
+ * "0.3 mi". Under 0.05 mi (about 260 ft), which would read "0.0 mi":
+ * "<0.1 mi".
+ *
+ * @param {number} metres
+ * @returns {string}
+ */
+export function distanceText(metres) {
+  const miles = metres / METRES_PER_MILE;
+  return miles < 0.05 ? "<0.1 mi" : `${miles.toFixed(1)} mi`;
+}
+
 /**
  * "1 route", "2 routes", "0 routes".
  *
@@ -76,6 +92,23 @@ export function routeLabel(route) {
   return route.long_name === null
     ? `Route ${route.short_name}`
     : `Route ${route.short_name} ${route.long_name}`;
+}
+
+/**
+ * What the route panel's Share button shares (mobile plan M6): the
+ * page's link (with the route, and the detour when one is selected) and
+ * a line naming the route. Says whose page it is, not SEPTA's.
+ *
+ * @param {object} route a routes.json entry
+ * @param {string} url the page's address now
+ * @returns {{title: string, text: string, url: string}}
+ */
+export function shareData(route, url) {
+  return {
+    title: `Route ${route.short_name} detours`,
+    text: `Detours on ${routeLabel(route)}, on a map (unofficial):`,
+    url,
+  };
 }
 
 /**
@@ -406,14 +439,17 @@ export function focusAnnouncement(route, counts) {
  * Overview: the grey detoured routes, then markers below `detailZoom`
  * (route numbers) or, from it, the detour marks (skipped band, path,
  * start dot). Focused: the route in its color, the white fade, path,
- * start and end dots, plus the direction arrows from `detailZoom`.
+ * start and end dots, plus the direction arrows from `detailZoom`. A
+ * closed stop's mark when the view draws one (`closures`: detours.js's
+ * `showsClosure`; on the overview, only from `detailZoom`, as drawn).
  * `kind` names the swatch (app.css's `legend-<kind>`).
  *
- * @param {{focused: boolean, zoom: number, detailZoom: number}} view
+ * @param {{focused: boolean, zoom: number, detailZoom: number, closures?: boolean}} view
  * @returns {{kind: string, text: string}[]}
  */
-export function legendRows({ focused, zoom, detailZoom }) {
+export function legendRows({ focused, zoom, detailZoom, closures = false }) {
   const detailed = zoom >= detailZoom;
+  const closure = closures ? [{ kind: "closure", text: "Stop closed" }] : [];
   if (!focused) {
     const route = { kind: "route", text: "Detoured route" };
     if (!detailed) {
@@ -424,6 +460,7 @@ export function legendRows({ focused, zoom, detailZoom }) {
       { kind: "skipped", text: "Skipped by a detour" },
       { kind: "path", text: "Detour path" },
       { kind: "start", text: "Detour starts here" },
+      ...closure,
     ];
   }
   return [
@@ -433,6 +470,7 @@ export function legendRows({ focused, zoom, detailZoom }) {
     { kind: "path", text: "Detour path" },
     { kind: "start", text: "Detour starts here" },
     { kind: "rejoin", text: "Back on route here" },
+    ...closure,
   ];
 }
 

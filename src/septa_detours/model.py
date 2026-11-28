@@ -50,6 +50,16 @@ unrecognized form becomes ``None`` plus an issue, not a new value.
 
 type NoticeStatus = Literal["complete", "partial", "unknown"]
 
+type NoticeKind = Literal["detour", "stop_closure"]
+"""What a notice announces (mobile plan M8, ``parse/kind.py``).
+
+``"stop_closure"``: a stop is discontinued and the route is unchanged
+("Discontinued Transit Stop, at Ogontz and Roselyn"). ``"detour"``:
+everything else, including notices that are unclear or both (a reroute
+that also closes stops): nothing that reroutes is ever shown as just a
+closed stop (decided 2026-11-27).
+"""
+
 type CleanText = Annotated[str, Field(pattern=r"^\S(?:.*\S)?$")]
 """Non-empty text with no leading or trailing whitespace.
 
@@ -210,6 +220,8 @@ class DetourNotice(_Frozen):
         daily_hours: When it runs within ``start``/``end``, from the
             message ("7am - 4pm Mon - Fri"), or ``None``: all day (no hours
             given, e.g. "24/7"), or hours parse can't read (with an issue).
+        kind: A stop closure or a detour (``NoticeKind``). Defaults to
+            ``"detour"``, so output written before the field reads back.
         issues: Why fields are ``None`` or doubtful, one string each, e.g.
             ``"end: unparseable '12/1/2026  11:5 PM'"``.
 
@@ -230,6 +242,7 @@ class DetourNotice(_Frozen):
     direction: Direction | None
     route_steps: tuple[Step, ...] = ()
     daily_hours: DailyHours | None = None
+    kind: NoticeKind = "detour"
     issues: tuple[CleanText, ...] = ()
 
     @property

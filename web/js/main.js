@@ -5,16 +5,30 @@
 // `maplibregl` exists for mapview.js).
 
 import { isNewerExport, latestVersion, loadSite, routeDetailLoader } from "./data.js";
-import { detourBounds, inEffectKeys, isInEffect, rejoinCollection } from "./detours.js";
-import { focusAnnouncement, loadErrorText, staleNotice, statusLine } from "./format.js";
+import {
+  detourBounds,
+  inEffectKeys,
+  isInEffect,
+  rejoinCollection,
+  showsClosure,
+} from "./detours.js";
+import {
+  focusAnnouncement,
+  loadErrorText,
+  shareData,
+  staleNotice,
+  statusLine,
+} from "./format.js";
 import {
   addClickHandler,
   addLegend,
+  addLocate,
   addOverviewLayers,
   createMap,
   fitPadding,
   fitDetours,
   fitRoute,
+  showLocation,
 } from "./mapview.js";
 import {
   detouredRoutes,
@@ -25,9 +39,16 @@ import {
   timingCounts,
   visibleRoutes,
 } from "./routes.js";
-import { SHEET_HEIGHTS, nextSheet, sheetHeightPx } from "./sheet.js";
-import { createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
-import { createState, formatHash, parseHash } from "./state.js";
+import {
+  SHEET_STOPS,
+  dragVelocity,
+  nextStop,
+  releasedSheet,
+  sheetPx,
+} from "./sheet.js";
+import { nearbyRows, routesNear } from "./near.js";
+import { NEAR_SHOWN, createModeChips, renderRouteList, renderRoutePanel } from "./sidebar.js";
+import { createState, formatHash, historyStep, parseHash } from "./state.js";
 
 /** How often `now` moves on, so detours become active/ended on screen. */
 const NOW_REFRESH_MS = 60_000;
@@ -38,6 +59,15 @@ const UPDATE_CHECK_MS = 5 * 60_000;
 
 /** Where the sidebar becomes a bottom sheet; the same width as app.css. */
 const NARROW = window.matchMedia("(max-width: 699px)");
+
+/** A screen too short for the map key to start open (a phone sideways). */
+const SHORT = window.matchMedia("(max-height: 500px)");
+
+/** The history entry of a route opened from the overview (`historyStep`). */
+const OPENED_HERE = Object.freeze({ openedHere: true });
+
+/** How far a press on the sheet's header moves before it's a drag, not a tap. */
+const DRAG_MIN_PX = 6;
 
 /**
  * Show a short status line on the page.
@@ -75,7 +105,16 @@ async function main() {
   const { showFocus, setInEffect, setMarkers, setHoveredDot, setSelectedDot } =
     addOverviewLayers(map, site);
   // Open on wide screens; a closed "Map key" button on phones (U6).
-  const { showLegendFor } = addLegend(map, { open: !NARROW.matches });
+  // Open where there's room for it: not on phones (the sheet), nor on a
+  // short screen (a phone turned sideways), where it hides a third of
+  // the map.
+  // The locate button (M4): the location goes to the store (the "Near
+  // you" group reads it), and the camera, clear of the sheet.
+  addLocate(map, (point) => {
+    store.setLocation(point);
+    showLocation(map, point, coverBottom());
+  });
+  const { showLegendFor } = addLegend(map, { open: !NARROW.matches && !SHORT.matches });
   showStatus(statusLine(site.status));
   const staleElement = document.getElementById("stale");
   const updateElement = document.getElementById("update");
@@ -104,10 +143,20 @@ async function main() {
     ...site.skipped.features,
     ...site.paths.features,
   ];
+  // The map key follows what's drawn: "Stop closed" only when a closed
+  // stop is (M8), so it's redone when the focus or the clock changes it.
+  let effectKeys = new Set();
+  const updateLegend = (focus) => {
+    showLegendFor(
+      focus === null ? null : routesByKey.get(focus),
+      showsClosure(site.starts.features, effectKeys, focus),
+    );
+  };
   const showInEffect = (now) => {
-    const keys = inEffectKeys(detourFeatures, now);
-    setInEffect(keys);
-    setMarkers(routeMarkers(site.starts.features, keys, site.routes));
+    effectKeys = inEffectKeys(detourFeatures, now);
+    setInEffect(effectKeys);
+    setMarkers(routeMarkers(site.starts.features, effectKeys, site.routes));
+    updateLegend(store.get().focus);
   };
   showInEffect(store.get().now);
 
@@ -115,23 +164,91 @@ async function main() {
 
   // Pixels the sheet hides at the map's bottom: 0 on wide screens.
   const coverBottom = () =>
-    NARROW.matches ? sheetHeightPx(store.get().sheet, window.innerHeight) : 0;
+    NARROW.matches ? sheetPx(store.get().sheet, window.innerHeight) : 0;
   const handle = document.getElementById("sheet-handle");
   const sidebar = document.getElementById("sidebar");
   const applySheet = ({ sheet }) => {
-    sidebar.dataset.sheet = sheet; // app.css hides all but the status at peek
+    const viewportHeight = window.innerHeight;
+    const px = sheetPx(sheet, viewportHeight);
+    const peeking = px === sheetPx(SHEET_STOPS.peek, viewportHeight);
+    // app.css hides all but the status at peek.
+    sidebar.dataset.sheet = peeking ? "peek" : "open";
     // On <html>: the sheet and MapLibre's bottom controls both read it.
-    document.documentElement.style.setProperty(
-      "--sheet-height",
-      `${sheetHeightPx(sheet, window.innerHeight)}px`,
-    );
+    document.documentElement.style.setProperty("--sheet-height", `${px}px`);
     // Whether the next tap raises or lowers it.
-    const raises = SHEET_HEIGHTS.indexOf(nextSheet(sheet)) > SHEET_HEIGHTS.indexOf(sheet);
+    const raises = sheetPx(nextStop(sheet, viewportHeight), viewportHeight) > px;
     handle.setAttribute("aria-label", raises ? "Show more of the panel" : "Show less of the panel");
-    handle.setAttribute("aria-expanded", String(sheet !== "peek"));
+    handle.setAttribute("aria-expanded", String(!peeking));
   };
   applySheet(store.get());
-  handle.addEventListener("click", store.cycleSheet);
+  handle.addEventListener("click", () => {
+    // A drag that started on the handle ends in a click too: not a tap.
+    if (!dragJustEnded) {
+      store.cycleSheet(window.innerHeight);
+    }
+  });
+
+  // Dragging the sheet (mobile plan M1): from the handle or the status
+  // line, not the search box (a drag there would fight typing). The sheet
+  // follows the finger through `--sheet-height` alone, with no store
+  // update until it's let go (sheet.js's `releasedSheet`: a flick goes
+  // to the next stop, otherwise it stays). The map's fit and pan read the
+  // store, so they only change then.
+  let drag = null;
+  let dragJustEnded = false;
+  const startDrag = (event) => {
+    if (!NARROW.matches || !event.isPrimary || event.button !== 0) {
+      return;
+    }
+    drag = {
+      startY: event.clientY,
+      startPx: sheetPx(store.get().sheet, window.innerHeight),
+      px: null, // null until it moves far enough to be a drag
+      samples: [{ t: event.timeStamp, y: event.clientY }],
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDrag = (event) => {
+    if (drag === null) {
+      return;
+    }
+    const rise = drag.startY - event.clientY;
+    if (drag.px === null && Math.abs(rise) < DRAG_MIN_PX) {
+      return; // still a tap
+    }
+    if (drag.px === null) {
+      document.documentElement.classList.add("sheet-dragging"); // no transition
+    }
+    const viewportHeight = window.innerHeight;
+    drag.px = sheetPx((drag.startPx + rise) / viewportHeight, viewportHeight);
+    drag.samples.push({ t: event.timeStamp, y: event.clientY });
+    document.documentElement.style.setProperty("--sheet-height", `${drag.px}px`);
+  };
+  const endDrag = (event) => {
+    if (drag === null) {
+      return;
+    }
+    const { px, samples } = drag;
+    drag = null;
+    if (px === null) {
+      return; // a tap: the click handler has it
+    }
+    document.documentElement.classList.remove("sheet-dragging");
+    dragJustEnded = true;
+    setTimeout(() => {
+      dragJustEnded = false;
+    }, 0);
+    // A cancelled pointer (the browser took over) has no flick.
+    const velocity = event.type === "pointercancel" ? 0 : dragVelocity(samples);
+    store.setSheet(releasedSheet(px, velocity, window.innerHeight));
+    applySheet(store.get()); // also when it lands on the same height
+  };
+  for (const grip of [handle, document.getElementById("status")]) {
+    grip.addEventListener("pointerdown", startDrag);
+    grip.addEventListener("pointermove", moveDrag);
+    grip.addEventListener("pointerup", endDrag);
+    grip.addEventListener("pointercancel", endDrag);
+  }
   // Heights are fractions of the viewport (rotation, the URL bar).
   window.addEventListener("resize", () => applySheet(store.get()));
 
@@ -152,7 +269,17 @@ async function main() {
     modeOrder,
     store.toggleMode,
   );
-  const renderList = ({ search, modes, now }) => {
+  // "Near you" (M5): measured once per location, not on every render.
+  let nearCache = { location: null, near: [] };
+  // Whether "Show N more" was pressed; a new location starts short again.
+  let nearAll = false;
+  const nearFor = (location) => {
+    if (nearCache.location !== location) {
+      nearCache = { location, near: routesNear(site.network, location) };
+    }
+    return nearCache.near;
+  };
+  const renderList = ({ search, modes, now, location }) => {
     // A chip is greyed when the search alone has none of its mode (the
     // other chips don't count, or switching one off would grey it).
     const searched = searchRoutes(site.routes, search);
@@ -160,8 +287,11 @@ async function main() {
     // "Not on the map" only in the unfiltered list (decided): its detours
     // have no mode, and a search for "21" shouldn't end with route L's.
     const filtered = search.trim() !== "" || modes.size < modeOrder.length;
+    const shown = visibleRoutes(site.routes, search, modes);
     renderRouteList(listElement, {
-      routes: visibleRoutes(site.routes, search, modes),
+      routes: shown,
+      near: location === null ? null : nearbyRows(nearFor(location), shown),
+      nearAll,
       now,
       modeOrder,
       emptyText: modes.size === 0 ? "No modes selected." : "No routes match.",
@@ -175,9 +305,18 @@ async function main() {
   });
   // Typing on a phone: the keyboard takes half the screen, so the sheet
   // goes full (decided). Harmless on wide screens (no sheet there).
-  searchElement.addEventListener("focus", () => store.raiseSheet("full"));
+  searchElement.addEventListener("focus", () => store.raiseSheet(SHEET_STOPS.full));
   // One listener for every row (rows are rebuilt on each render).
   listElement.addEventListener("click", (event) => {
+    if (event.target.closest(".near-more") !== null) {
+      nearAll = true;
+      renderList(store.get());
+      // The button is gone: keep the keyboard in the list, on the next row.
+      listElement
+        .querySelectorAll('.route-section[data-section="Near you"] .route-row')
+        [NEAR_SHOWN]?.focus({ preventScroll: true });
+      return;
+    }
     const row = event.target.closest(".route-row");
     if (row !== null) {
       store.focus(row.dataset.key);
@@ -205,9 +344,32 @@ async function main() {
         error: loaded.key === state.focus ? loaded.error : null,
         now: state.now,
         selectedDetour: state.selectedDetour,
-        onBack: () => store.focus(null),
+        onBack: () => leaveRoute(),
         onWholeRoute: () => fitRoute(map, routesByKey.get(store.get().focus), coverBottom()),
+        onShare: shareRoute,
       });
+    }
+  };
+  // The Share button (M6): the phone's share sheet where there is one;
+  // otherwise, or when it fails, the link copied. A closed share sheet
+  // (AbortError) is the rider's choice: nothing to say.
+  const shareRoute = async () => {
+    const data = shareData(routesByKey.get(store.get().focus), window.location.href);
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share(data);
+        return null;
+      } catch (err) {
+        if (err.name === "AbortError") {
+          return null;
+        }
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(data.url);
+      return "Link copied";
+    } catch {
+      return "Couldn't copy the link";
     }
   };
   const startLoading = (key) => {
@@ -282,7 +444,7 @@ async function main() {
   addClickHandler(map, site.routes, loadDetail, store.focus);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && store.get().focus !== null) {
-      store.focus(null);
+      leaveRoute();
     }
   });
 
@@ -330,20 +492,37 @@ async function main() {
   };
   window.addEventListener("hashchange", readHash);
   window.addEventListener("popstate", readHash);
-  // State -> hash. A new route is a new history entry (so Back leaves
-  // it); a new selection on the same route replaces the current one.
-  // pushState/replaceState don't fire hashchange, so this doesn't loop.
+  // State -> hash (`historyStep`): a route opened from the overview is a
+  // new history entry, marked `OPENED_HERE`, so Back closes it; anything
+  // else replaces the current entry (keeping the mark while a route is
+  // open). pushState/replaceState don't fire hashchange, so this doesn't
+  // loop.
+  let hashFocus = null; // the focus the history entry was last written for
   const writeHash = (state, changed) => {
+    const from = hashFocus;
+    hashFocus = state.focus;
     const hash = formatHash(state);
     if (hash === window.location.hash) {
-      return;
+      return; // Back/Forward or the first load: the entry is already there
     }
     // "" would keep the old hash; the bare path drops it.
     const url = hash === "" ? window.location.pathname + window.location.search : hash;
-    if (changed.has("focus")) {
-      window.history.pushState(null, "", url);
+    if (changed.has("focus") && historyStep(from, state.focus) === "push") {
+      window.history.pushState(OPENED_HERE, "", url);
     } else {
-      window.history.replaceState(null, "", url);
+      const mark = state.focus === null ? null : window.history.state;
+      window.history.replaceState(mark, "", url);
+    }
+  };
+  // The panel's "All routes" and Escape (M2). A route the page opened has
+  // the overview's entry behind it: go Back to it, so the phone's Back
+  // button never reopens the route. A route the page was opened on (a
+  // shared link) has none: show the overview in its place.
+  const leaveRoute = () => {
+    if (window.history.state?.openedHere === true) {
+      window.history.back(); // popstate -> readHash -> the overview
+    } else {
+      store.focus(null);
     }
   };
 
@@ -368,7 +547,7 @@ async function main() {
       panelElement.hidden = state.focus === null;
       // The hovered card is gone (removed cards fire no mouseleave).
       setHoveredDot(null);
-      showLegendFor(state.focus === null ? null : routesByKey.get(state.focus));
+      updateLegend(state.focus);
       if (state.focus !== null) {
         // The camera moves when the detail arrives (frameFocus).
         startLoading(state.focus);
@@ -377,9 +556,15 @@ async function main() {
     // The list only while it's shown; returning to it redraws it.
     if (
       state.focus === null &&
-      ["focus", "search", "modes", "now"].some((key) => changed.has(key))
+      ["focus", "search", "modes", "now", "location"].some((key) => changed.has(key))
     ) {
+      if (changed.has("location")) {
+        nearAll = false;
+      }
       renderList(state);
+      if (changed.has("location")) {
+        listElement.scrollTop = 0; // "Near you" is at the top
+      }
     }
     if (["focus", "selectedDetour", "now"].some((key) => changed.has(key))) {
       renderFocus(state);

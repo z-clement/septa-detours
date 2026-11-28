@@ -933,3 +933,152 @@ gave Claude a free hand on these, with your decisions on the open ones.
   `web/test/` was loaded as a module (`MODULE_NOT_FOUND`). The command is now `node --test
   web/test/*.test.js` (the shell expands it), checked on Node 20 and 24:
   179 pass on both.
+
+## Mobile pass (`docs/mobile-plan.md`, from 2026-11-27)
+
+- **M1, free sheet heights** (pure first, then the switch): `sheet.js`
+  stores the sheet as a **fraction of the viewport's height**, not
+  pixels (Claude's call, after reading `state.js`): `focus()` and the
+  search box raise it inside the store, which doesn't know the
+  viewport, and a turned phone keeps the same share of the screen.
+  `SHEET_STOPS` peek 0 / half 0.5 / full 0.9; `sheetPx` (kept between
+  peek, never above half, and full), `sheetFractionAt` (where a drag
+  ends; snaps to exactly 0 or 0.9 at the limits, so peek and full
+  survive a resize), `nextStop` (taps: the next stop at least
+  `SHEET_TAP_MIN_PX` 24 px up, else peek; compared in pixels, so a
+  short landscape phone goes peek -> full). The store: `cycleSheet
+  (viewportHeight)`, `raiseSheet` and `focus` with `Math.max` (safe:
+  `sheetPx` never falls as the fraction rises), `setSheet`.
+  `data-sheet` is `peek` / `open` (app.css only reads `peek`). Headless
+  check at 390 x 844: taps half -> full -> peek, a route from peek
+  raises to half, labels and `aria-expanded` follow. Headless pages
+  have no focus (`document.hasFocus()` false), so `.focus()` fires no
+  event there: dispatch one to check the search box's raise.
+- **M1, the drag**: `sheet.js` adds `dragVelocity` (px/ms over the
+  last `SHEET_VELOCITY_WINDOW_MS` 100 ms, positive up; a pause before
+  letting go leaves 0) and `releasedSheet` (at least
+  `SHEET_FLICK_PX_PER_MS` 0.5 goes to the next stop at least 24 px that
+  way, else it stays: `sheetFractionAt`). On a short landscape phone a
+  flick down from full lands on half, which is as tall as peek (shown as
+  peek: `data-sheet` compares pixels). `main.js`: pointer events on the
+  handle and `#status` (`touch-action: none` there), captured; a move
+  under `DRAG_MIN_PX` 6 is still a tap; while dragging only
+  `--sheet-height` changes (`.sheet-dragging` on `<html>` drops the
+  transitions), then one `setSheet`; the click that follows a drag on
+  the handle is ignored. A cancelled pointer gets no flick. Headless:
+  `steps.mjs` gained `touch` steps (CDP `Input.dispatchTouchEvent`,
+  with touch emulation on); synthetic `PointerEvent`s won't do, since
+  `setPointerCapture` refuses a pointer that isn't down. Checked at
+  390 x 844: slow drag 422 -> 572 stays, tap -> full, flick down ->
+  half, slow drag from the status past the bottom -> peek, a 3 px wobble
+  is a tap. Mutants: 16, 2 survivors killed by new tests, 1 equivalent
+  (`velocity > 0` vs `>= 0`: 0 never passes the flick check).
+- **M2, Back**: the phone's Back already closed a route (focus pushed
+  an entry), but the panel's "All routes" pushed the overview as
+  another entry, so Back then reopened the route (checked headless).
+  Now `historyStep` (state.js, pure): push only when a route opens from
+  the overview (marked `{openedHere: true}`); route to route, a detour
+  selected, and closing all replace (the mark kept while a route is
+  open). `leaveRoute` (the panel's button, Escape): `history.back()`
+  when the entry is marked, else the overview in place of the route (a
+  page opened on a shared link: Back then leaves the site). Checked
+  headless: open/Back, open/All routes (history length stays), Forward,
+  a card, Escape, and opened on `#route=bus-21`.
+- **M3, landscape and notches**: a phone sideways (844 x 390) gets the
+  desktop sidebar, which works; but the map key, open on wide screens,
+  hid a third of the map, so it now starts closed under 500 px tall
+  (`SHORT` in main.js). `viewport-fit=cover`, and app.css's "Safe
+  areas" block: the sidebar pads its notch side and bottom (and its top
+  on wide screens) and grows by its left inset (`--sidebar-width`, which
+  the banners centre on), the map's controls clear the top and right
+  (and the left on phones), credits and banners clear the home
+  indicator. Checked headless with CDP
+  `Emulation.setSafeAreaInsetsOverride` (works in Brave's Chrome 158,
+  `cdp` step in `steps.mjs`): portrait top 47 / bottom 34, landscape
+  left and right 47 / bottom 21, and 1200 x 800 unchanged (320 px). Not
+  checked on a real iPhone.
+- **M4, locate me**: `mapview.addLocate` (MapLibre's
+  `GeolocateControl`, under the zoom buttons; one reading per tap, no
+  tracking: battery, and a rider at a stop needs one) with its label
+  set through the map's `locale` ("Show my location (it stays on this
+  device)"); `showLocation` eases there with an `offset` clear of the
+  sheet (not `padding`, which would stay on the map for every later
+  move); it runs from the `geolocate` event, straight after the
+  control's own move, which it replaces. The store keeps `location`
+  (`setLocation`, compared by coordinates, frozen) for M5. README: a
+  "Your location" line. Headless: CDP `Browser.grantPermissions` +
+  `Emulation.setGeolocationOverride` (City Hall): the dot lands at y 211,
+  the middle of the 422 px above the half sheet.
+- **M5, Near you**: `near.js` (pure): `distanceToLineM` follows
+  `geo.py`'s `distance_to_line_m` (same radius, flat metres around the
+  point, nearest segment); the tests' expected values are geo.py's own
+  output on the same coordinates, matched to the millimetre.
+  `routesNear(network, point)`: each route's nearest line within
+  `NEAR_MAX_M` (a mile; at it counts), nearest first, ties by key.
+  `nearbyRows` keeps those the search and chips show. network.geojson
+  is 703 lines, ~28k points: a full pass per location is a few ms, so
+  no index; `main.js` caches it per location. `format.distanceText`:
+  "0.3 mi", "<0.1 mi" under 0.05 mi. Real numbers: 56 routes within a
+  mile of City Hall, so `NEAR_SHOWN` 10 then "Show 46 more" (resets on a
+  new location; focus moves to the 11th row). Found on the way: the
+  locate's `maximumAge` 60 s gave a second tap the old reading; now
+  10 s. Headless: City Hall (10 + 46, chips filter it, a search with no
+  match shows "No routes match."), and a point in Bucks County ("No
+  routes within a mile.").
+- **M6, Share**: a Share button beside "Whole route" (`.panel-tools`).
+  `format.shareData(route, url)` (pure): "Route 2 detours", "Detours on
+  Route 2 ..., on a map (unofficial):", and the page's address (so a
+  selected detour goes too). main.js `shareRoute`: `navigator.share`
+  where it exists; a closed sheet (AbortError) says nothing; otherwise,
+  or when sharing fails, the link to the clipboard and "Link copied"
+  for 2 s (`aria-live`). Headless: a stubbed `navigator.share` got the
+  data; the copy needs page focus (CDP `Emulation.setFocusEmulationEnabled`),
+  then "Link copied". `Browser.grantPermissions` replaces the whole set:
+  leaving out geolocation there disables the locate button.
+- **M7, add to home screen**: `web/manifest.webmanifest` ("SEPTA
+  Detours (unofficial)", short name "Detours", standalone, start and
+  scope `./` so it works under the Pages path), `apple-touch-icon`,
+  `theme-color`; no service worker (no offline mode, decided). Icons:
+  `web/icons/icon.svg` (favicon's drawing on a full square at 75%, so
+  the 512 px icon's farthest corner is 37% from the centre, inside the
+  40% a maskable icon keeps), rendered to `icon-192.png`,
+  `icon-512.png` and `apple-touch-icon.png` (180) by headless Brave: open
+  the SVG at N x N and screenshot (`steps.mjs ... icons/icon.svg N N`).
+  Redo all three if the SVG changes. CDP `Page.getAppManifest`: no
+  errors; `Page.getInstallabilityErrors`: none. `export deploy` copies
+  them (everything but `test/`). In the standalone window there's no
+  browser Back or reload on iOS: the panel's "All routes", the reload
+  offer (banner) and Share (M6) cover those.
+- **M8, export (schema 11)**: `DetourObject.kind` and `kind` in
+  `START_PROPERTIES` (so also skipped and path features, which share
+  it), from `notice.kind`. Real export (snapshot `160311Z`): 93 start
+  points, 23 of them stop closures. `web/test/data.test.js` now builds
+  its files and expected messages from `SCHEMA_VERSION` (older: `- 1`,
+  newer: `+ 1`), so a bump changes only the one pin test
+  ("SCHEMA_VERSION matches the Python contract's").
+- **M8, the page**: stop closures are their own mark: a dark grey dot
+  (`CLOSURE_COLOR` #3b3f45, a bit bigger than a start dot), white ring
+  (dark when selected), a white cross (`addCrossImage`, a canvas icon,
+  so no glyph needed). Same source as the start dots; `KIND_FILTERS` /
+  `forKind` split the layers by `kind`, so hover, selection, clicks and
+  the chooser work as for dots. `routeMarkers` leaves closures out (the
+  overview zoomed out leads with detours; closures are well signed in
+  person). `showsClosure` (detours.js) feeds the map key's "Stop closed"
+  row (`legendRows({closures})`), only when one is drawn (overview: from
+  MARKER_ZOOM). Cards: a "Stop closed" tag first. Headless: 5th & Market
+  at zoom 15 (stacked closures of 17, 44, 48, L1 OWL: a click opens the
+  chooser with each), route 64 focused (closures on the line, its
+  detour's magenta start apart).
+- **M9, the UI pass**: first design tokens (`:root` in app.css:
+  colours, type sizes, radii, the font; near-duplicate greys merged:
+  `#555`/`#666` muted, `#bbb`/`#ccc`/`#c8ccd2` strong border; the
+  legend's map colours moved there), with no intended visual change
+  (before/after screenshots matched). Then the components: chips as
+  outlines, on = accent tint plus a check (state not by colour alone);
+  one button look (panel buttons, "Show N more", Reload); the search
+  box with a magnifier (an inline SVG data URI); on wide screens a
+  site header (favicon, "SEPTA Detours", an "Unofficial" tag), hidden
+  on phones to keep the sheet's room. Phones: route rows and chooser
+  choices at least 44 px, chips and panel buttons 36 px, and the search
+  text 16 px (iOS zooms the page into any smaller field it focuses).
+  Screenshot set: `scratchpad/m9/shots.sh <prefix>` (4 views).

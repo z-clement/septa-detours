@@ -460,6 +460,7 @@ def test_detour_object_matched_and_placed(notices) -> None:
     assert detour_object(detour) == {
         "source_key": "5d0d22dfe7d86935",
         "route": "bus-2",
+        "kind": "detour",
         "status": "complete",
         "direction": "SB",
         "direction_id": 0,
@@ -496,6 +497,7 @@ def test_detour_object_unmatched(notices) -> None:
     assert detour_object(detour) == {
         "source_key": "697e7d24611e9d37",
         "route": "bus_route_68",
+        "kind": "detour",
         "status": "partial",
         "direction": "EB",
         "direction_id": None,
@@ -648,7 +650,7 @@ def test_route_detail_whole_output(notices) -> None:
         ROUTE_2, ROUTE_2_DIRECTIONS, [SOUTH, SHORT, NORTH], [not_placed, placed]
     )
     assert detail == {
-        "schema_version": 10,
+        "schema_version": 11,
         "key": "bus-2",
         "directions": ROUTE_2_DIRECTIONS,
         "shapes": {
@@ -1132,6 +1134,7 @@ def dot(
     color: str | None,
     window: tuple[str | None, str | None],
     hours: tuple[str | None, str | None, str | None] = (None, None, None),
+    kind: str = "detour",
 ):
     return {
         "type": "Feature",
@@ -1139,6 +1142,7 @@ def dot(
         "properties": {
             "key": key,
             "source_key": source_key,
+            "kind": kind,
             "color": color,
             "start": window[0],
             "end": window[1],
@@ -1175,6 +1179,24 @@ def test_starts_whole_output(notices) -> None:
             ),
         ],
     }
+
+
+def test_starts_carry_the_kind(notices) -> None:
+    # Route 6 #0, "Discontinued Transit Stop, at Ogontz and Roselyn": a
+    # stop closure; placed on route 2 here, only the kind matters.
+    closure = notices("bus_route_6")[0]
+    assert closure.kind == "stop_closure"
+    detours = [
+        placed_at(closure, -75.1490, 40.0560),
+        placed_at(notices("bus_route_2")[0], -75.1716, 39.9385),
+    ]
+    features = starts_collection([ROUTE_2], detours)["features"]
+    assert [f["properties"]["kind"] for f in features] == ["stop_closure", "detour"]
+
+
+def test_detour_object_carries_the_kind(notices) -> None:
+    closure = Detour(notice=notices("bus_route_6")[0], match=None)
+    assert detour_object(closure)["kind"] == "stop_closure"
 
 
 def test_starts_properties_are_the_contract_ones(notices) -> None:
@@ -1234,6 +1256,7 @@ def stretch_feature(
     color: str | None,
     window: tuple[str | None, str | None],
     hours: tuple[str | None, str | None, str | None] = (None, None, None),
+    kind: str = "detour",
 ):
     return {
         "type": "Feature",
@@ -1241,6 +1264,7 @@ def stretch_feature(
         "properties": {
             "key": key,
             "source_key": source_key,
+            "kind": kind,
             "color": color,
             "start": window[0],
             "end": window[1],
@@ -1467,7 +1491,7 @@ def test_status_whole_output(notices) -> None:
         Detour(notice=unmatched[1], match=None),
     ]
     assert status(detours, SNAPSHOT, VERSIONS, GENERATED_AT) == {
-        "schema_version": 10,
+        "schema_version": 11,
         "generated_at": "2026-11-25T17:02:11Z",
         "snapshot": "2026-11-25T121123Z.json",
         "snapshot_fetched_at": "2026-11-25T12:11:23Z",

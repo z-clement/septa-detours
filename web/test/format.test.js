@@ -14,6 +14,7 @@ import {
   detourPlaces,
   directionLabel,
   directionSummary,
+  distanceText,
   focusAnnouncement,
   formatTime,
   hoursText,
@@ -22,6 +23,7 @@ import {
   plural,
   rejoinText,
   routeLabel,
+  shareData,
   STALE_AFTER_MS,
   loadErrorText,
   staleNotice,
@@ -525,6 +527,29 @@ test("legendRows: focused shows the route, fade, path and both ends", () => {
   ]);
 });
 
+test("legendRows: a closed stop's row when the view draws one", () => {
+  const closed = { kind: "closure", text: "Stop closed" };
+  // Overview zoomed in: after the start dot.
+  const overview = legendRows({ focused: false, zoom: 14, detailZoom: 13, closures: true });
+  assert.deepEqual(overview.at(-1), closed);
+  assert.equal(overview.length, 5);
+  // Zoomed out the overview draws no closures (markers are detours only).
+  assert.deepEqual(kinds(legendRows({ focused: false, zoom: 11, detailZoom: 13, closures: true })), [
+    "route",
+    "marker",
+  ]);
+  // Focused, at any zoom: last.
+  const focused = legendRows({ focused: true, zoom: 11, detailZoom: 13, closures: true });
+  assert.deepEqual(focused.at(-1), closed);
+  assert.equal(focused.length, 6);
+  // None drawn: no row.
+  assert.ok(
+    !kinds(legendRows({ focused: true, zoom: 11, detailZoom: 13, closures: false })).includes(
+      "closure",
+    ),
+  );
+});
+
 test("legendRows: focused and zoomed in adds the direction arrows", () => {
   assert.deepEqual(kinds(legendRows({ focused: true, zoom: 13, detailZoom: 13 })), [
     "route-focused",
@@ -604,4 +629,26 @@ test("timingSummary and timingHeading: off-hours detours", () => {
     "1 now, 2 off-hours, 1 ended",
   );
   assert.equal(timingHeading("resting", 2), "Not running now (2)");
+});
+
+test("distanceText: miles to one decimal; under 0.05 mi, <0.1 mi", () => {
+  assert.deepEqual(
+    [0, 80, 81, 482.8, 1585, 1609.344].map(distanceText),
+    ["<0.1 mi", "<0.1 mi", "0.1 mi", "0.3 mi", "1.0 mi", "1.0 mi"],
+  );
+  // 0.05 mi exactly is the first "0.1 mi".
+  assert.equal(distanceText(1609.344 * 0.05), "0.1 mi");
+});
+
+test("shareData: the link, the route's name, and that it's unofficial", () => {
+  const url = "https://example.org/septa-detours/#route=bus-2&detour=abc";
+  assert.deepEqual(shareData(ROUTE_2, url), {
+    title: "Route 2 detours",
+    text: "Detours on Route 2 20-Johnston to Pulaski-Hunting Park, on a map (unofficial):",
+    url,
+  });
+  assert.equal(
+    shareData({ ...ROUTE_2, short_name: "K", long_name: null }, url).text,
+    "Detours on Route K, on a map (unofficial):",
+  );
 });
