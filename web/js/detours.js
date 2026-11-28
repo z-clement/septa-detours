@@ -198,6 +198,26 @@ export function inEffectKeys(features, now) {
   return keys;
 }
 
+/**
+ * Whether the map draws a stop closure (mobile plan M8): one in effect
+ * (`keys`), on the focused route if there is one. The map key lists
+ * "Stop closed" only then.
+ *
+ * @param {object[]} features starts.geojson features (`key`,
+ *   `source_key`, `kind`)
+ * @param {Set<string>} keys `inEffectKeys`
+ * @param {string | null} focus the focused route's key, or null
+ * @returns {boolean}
+ */
+export function showsClosure(features, keys, focus) {
+  return features.some(
+    ({ properties }) =>
+      properties.kind === "stop_closure" &&
+      keys.has(properties.source_key) &&
+      (focus === null || properties.key === focus),
+  );
+}
+
 /** The route panel's group order: in effect first, ended last (D6). */
 export const TIMING_ORDER = Object.freeze(["active", "resting", "upcoming", "unknown", "ended"]);
 

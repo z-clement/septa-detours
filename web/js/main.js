@@ -5,7 +5,13 @@
 // `maplibregl` exists for mapview.js).
 
 import { isNewerExport, latestVersion, loadSite, routeDetailLoader } from "./data.js";
-import { detourBounds, inEffectKeys, isInEffect, rejoinCollection } from "./detours.js";
+import {
+  detourBounds,
+  inEffectKeys,
+  isInEffect,
+  rejoinCollection,
+  showsClosure,
+} from "./detours.js";
 import {
   focusAnnouncement,
   loadErrorText,
@@ -137,10 +143,20 @@ async function main() {
     ...site.skipped.features,
     ...site.paths.features,
   ];
+  // The map key follows what's drawn: "Stop closed" only when a closed
+  // stop is (M8), so it's redone when the focus or the clock changes it.
+  let effectKeys = new Set();
+  const updateLegend = (focus) => {
+    showLegendFor(
+      focus === null ? null : routesByKey.get(focus),
+      showsClosure(site.starts.features, effectKeys, focus),
+    );
+  };
   const showInEffect = (now) => {
-    const keys = inEffectKeys(detourFeatures, now);
-    setInEffect(keys);
-    setMarkers(routeMarkers(site.starts.features, keys, site.routes));
+    effectKeys = inEffectKeys(detourFeatures, now);
+    setInEffect(effectKeys);
+    setMarkers(routeMarkers(site.starts.features, effectKeys, site.routes));
+    updateLegend(store.get().focus);
   };
   showInEffect(store.get().now);
 
@@ -531,7 +547,7 @@ async function main() {
       panelElement.hidden = state.focus === null;
       // The hovered card is gone (removed cards fire no mouseleave).
       setHoveredDot(null);
-      showLegendFor(state.focus === null ? null : routesByKey.get(state.focus));
+      updateLegend(state.focus);
       if (state.focus !== null) {
         // The camera moves when the detail arrives (frameFocus).
         startLoading(state.focus);

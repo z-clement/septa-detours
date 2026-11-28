@@ -551,6 +551,29 @@ test("routeMarkers: only detours in effect", () => {
   assert.deepEqual(routeMarkers(dots, new Set(), MARKER_ROUTES).features, []);
 });
 
+test("routeMarkers: stop closures get no marker", () => {
+  const closure = dotAt("bus-19", "closed", -75.07, LAT0);
+  closure.properties.kind = "stop_closure";
+  const detour = dotAt("bus-19", "a", -75.07, LAT0 + 0.03);
+  detour.properties.kind = "detour";
+  const keys = new Set(["closed", "a"]);
+  assert.deepEqual(
+    routeMarkers([closure, detour], keys, MARKER_ROUTES).features.map(
+      (f) => f.properties.source_key,
+    ),
+    ["a"],
+  );
+  // Alone, a closure makes no marker (and joins none: its detour's count is 1).
+  assert.deepEqual(routeMarkers([closure], keys, MARKER_ROUTES).features, []);
+  const near = dotAt("bus-19", "b", -75.07, LAT0);
+  assert.deepEqual(
+    routeMarkers([near, closure], new Set(["b", "closed"]), MARKER_ROUTES).features.map(
+      (f) => f.properties.count,
+    ),
+    [1],
+  );
+});
+
 test("routeMarkers: the merge distance, measured in metres from the marker", () => {
   assert.equal(MARKER_MERGE_M, 800);
   // ~778 m north merges, ~834 m doesn't; 0.0093 deg east merges: ~792 m

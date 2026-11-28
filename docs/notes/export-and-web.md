@@ -1056,3 +1056,16 @@ gave Claude a free hand on these, with your decisions on the open ones.
   its files and expected messages from `SCHEMA_VERSION` (older: `- 1`,
   newer: `+ 1`), so a bump changes only the one pin test
   ("SCHEMA_VERSION matches the Python contract's").
+- **M8, the page**: stop closures are their own mark: a dark grey dot
+  (`CLOSURE_COLOR` #3b3f45, a bit bigger than a start dot), white ring
+  (dark when selected), a white cross (`addCrossImage`, a canvas icon,
+  so no glyph needed). Same source as the start dots; `KIND_FILTERS` /
+  `forKind` split the layers by `kind`, so hover, selection, clicks and
+  the chooser work as for dots. `routeMarkers` leaves closures out (the
+  overview zoomed out leads with detours; closures are well signed in
+  person). `showsClosure` (detours.js) feeds the map key's "Stop closed"
+  row (`legendRows({closures})`), only when one is drawn (overview: from
+  MARKER_ZOOM). Cards: a "Stop closed" tag first. Headless: 5th & Market
+  at zoom 15 (stacked closures of 17, 44, 48, L1 OWL: a click opens the
+  chooser with each), route 64 focused (closures on the line, its
+  detour's magenta start apart).

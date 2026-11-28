@@ -580,6 +580,34 @@ body {
   box-shadow: 0 0 0 1px #999;
 }
 /* Back on route: a hollow accent ring (as drawn). */
+/* A closed stop: a dark grey dot, white ring, white cross (as drawn;
+   mapview.js's CLOSURE_COLOR). */
+.legend-closure {
+  box-sizing: border-box; /* 16 px with its border; + margins = 24 px */
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin: 0 4px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #3b3f45;
+  box-shadow: 0 0 0 1px #999;
+}
+.legend-closure::before,
+.legend-closure::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 1.75px;
+  border-radius: 1px;
+  background: #fff;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.legend-closure::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
 .legend-rejoin {
   box-sizing: border-box; /* 10 px with its border; + margins = 24 px */
   width: 10px;
@@ -705,6 +733,17 @@ body {
 }
 .detour-card p {
   margin: 2px 0;
+}
+/* A stop closure's card: says so first (mobile plan M8). */
+.detour-card .kind-tag {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #3b3f45;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
 }
 .detour-card .when {
   color: #555;

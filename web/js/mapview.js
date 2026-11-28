@@ -76,6 +76,36 @@ const STARTS_LAYER = "start-dots";
 const MARKER_LAYER = "detour-markers";
 const MARKER_LABEL_LAYER = "detour-marker-labels";
 const START_LABEL_LAYER = "start-dot-labels";
+const CLOSURES_LAYER = "closed-stops";
+const CLOSURE_MARKS_LAYER = "closed-stop-marks";
+const CLOSURE_IMAGE = "closed-stop-mark";
+
+/** A closed stop (mobile plan M8): dark grey, not the detour accent, so
+ * the map tells "stop discontinued" from "detour". app.css's legend
+ * repeats it. */
+const CLOSURE_COLOR = "#3b3f45";
+
+/** The start points that are stop closures (`kind`, schema 11). */
+const IS_CLOSURE = ["==", ["get", "kind"], "stop_closure"];
+
+/** The start layers' own share of the start points: detours' dots, or
+ * closed stops (and their marks). Other layers draw every kind. */
+const KIND_FILTERS = new Map([
+  [STARTS_LAYER, ["!", IS_CLOSURE]],
+  [CLOSURES_LAYER, IS_CLOSURE],
+  [CLOSURE_MARKS_LAYER, IS_CLOSURE],
+]);
+
+/**
+ * `filter` narrowed to the kind `layer` draws (`KIND_FILTERS`).
+ *
+ * @param {string} layer
+ * @param {Array} filter a MapLibre filter expression
+ * @returns {Array}
+ */
+function forKind(layer, filter) {
+  return KIND_FILTERS.has(layer) ? ["all", filter, KIND_FILTERS.get(layer)] : filter;
+}
 
 /** Zoomed out below this, each detour is a route-number marker; from it
  * up, its start dot, skipped stretch and path (UI plan B1). Check by eye. */
@@ -274,6 +304,7 @@ export function addOverviewLayers(map, site) {
   // hold them.
   addArrowImage(map, ARROW_IMAGE, null);
   addArrowImage(map, PATH_ARROW_IMAGE, DETOUR_COLOR);
+  addCrossImage(map, CLOSURE_IMAGE);
   map.addLayer({
     id: FOCUS_ARROWS_LAYER,
     type: "symbol",
@@ -434,7 +465,7 @@ export function addOverviewLayers(map, site) {
     type: "circle",
     source: STARTS_SOURCE,
     minzoom: MARKER_ZOOM,
-    filter: inEffect,
+    filter: forKind(STARTS_LAYER, inEffect),
     paint: {
       "circle-color": DETOUR_COLOR,
       // `zoom` must be interpolate's input, so the state goes in each stop.
@@ -449,6 +480,46 @@ export function addOverviewLayers(map, site) {
       ],
       "circle-stroke-color": ["case", selected, SELECTED_RING_COLOR, "#ffffff"],
       "circle-stroke-width": ["case", selected, 3, 2],
+    },
+  });
+
+  // Closed stops in effect (mobile plan M8): a dark grey dot, a white
+  // ring (dark when selected), with a white cross on it. Slightly bigger
+  // than a start dot so the cross reads; grows when hovered or selected,
+  // like one. Same source as the start dots (`kind` splits them), so
+  // hover, selection and clicks work alike.
+  map.addLayer({
+    id: CLOSURES_LAYER,
+    type: "circle",
+    source: STARTS_SOURCE,
+    minzoom: MARKER_ZOOM,
+    filter: forKind(CLOSURES_LAYER, inEffect),
+    paint: {
+      "circle-color": CLOSURE_COLOR,
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        10,
+        ["case", emphasized, 8, 5],
+        16,
+        ["case", emphasized, 14, 10],
+      ],
+      "circle-stroke-color": ["case", selected, SELECTED_RING_COLOR, "#ffffff"],
+      "circle-stroke-width": ["case", selected, 3, 2],
+    },
+  });
+  map.addLayer({
+    id: CLOSURE_MARKS_LAYER,
+    type: "symbol",
+    source: STARTS_SOURCE,
+    minzoom: MARKER_ZOOM,
+    filter: forKind(CLOSURE_MARKS_LAYER, inEffect),
+    layout: {
+      "icon-image": CLOSURE_IMAGE,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.55, 16, 1],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
     },
   });
 
@@ -525,13 +596,15 @@ export function addOverviewLayers(map, site) {
     const filter = only === null ? inEffect : ["all", only, inEffect];
     for (const layer of [
       STARTS_LAYER,
+      CLOSURES_LAYER,
+      CLOSURE_MARKS_LAYER,
       START_LABEL_LAYER,
       SKIPPED_LAYER,
       PATH_CASING_LAYER,
       PATH_LAYER,
       PATH_ARROWS_LAYER,
     ]) {
-      map.setFilter(layer, filter);
+      map.setFilter(layer, forKind(layer, filter));
     }
   }
 
@@ -563,6 +636,8 @@ export function addOverviewLayers(map, site) {
     const detailed = focus === null ? MARKER_ZOOM : 0;
     for (const layer of [
       STARTS_LAYER,
+      CLOSURES_LAYER,
+      CLOSURE_MARKS_LAYER,
       SKIPPED_LAYER,
       PATH_CASING_LAYER,
       PATH_LAYER,
@@ -637,6 +712,31 @@ function addArrowImage(map, name, outline) {
     chevron(outline, 8);
   }
   chevron("#ffffff", 4);
+  map.addImage(name, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+}
+
+/**
+ * Add a closed stop's mark: a white cross, drawn on a canvas at twice its
+ * size for sharp screens (10 CSS px), to sit on a `CLOSURE_COLOR` dot.
+ *
+ * @param {maplibregl.Map} map
+ * @param {string} name the image's id
+ */
+function addCrossImage(map, name) {
+  const size = 20;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  context.strokeStyle = "#ffffff";
+  context.lineWidth = 3.5;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(5, 5);
+  context.lineTo(15, 15);
+  context.moveTo(15, 5);
+  context.lineTo(5, 15);
+  context.stroke();
   map.addImage(name, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
 }
 
@@ -782,8 +882,14 @@ export function addLegend(map, { open }) {
   const rows = element("div", "legend-rows");
   legend.append(rows);
   let focused = null;
+  let closures = false;
   const render = () => {
-    const view = { focused: focused !== null, zoom: map.getZoom(), detailZoom: MARKER_ZOOM };
+    const view = {
+      focused: focused !== null,
+      zoom: map.getZoom(),
+      detailZoom: MARKER_ZOOM,
+      closures,
+    };
     rows.replaceChildren(
       ...legendRows(view).map(({ kind, text }) => {
         const item = element("div", "legend-row");
@@ -814,8 +920,16 @@ export function addLegend(map, { open }) {
     "top-left",
   );
   return {
-    showLegendFor(route) {
+    /**
+     * The rows for a view: the overview (`route` null) or a focused route,
+     * and whether the map draws a closed stop there (`showsClosure`).
+     *
+     * @param {object | null} route
+     * @param {boolean} [shown] a closed stop is drawn
+     */
+    showLegendFor(route, shown = false) {
       focused = route;
+      closures = shown;
       render();
     },
   };
@@ -898,7 +1012,14 @@ export function addClickHandler(map, routes, loadDetail, onFocus) {
     // A skipped stretch or a path is a detour too (key + source_key): it
     // counts as a dot, selecting its detour.
     const dots = map.queryRenderedFeatures(event.point, {
-      layers: [MARKER_LAYER, STARTS_LAYER, REJOIN_LAYER, SKIPPED_LAYER, PATH_LAYER],
+      layers: [
+        MARKER_LAYER,
+        STARTS_LAYER,
+        CLOSURES_LAYER,
+        REJOIN_LAYER,
+        SKIPPED_LAYER,
+        PATH_LAYER,
+      ],
     });
     const lines =
       dots.length > 0
@@ -929,6 +1050,7 @@ export function addClickHandler(map, routes, loadDetail, onFocus) {
     PATH_LAYER,
     REJOIN_LAYER,
     STARTS_LAYER,
+    CLOSURES_LAYER,
     MARKER_LAYER,
   ]) {
     map.on("mouseenter", layerId, () => {

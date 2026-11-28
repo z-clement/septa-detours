@@ -259,7 +259,9 @@ export function routeMarkers(features, keys, routes, mergeM = MARKER_MERGE_M) {
   const names = new Map(routes.map((route) => [route.key, route.short_name]));
   const markers = [];
   for (const { geometry, properties } of features) {
-    if (!keys.has(properties.source_key)) {
+    // Stop closures get no marker (mobile plan M8): zoomed out the map
+    // leads with detours; closures show from MARKER_ZOOM, as their own mark.
+    if (!keys.has(properties.source_key) || properties.kind === "stop_closure") {
       continue;
     }
     const point = geometry.coordinates;

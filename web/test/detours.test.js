@@ -15,6 +15,7 @@ import {
   isInEffect,
   localClock,
   rejoinCollection,
+  showsClosure,
 } from "../js/detours.js";
 
 // Daily hours are SEPTA's local times whatever the machine's zone. This
@@ -408,4 +409,22 @@ test("groupByTiming: off-hours detours get their own group, after In effect", ()
     ["resting", ["resting"]],
     ["upcoming", ["later"]],
   ]);
+});
+
+test("showsClosure: a closure in effect, on the focused route if any", () => {
+  const start = (key, sourceKey, kind) => ({ properties: { key, source_key: sourceKey, kind } });
+  const features = [
+    start("bus-64", "a", "detour"),
+    start("bus-64", "b", "stop_closure"),
+    start("bus-2", "c", "stop_closure"),
+  ];
+  const all = new Set(["a", "b", "c"]);
+  assert.equal(showsClosure(features, all, null), true);
+  assert.equal(showsClosure(features, all, "bus-64"), true);
+  assert.equal(showsClosure(features, all, "bus-21"), false); // none on it
+  // Not in effect: not drawn.
+  assert.equal(showsClosure(features, new Set(["a"]), null), false);
+  assert.equal(showsClosure(features, new Set(["a", "c"]), "bus-64"), false);
+  assert.equal(showsClosure(features, new Set(["c"]), "bus-2"), true);
+  assert.equal(showsClosure([], all, null), false);
 });

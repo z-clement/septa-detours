@@ -527,6 +527,29 @@ test("legendRows: focused shows the route, fade, path and both ends", () => {
   ]);
 });
 
+test("legendRows: a closed stop's row when the view draws one", () => {
+  const closed = { kind: "closure", text: "Stop closed" };
+  // Overview zoomed in: after the start dot.
+  const overview = legendRows({ focused: false, zoom: 14, detailZoom: 13, closures: true });
+  assert.deepEqual(overview.at(-1), closed);
+  assert.equal(overview.length, 5);
+  // Zoomed out the overview draws no closures (markers are detours only).
+  assert.deepEqual(kinds(legendRows({ focused: false, zoom: 11, detailZoom: 13, closures: true })), [
+    "route",
+    "marker",
+  ]);
+  // Focused, at any zoom: last.
+  const focused = legendRows({ focused: true, zoom: 11, detailZoom: 13, closures: true });
+  assert.deepEqual(focused.at(-1), closed);
+  assert.equal(focused.length, 6);
+  // None drawn: no row.
+  assert.ok(
+    !kinds(legendRows({ focused: true, zoom: 11, detailZoom: 13, closures: false })).includes(
+      "closure",
+    ),
+  );
+});
+
 test("legendRows: focused and zoomed in adds the direction arrows", () => {
   assert.deepEqual(kinds(legendRows({ focused: true, zoom: 13, detailZoom: 13 })), [
     "route-focused",

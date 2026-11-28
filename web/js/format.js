@@ -439,14 +439,17 @@ export function focusAnnouncement(route, counts) {
  * Overview: the grey detoured routes, then markers below `detailZoom`
  * (route numbers) or, from it, the detour marks (skipped band, path,
  * start dot). Focused: the route in its color, the white fade, path,
- * start and end dots, plus the direction arrows from `detailZoom`.
+ * start and end dots, plus the direction arrows from `detailZoom`. A
+ * closed stop's mark when the view draws one (`closures`: detours.js's
+ * `showsClosure`; on the overview, only from `detailZoom`, as drawn).
  * `kind` names the swatch (app.css's `legend-<kind>`).
  *
- * @param {{focused: boolean, zoom: number, detailZoom: number}} view
+ * @param {{focused: boolean, zoom: number, detailZoom: number, closures?: boolean}} view
  * @returns {{kind: string, text: string}[]}
  */
-export function legendRows({ focused, zoom, detailZoom }) {
+export function legendRows({ focused, zoom, detailZoom, closures = false }) {
   const detailed = zoom >= detailZoom;
+  const closure = closures ? [{ kind: "closure", text: "Stop closed" }] : [];
   if (!focused) {
     const route = { kind: "route", text: "Detoured route" };
     if (!detailed) {
@@ -457,6 +460,7 @@ export function legendRows({ focused, zoom, detailZoom }) {
       { kind: "skipped", text: "Skipped by a detour" },
       { kind: "path", text: "Detour path" },
       { kind: "start", text: "Detour starts here" },
+      ...closure,
     ];
   }
   return [
@@ -466,6 +470,7 @@ export function legendRows({ focused, zoom, detailZoom }) {
     { kind: "path", text: "Detour path" },
     { kind: "start", text: "Detour starts here" },
     { kind: "rejoin", text: "Back on route here" },
+    ...closure,
   ];
 }
 

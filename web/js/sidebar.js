@@ -296,6 +296,10 @@ function detourCard(detour, directions, selected, originalOpen, now) {
   const card = element("article", "detour-card");
   card.dataset.sourceKey = detour.source_key;
   card.classList.toggle("selected", selected);
+  if (detour.kind === "stop_closure") {
+    // Says so before anything else (mobile plan M8); the map's mark too.
+    card.append(element("p", "kind-tag", "Stop closed"));
+  }
   const headline = element("h3");
   const select = element("button", "card-select", detourHeadline(detour, directions));
   select.type = "button";
