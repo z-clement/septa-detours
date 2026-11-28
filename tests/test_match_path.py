@@ -14,6 +14,7 @@ from septa_detours.match.path import (
     DetourPath,
     Leg,
     detour_path,
+    walk_lead_in,
     walk_to_route,
     walk_turns,
 )
@@ -288,6 +289,59 @@ def test_corner_may_be_any_iterable() -> None:
     assert walk_to_route(VIA_BROAD, corner, GRID, KEYS, [ON_BROAD], None) == leg(
         "Reed", (0, -1), (1, -1), (2, -1)
     )
+
+
+# walk_lead_in. Like route 79's "EB via Graysferry, Right on Washington":
+# the route comes east on Washington and turns north up 17th, but the alert
+# names the start where the detour turns, at Broad, two blocks further east.
+EAST_THEN_NORTH = [list(point(-1, 0)), list(point(0, 0)), list(point(0, 2))]
+LEAD_IN = steps(("via", "Washington"), ("right", "Broad"), ("left", "Reed"))
+
+
+def test_lead_in_walks_the_via_street_from_the_route_to_the_start() -> None:
+    # Nearest of the two Washington nodes on the route: 17th, not x=-1.
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [EAST_THEN_NORTH]) == leg(
+        "Washington", (0, 0), (1, 0), (2, 0)
+    )
+
+
+def test_no_lead_in_from_a_start_on_the_route() -> None:
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [ON_BROAD]) is None
+    # Even when the via street is on the route further back too.
+    assert (
+        walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [EAST_THEN_NORTH, ON_BROAD])
+        is None
+    )
+
+
+def test_no_lead_in_from_a_start_off_the_via_street() -> None:
+    # Broad & Reed isn't on Washington.
+    assert walk_lead_in(LEAD_IN, node(2, -1), GRID, KEYS, [EAST_THEN_NORTH]) is None
+
+
+def test_no_lead_in_when_the_via_street_never_meets_the_route() -> None:
+    on_reed = [list(point(-1, -1)), list(point(3, -1))]  # ~111 m south
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [on_reed]) is None
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, []) is None
+
+
+def test_lead_in_leaves_out_ways_the_next_street_claims() -> None:
+    # As in walk_turns: a way both names match goes to the more specific
+    # one ("Washington Ave" names a type), so Washington isn't the via
+    # street here and the start isn't on it.
+    path = steps(("via", "Washington"), ("right", "Washington Ave"))
+    assert walk_lead_in(path, node(2, 0), GRID, KEYS, [EAST_THEN_NORTH]) is None
+
+
+def test_lead_in_route_counts_within_the_rejoin_radius() -> None:
+    # The route ~17 m (0.00015 deg lat) south of Washington: in reach.
+    near = [[lon, lat - 0.00015] for lon, lat in EAST_THEN_NORTH[:2]]
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [near]) == leg(
+        "Washington", (0, 0), (1, 0), (2, 0)
+    )
+    # ~33 m (0.0003 deg): out of reach.
+    far = [[lon, lat - 0.0003] for lon, lat in EAST_THEN_NORTH[:2]]
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [far]) is None
 
 
 # detour_path.

@@ -338,3 +338,26 @@ The mutation runner is now a scratch script taking a mutations file
 - `rejoin_by` (2026-11-26): `match_notice` keeps tier B's rejoin
   (`"crossing"`) and only takes the path's when tier B had none
   (`"walk"`); before, it always took the path's (the same point).
+
+## Off-route start lead-in (tier C follow-up, 2026-11-28)
+
+- Measured first (scratch): placed starts sit within 30 m of their
+  affected shapes or 69-391 m off, none between (`121123Z`: 24 of 130
+  over 30 m, 17 with a path; `160311Z`: 10 of 88, 5). Walking the `via`
+  street back to the route works for 18 of the 20 distinct off-route
+  starts (84-650 m); route 37 (`Batrum Ave`: the start isn't on it) and
+  49 (`Market`) can't be walked. Route 44 (`Chestnut`, 1,114 m for a
+  start 89 m off) and K (`Queen Ln`, 431 m for 164 m) may reach the
+  route *ahead* of the start: the turn at the start should tell.
+- Your decisions: a lead-in that can't be walked (or whose turn
+  disagrees) keeps today's path, starting in mid-air (the reader can
+  usually infer the rest); `start_point` stays the crossing SEPTA names.
+- `path.walk_lead_in(steps, start, ways, keys, lines)`: `steps[0]`'s
+  street (split against `steps[1]`'s, as in `walk_turns`) from the
+  start to its nearest node within `REJOIN_RADIUS_M` of the lines,
+  reversed into travel order; `None` when the start is itself that near,
+  isn't on the street, or nothing is reachable (or a tie). Not wired into
+  `detour_path` yet. `_near_route` (shared with `walk_to_route`) builds
+  the target set. Tests: the grid as route 79 in miniature (route east
+  on Washington, north up 17th; start at Broad & Washington); a shared
+  way the next name claims ("Washington Ave") pins the split.

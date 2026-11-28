@@ -224,17 +224,74 @@ def walk_to_route(
     if rejoin_node is not None:
         targets: set[int] = {rejoin_node}
     else:
-        targets = {
-            node
-            for node, data in graph.nodes(data=True)
-            if any(
-                distance_to_line_m(data["lon"], data["lat"], line) <= REJOIN_RADIUS_M
-                for line in lines
-            )
-        }
+        targets = _near_route(graph, lines)
         if targets & corner:
             return None
     nodes = walk_street(graph, corner, targets)
     if nodes is None:
         return None
     return _leg(graph, steps[-1].street, nodes)
+
+
+def walk_lead_in(
+    steps: Sequence[Step],
+    start: int,
+    ways: pl.DataFrame,
+    keys: pl.DataFrame,
+    lines: Sequence[Sequence[Sequence[float]]],
+) -> Leg | None:
+    """Walk the ``via`` street from where it leaves the route to the start.
+
+    The start (the crossing the alert names) can sit off the route: route
+    79's "EB via Graysferry, Right on Washington" starts at Grays Ferry &
+    Washington, ~390 m past where the route leaves Grays Ferry. The lead-in
+    is ``steps[0]``'s street walked from the start to its nearest node
+    within ``REJOIN_RADIUS_M`` of ``lines``, then reversed.
+
+    Real data (``121123Z``): placed starts sit within 30 m of their
+    affected shapes, or 69-391 m off (none between); 18 of the 20
+    distinct off-route starts can be walked back this way (84-650 m).
+
+    Not checked here: the nearest node can be *ahead* of the start, where
+    the route meets the street again; the turn at the start (``steps[1]``)
+    is what tells.
+
+    Args:
+        steps: The notice's ``route_steps``; at least two (the ``via``
+            street and the one turned onto at the start).
+        start: The start point's node.
+        ways: The street cache.
+        keys: ``street_key_table(ways)``.
+        lines: The affected shapes, as ``[lon, lat]`` lists.
+
+    Returns:
+        The lead-in leg in travel order, ending at ``start``; or ``None``
+        when the start is itself within ``REJOIN_RADIUS_M`` of ``lines``
+        (no lead-in needed), isn't on the ``via`` street, or the street
+        doesn't reach the route (or reaches two places equally near).
+    """
+    via, _ = split_shared_ways(
+        street_matches(keys, steps[0].street), street_matches(keys, steps[1].street)
+    )
+    graph = street_graph(ways, via)
+    targets = _near_route(graph, lines)
+    if start in targets:
+        return None
+    nodes = walk_street(graph, {start}, targets)
+    if nodes is None:
+        return None
+    return _leg(graph, steps[0].street, nodes[::-1])
+
+
+def _near_route(
+    graph: nx.Graph, lines: Sequence[Sequence[Sequence[float]]]
+) -> set[int]:
+    """The nodes of ``graph`` within ``REJOIN_RADIUS_M`` of any of ``lines``."""
+    return {
+        node
+        for node, data in graph.nodes(data=True)
+        if any(
+            distance_to_line_m(data["lon"], data["lat"], line) <= REJOIN_RADIUS_M
+            for line in lines
+        )
+    }
