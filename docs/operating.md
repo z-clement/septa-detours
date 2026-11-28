@@ -33,8 +33,10 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
 
 - **The page** shows "N detours as of <time>". Over an hour old, an
   amber banner says so: the job has stopped or is failing.
-- **Actions tab**: the `publish` runs. Scheduled runs often start 5-15
-  minutes late, and GitHub skips some at busy times.
+- **Actions tab**: the `publish` runs. GitHub starts scheduled runs late
+  and drops many: on `*/15` it started 3 of ~96 in the first day, which is
+  why the schedule is now off the hour's busy minutes (`4,19,34,49`).
+  Count the `schedule` runs over a day to see whether that's enough.
 - **Snapshots**: the `store` step can fail without turning the run red.
   Check the branch still grows:
   `git fetch origin snapshots && git log -1 --format=%cd origin/snapshots`.

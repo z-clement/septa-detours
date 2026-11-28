@@ -8,8 +8,11 @@
 name: publish
 
 on:
+  # Every 15 minutes, off the hour's busy minutes: GitHub delays scheduled
+  # runs when it's loaded (the start of each hour most) and drops some.
+  # On "*/15" it started 3 of ~96 in the first day (2026-11-27/28).
   schedule:
-    - cron: "*/15 * * * *" # GitHub often starts these 5-15 minutes late
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch: # the "Run workflow" button on the Actions tab
 
 # One run at a time; a run never cancels another mid-deploy.
