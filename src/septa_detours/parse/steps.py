@@ -14,8 +14,9 @@ from septa_detours.model import Step, Turn
 _VIA = re.compile(r"\bvia\b|\bvia(?=[A-Z])", re.IGNORECASE)
 """Where the path starts: the word ``via`` (also glued on: ``viaTasker``)."""
 
-_REJOIN = re.compile(r"\breg\.?\s*rte?\b", re.IGNORECASE)
-"""Where it ends: ``Reg Rt`` / ``Reg Rte`` (back on the regular route)."""
+_REJOIN = re.compile(r"\breg(?:ular)?\.?\s*(?:rte?|route)\b", re.IGNORECASE)
+"""Where it ends: ``Reg Rt`` / ``Reg Rte``, or spelled out, ``Regular
+Route`` (back on the regular route)."""
 
 _TURN = re.compile(
     r"\b(?P<word>left|right)\s+on\b|\b(?P<letter>[LR])\s*-+",

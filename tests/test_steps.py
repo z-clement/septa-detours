@@ -109,6 +109,19 @@ def test_reg_rte_and_text_after_reg_rt() -> None:
     ]
 
 
+def test_regular_route_spelled_out() -> None:
+    # Real (route 103, fixture and 2026-11-30).
+    message = (
+        "Weekdays only 7:40 am -, 6:00 pm, SB via Darby Road, Left on West "
+        "Chester Pike, Left on Township Line, Regular Route"
+    )
+    assert pairs(message) == [
+        ("via", "Darby Road"),
+        ("left", "West Chester Pike"),
+        ("left", "Township Line"),
+    ]
+
+
 def test_glued_via_and_reg_rt_without_comma() -> None:
     # Hand-built: the real "viaTasker" message fails later (a layover).
     assert pairs("WB viaTasker, Left on Point Breeze, Reg Rt") == [
