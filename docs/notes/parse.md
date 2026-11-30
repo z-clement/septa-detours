@@ -257,6 +257,19 @@ issue when it raises. Real: 107 of 157 distinct messages. Tests
 survivors were either equivalent (`-+` vs `-`, the lstrip handles the
 rest) or dead code, removed (`not words`, an en dash nobody writes,
 stop words no test needed).
+- Without `Reg Rt` (2026-11-30, found on route 47 NB: `"..., Left on
+  Lombard, Right on 7th"`): `Regular Route`, `Reg Route` and the typos
+  `Reg R`, `Rg Rt`, `Rer Rt` end a path too. With none, the path runs
+  to the message's end if it has a turn and no aside (an aside may be a
+  layover: `"(Lay over on Rockwell Ave, at Rhawn St.)"`).
+  `states_rejoin(message)` -> `DetourNotice.rejoin_stated` (default
+  `True`, so older output reads back), which tells match not to walk an
+  unstated ending to the route. Sweep (99 stored snapshots + fixtures,
+  263 distinct messages): none that parsed before parses differently;
+  10 more parse. A first try made `into` a stop word; the sweep showed
+  it dropped routes 7/39's `"Left on 33rd St into Loop, Reg Rt"`, so
+  it went (`test_into_can_be_part_of_a_step`). Terminus/layover endings
+  (47 SB, `"Into, Whitman Plaza"`) still raise: `docs/backlog.md`.
 
 ## Daily hours (UI plan U8, 2026-11-26)
 

@@ -16,6 +16,20 @@ Other options, for later:
   chosen: cron-job.org (a form, no code), Google Cloud Scheduler / AWS
   EventBridge (need billing), a crontab here (needs my computer on).
   GitHub's schedule stays as the backup.
+- **Detours that end at a terminus or layover** (next up, my call
+  2026-11-30): the bus never rejoins, so there's no `Reg Rt`. Real, in
+  the 2026-11-30 snapshots: route 47 SB `"..., Right on Oregon Ave Into,
+  Whitman Plaza"` (its own terminus); Tinicum `"(Layover on Tinicum
+  Blvd, Btwn 89th St & 90th St)"` and `"Layover between 89th &, 90th st
+  on Tinicum"`; `"R - Rockwell Ave, (Lay over on Rockwell Ave, at Rhawn
+  St.)"`; `"Turn Right Into Holy, Redeemer DR, Recover NB On
+  Huntingdon..."`; `"Right on Into Loop"` (parses, never walked). Today
+  parse raises on all but the last (an aside, `Into`/`Layover` making a
+  step too long or not a street), so only the start dot is drawn. Needs:
+  parsing the `Into`/`Layover` ending, a path with no rejoin in match
+  (the skipped stretch runs from the start to the route's end) and the
+  page drawing it. Paths without `Reg Rt` that end back on the route
+  (route 47 NB, `"..., Right on 7th"`) are done: `rejoin_stated`.
 - **A parse-failure report** (my call, 2026-11-28: later, once more
   snapshots are stored): a command that runs parse over the
   `snapshots` branch and lists each distinct `unknown`/`partial`

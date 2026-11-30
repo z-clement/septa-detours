@@ -377,3 +377,21 @@ The mutation runner is now a scratch script taking a mutations file
   by the turn: routes 7 and 48 (`Pennsylvania`, reads right, message
   says left). Every kept lead-in leaves the route before the rejoin
   along the shape, route K's 431 m one included.
+
+## Paths without `Reg Rt` (2026-11-30)
+
+- Found on route 47 NB (`"..., Left on Lombard, Right on 7th"`, no
+  `Reg Rt`): parse now reads such paths to the message's end and sets
+  `DetourNotice.rejoin_stated = False` (`docs/notes/parse.md`).
+- `match_notice._path`: an unstated rejoin needs tier B's crossing (the
+  last two streets cross on the affected shapes); without it, no path,
+  never `walk_to_route`'s walk to the nearest route node (the last
+  street may not lead back). When the crossing is the start itself,
+  `detour_path` drops it and walks, but the corner is then already near
+  the route, so the walk refuses. Untested gap: last two streets that
+  cross twice, one crossing off the route.
+- Tests: `round_the_block` with `rejoin_stated=False`, ending on 17th
+  (same match as stated) and on Federal (no path, rejoin or skipped).
+- Real (`2026-11-30T200111Z`): route 47 NB gains a rejoin at Lombard &
+  7th (crossing), a 69-point path and a skipped stretch; nothing else
+  moved (route 103's steps now parse, but its start isn't placed).
