@@ -27,9 +27,8 @@ duplication and structure, not behaviour.
 
 ## How agents should work on this project
 
-Until `CLAUDE.md` is rewritten (item D7), its current working rules still
-apply. The rules below are the proposed replacement; settle the open
-decisions with the user first.
+The rules below replace `CLAUDE.md`'s working rules for the cleanup
+(the decisions below are settled); item D7 moves them into `CLAUDE.md`.
 
 ### Keep
 
@@ -73,8 +72,7 @@ decisions with the user first.
 - **Commit subjects:** `area: summary`, lowercase area (a package name, or
   `docs`, `web`, `ci`, `deps`).
 - **Process with the user:** work item by item, explain what changed and
-  why, and stop for review after each item. (Today's rule is to stop
-  after each function; see "Decisions for the user".)
+  why, and stop for review after each commit.
 
 ### Target shape for `CLAUDE.md` (item D7)
 
@@ -86,31 +84,53 @@ to the README (commands), `docs/architecture.md`, `docs/operating.md` and
 README has it), and anything that goes stale with each commit (test
 counts, the ty diagnostic count).
 
-## Decisions for the user
+## Decisions (settled 2026-11-30)
 
-Ask these before starting the items they block (AskUserQuestion, one
-batch). Recommendations are in parentheses.
+1. **Review cadence:** stop for review after each commit. One cleanup
+   item is one commit; a big item (V1, D5) is one commit per package.
+2. **Mutation checks:** only for new logic (new helpers such as
+   `paths.py` or a shared projection). A pure refactor must pass the
+   existing tests unchanged, and its real pipeline output must be
+   byte-identical: run `tools/golden.sh` (local, gitignored) before and
+   after and diff (see "Checking a refactor" below). A doc or comment
+   edit needs neither.
+3. **Old plans and notes (D3):** condense what is still true into
+   `docs/architecture.md` (and one-line reasons beside constants), move
+   open items to `backlog.md`, then delete the plans and notes. Git
+   keeps them.
+4. **`export route` (R4):** remove it.
+5. **Geometry (R5):** keep pyproj (EPSG:2272) in `match/skipped.py`;
+   the equirectangular uses share one forward/inverse helper in `geo.py`,
+   only where real output stays byte-identical (ask before accepting any
+   change in output).
+6. **Model defaults (C1):** keep the defaults (no model change); fix the
+   docstrings to give the real reason, and make `read_detours` say what
+   actually happens to missing and unknown fields.
+7. **Snapshots (O2):** stay on the `snapshots` branch; the README tells
+   contributors to clone with `--single-branch`.
+8. **Backlog:** stays in `docs/backlog.md`.
+9. **Dev tools:** add ty to the dev group (pinned) with a `[tool.ty]`
+   config, fix the `src/` diagnostics, and run it in CI as a
+   non-blocking step (T1). The Worker stays pasted into the dashboard;
+   `operating.md` says so plainly (O3).
+10. **`ingest store` (C2):** reword the rule instead of moving code:
+    ingest fetches raw data and stores it untouched (in `data/raw/` and
+    on the `snapshots` branch), with no parsing.
+11. **Scope:** T2 (the `septa-detours` command), O1 (a street-cache
+    workflow) and O4 (default paths resolved from the repo root) are
+    part of this cleanup.
 
-1. **Review cadence:** stop after each function (today) or after each
-   cleanup item? (After each item; one item = one commit.)
-2. **Mutation checks:** always (today), or only for new or changed logic?
-   (Only for new logic, such as new helpers. A pure refactor must pass the
-   existing tests unchanged; a doc or comment edit needs none.)
-3. **Old plans and notes (D3):** move them to `docs/history/`, condense
-   them into `docs/architecture.md`, or delete them (git keeps them)?
-   (Condense what is still true into `architecture.md`, then delete the
-   rest.)
-4. **Remove `export route` (R4)?** (Yes; the page doesn't use it.)
-5. **Geometry (R5):** one hand-written equirectangular helper everywhere,
-   or keep pyproj (EPSG:2272) in `match/skipped.py`? (Keep pyproj there;
-   share one equirectangular helper for the rest.)
-6. **Backward-compatible model defaults (C1):** drop them (a model change)
-   or just fix the docstring? (Drop them if the tests don't depend on
-   them heavily; otherwise fix the docstring.)
-7. **Snapshots (O2):** stay on this repo's `snapshots` branch, or move?
-8. **Backlog:** stay in `backlog.md`, or move to GitHub issues?
-9. **New dev tools (T1, O3):** add `ty` to the dev group and CI? Use
-   `wrangler` for the Worker?
+### Checking a refactor
+
+`tools/golden.sh <out_dir>` copies the working tree (without `.git`,
+`.venv` and data) into `<out_dir>/copy`, links the real inputs
+(`data/raw/`, `data/gtfs/`, the street cache) into it, and runs `match`
+and `export site` on every snapshot in `data/raw/alerts/`, then `export
+deploy`. It collects the outputs in `<out_dir>/{match,site,deploy}`,
+with `generated_at` masked, and never touches the real `data/processed/`
+or `web/data/`. `--streets` also rebuilds the street cache from the OSM
+extracts. Take a baseline before a refactor, run it again after, and
+`diff -r` the two; about 3.5 minutes per run.
 
 ## Findings
 
@@ -364,16 +384,18 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ## Suggested order
 
-1. Ask the decisions above.
-2. **Rules first:** D7 (rewrite `CLAUDE.md`), so later sessions follow the
-   new rules.
-3. **Structure:** T2 (CLI), R1 + R2 + R10 (`paths.py`), R4 (remove
+1. Ask the decisions (done; see "Decisions").
+2. **Rules first:** D6 (`backlog.md` becomes the home for status and
+   next steps, including the open items in `CLAUDE.md`'s "Next" and in
+   the plans), then D7 (rewrite `CLAUDE.md`), so later sessions follow
+   the new rules and nothing is lost when "Next" goes.
+3. **Structure:** T2 (CLI), R1 + R2 + R10 + O4 (`paths.py`), R4 (remove
    `export route`) + R3, then the small R items.
-4. **Docs:** D1, D2, D3 + D4 (`architecture.md`), D5, D6, D8, D9.
+4. **Docs:** D1, D2, D3 + D4 (`architecture.md`), D5, D8, D9.
 5. **Verbosity:** V2, then V1 + D5 one package at a time, then V3 and V4.
 6. **Geometry:** R5 + R6, R7.
 7. **Tests and tooling:** T3, T4, T1, T5.
-8. **Ops:** O1, O3, O2, O4, C1-C3 as decided.
+8. **Ops:** O1, O3, O2, C1-C3 as decided.
 9. **Last:** R8 (split `main.js`).
 
 ## Finding things
