@@ -223,6 +223,16 @@ def test_without_reg_rt_the_path_runs_to_the_end() -> None:
     ]
 
 
+def test_into_can_be_part_of_a_step() -> None:
+    # Real (routes 7 and 39, 2026-11-30): "into" isn't a stop word.
+    message = (
+        "24/7 until 12pm Tues, 12/1/26, NB via York St, Left on 29th St, "
+        "Right on Susquehanna Ave, Right on Ridge Ave, Left on 33rd St into "
+        "Loop, Reg Rt"
+    )
+    assert pairs(message)[-1] == ("left", "33rd St into Loop")
+
+
 def test_states_rejoin() -> None:
     assert states_rejoin(ROUTE_2)
     # Real (route 47, 2026-11-30): the path runs to the end, unstated.
@@ -278,13 +288,6 @@ def test_an_aside_inside_the_path_still_needs_reg_rt() -> None:
             "Moyamensing Ave, Right on Snyder Ave, Left on  4th St, Right on "
             "Oregon Ave Into, Whitman Plaza",
             "Oregon Ave Into, Whitman Plaza",
-        ),
-        # Real (2026-11-29): a terminal loop.
-        (
-            "until 6pm, NB via Ridge Ave, Left on Shawmont Ave, Left on Wises "
-            "Mill Rd, Left on Henry Ave, Left on Port Royal Ave, Left on Ridge "
-            "Ave, Right on Into Loop",
-            "Into Loop",
         ),
         # Hand-built: a short "Stay on" (within the word limit), caught by "on".
         ("SB via Main, Stay on Main, Reg Rt", "Main, Stay on Main,"),

@@ -37,12 +37,13 @@ MAX_STREET_WORDS = 4
 """Longest real street name: ``"Cecil B Moore Ave"``. Longer means two
 steps ran together (``"W Rittenhouse Sq L S Rittenhouse Sq"``)."""
 
-_NOT_A_STREET = frozenset({"on", "around", "into"})
+_NOT_A_STREET = frozenset({"on", "around"})
 """Words that mean the text isn't just a street name (casefolded). Real
 turns are ``Left on``/``Right on``, so any other ``on`` is an instruction
 not handled (``Stay on``, ``Layover on``); ``around`` is real (``Left on
-Around 30th St``), as is ``into`` a terminal (``Right on Into Loop``,
-``Right on Oregon Ave Into, Whitman Plaza``)."""
+Around 30th St``). Not ``into``: ``"Left on 33rd St into Loop, Reg Rt"``
+(routes 7, 39) is a path, and ``"Right on Into Loop"`` with no ``Reg
+Rt`` is never walked (``match/`` finds no such street)."""
 
 
 def parse_route_steps(message: str) -> tuple[Step, ...]:
