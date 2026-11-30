@@ -245,6 +245,9 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
 
 ## Next
 
+**Cleanup first**: read `docs/cleanup-plan.md` (the 2026-11-30 audit:
+findings, decisions to ask, how to work now that the repo is public).
+
 Detours that end at a terminus or layover (no `Reg Rt`, never rejoin;
 route 47 SB "Into, Whitman Plaza"): next up, `docs/backlog.md`. Paths
 without `Reg Rt` that end back on the route are done (2026-11-30,
