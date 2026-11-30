@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     env:
       UV_NO_SYNC: "1" # `uv run` uses what `uv sync` built (no dev tools)
     steps:
@@ -106,8 +106,21 @@ jobs:
         with:
           path: _site
 
+      # GitHub sometimes lists a run's artifact a moment after the upload
+      # finishes; a deploy started in that gap fails with "No artifacts named
+      # github-pages" (about 1 run in 8, 2026-11-29/30), so retry it once.
       - name: Deploy to Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait before retrying the deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to Pages (retry)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       # After the deploy, and allowed to fail: a git problem (e.g. two runs
