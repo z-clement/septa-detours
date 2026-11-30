@@ -14,9 +14,12 @@ from septa_detours.model import Step, Turn
 _VIA = re.compile(r"\bvia\b|\bvia(?=[A-Z])", re.IGNORECASE)
 """Where the path starts: the word ``via`` (also glued on: ``viaTasker``)."""
 
-_REJOIN = re.compile(r"\breg(?:ular)?\.?\s*(?:rte?|route)\b", re.IGNORECASE)
-"""Where it ends: ``Reg Rt`` / ``Reg Rte``, or spelled out, ``Regular
-Route`` (back on the regular route)."""
+_REJOIN = re.compile(
+    r"\b(?:reg(?:ular)?|rg|rer)\.?\s*(?:rte?|route|r)\b", re.IGNORECASE
+)
+"""Where it ends: ``Reg Rt`` / ``Reg Rte``, spelled out (``Regular
+Route``) or misspelled (``Reg R``, ``Rg Rt``, ``Rer Rt``): back on the
+regular route."""
 
 _TURN = re.compile(
     r"\b(?P<word>left|right)\s+on\b|\b(?P<letter>[LR])\s*-+",
@@ -34,11 +37,12 @@ MAX_STREET_WORDS = 4
 """Longest real street name: ``"Cecil B Moore Ave"``. Longer means two
 steps ran together (``"W Rittenhouse Sq L S Rittenhouse Sq"``)."""
 
-_NOT_A_STREET = frozenset({"on", "around"})
+_NOT_A_STREET = frozenset({"on", "around", "into"})
 """Words that mean the text isn't just a street name (casefolded). Real
 turns are ``Left on``/``Right on``, so any other ``on`` is an instruction
 not handled (``Stay on``, ``Layover on``); ``around`` is real (``Left on
-Around 30th St``)."""
+Around 30th St``), as is ``into`` a terminal (``Right on Into Loop``,
+``Right on Oregon Ave Into, Whitman Plaza``)."""
 
 
 def parse_route_steps(message: str) -> tuple[Step, ...]:
@@ -49,18 +53,30 @@ def parse_route_steps(message: str) -> tuple[Step, ...]:
     Rockwell Ave"``). ``L -``/``R-`` are turns like ``Left on``/``Right
     on``. Only the first ``via`` and the first ``Reg Rt`` after it count.
 
+    Without ``Reg Rt`` the path runs to the message's end (``"..., Left on
+    Lombard, Right on 7th"``: 7th is the route), and needs a turn and no
+    aside, which may say the bus doesn't rejoin (``"(Lay over on Rockwell
+    Ave, at Rhawn St.)"``). Whether the last street is the route is
+    ``match/``'s to check; ``states_rejoin`` tells it to.
+
     Raises:
-        ValueError: No ``via``, no ``Reg Rt`` after it, or a step whose
-            street is empty, longer than ``MAX_STREET_WORDS`` words, or not
-            plain words (e.g. ``"Vare Layover on Vare until 1900"``).
+        ValueError: No ``via``; no ``Reg Rt`` after it and no turn, or an
+            aside; or a step whose street is empty, longer than
+            ``MAX_STREET_WORDS`` words, or not plain words (e.g. ``"Vare
+            Layover on Vare until 1900"``).
     """
     via = _VIA.search(message)
     if via is None:
         raise ValueError("no 'via' in message")
     rejoin = _REJOIN.search(message, via.end())
     if rejoin is None:
-        raise ValueError("no 'Reg Rt' after 'via'")
-    path = _PARENTHESES.sub(" ", message[via.end() : rejoin.start()])
+        path = message[via.end() :]
+        if _PARENTHESES.search(path):
+            raise ValueError("no 'Reg Rt' after 'via', and an aside")
+        if not _TURN.search(path):
+            raise ValueError("no 'Reg Rt' after 'via', and no turn")
+    else:
+        path = _PARENTHESES.sub(" ", message[via.end() : rejoin.start()])
 
     turns: list[Turn] = ["via"]
     pieces: list[str] = []
@@ -75,6 +91,17 @@ def parse_route_steps(message: str) -> tuple[Step, ...]:
         Step(turn=turn, street=_clean_street(piece))
         for turn, piece in zip(turns, pieces, strict=True)
     )
+
+
+def states_rejoin(message: str) -> bool:
+    """Whether the message says the path ends back on the route.
+
+    True with a ``Reg Rt`` after the ``via`` (see ``parse_route_steps``).
+    Without one, the path runs to the message's end and its last street
+    may or may not be the route: ``match/`` must check, never assume.
+    """
+    via = _VIA.search(message)
+    return via is not None and _REJOIN.search(message, via.end()) is not None
 
 
 def _clean_street(piece: str) -> str:

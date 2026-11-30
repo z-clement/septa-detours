@@ -9,7 +9,11 @@ import re
 import pytest
 
 from septa_detours.model import Step
-from septa_detours.parse.steps import MAX_STREET_WORDS, parse_route_steps
+from septa_detours.parse.steps import (
+    MAX_STREET_WORDS,
+    parse_route_steps,
+    states_rejoin,
+)
 
 ROUTE_2 = (
     "7am - 4pm Mon thru Fri, 11/27/26, SB via 17th, Left on Washington, "
@@ -122,6 +126,37 @@ def test_regular_route_spelled_out() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("message", "last"),
+    [
+        # Real, one per misspelling (snapshots of 2026-11-27; the last is
+        # fixture route 49).
+        (
+            "Until 12pm on 11/28/26, NB via Huntingdon Pk, Right on Philmont "
+            "Ave, Left on Byberry Rd, Right on Huntingdon Pk, Reg R",
+            ("right", "Huntingdon Pk"),
+        ),
+        (
+            "Mon - Fri 7am - 4pm, Until 11/27/26, NB via Pine St, Right on W "
+            "Fornance St, Left on Powell St, Left on W Brown St, Right on Pine "
+            "St, Rer Rt",
+            ("right", "Pine St"),
+        ),
+        # Glued to the street by a comma.
+        (
+            "3pm on 11/25/26 to 2am on, 11/26/26, NB via Chestnut St, Left on "
+            "Broad St, Right on S. Penn Sq, Left on JFK Blvd, Right on Broad "
+            "St, Right on Vine St, Left on 13th St, Left on Vine,, Right on "
+            "16th, Left on Spring Garden, Right on Pennsylvania,Rg Rt",
+            ("right", "Pennsylvania"),
+        ),
+    ],
+)
+def test_misspelled_reg_rt(message: str, last: tuple[str, str]) -> None:
+    assert pairs(message)[-1] == last
+    assert states_rejoin(message)
+
+
 def test_glued_via_and_reg_rt_without_comma() -> None:
     # Hand-built: the real "viaTasker" message fails later (a layover).
     assert pairs("WB viaTasker, Left on Point Breeze, Reg Rt") == [
@@ -162,13 +197,52 @@ def test_case_of_turns_ignored() -> None:
         (
             "7am - 4pm Weekdays until, 12/4/26, EB via - Oxford Ave, R - Rockwell "
             "Ave, (Lay over on Rockwell Ave, at Rhawn St.)",
-            "no 'Reg Rt' after 'via'",
+            "no 'Reg Rt' after 'via', and an aside",
         ),
+        # Hand-built: no rejoin and no turn, so no crossing to rejoin at.
+        ("SB via 9th Street", "no 'Reg Rt' after 'via', and no turn"),
     ],
 )
 def test_no_path(message: str, error: str) -> None:
-    with pytest.raises(ValueError, match=error):
+    with pytest.raises(ValueError, match=re.escape(error)):
         parse_route_steps(message)
+
+
+def test_without_reg_rt_the_path_runs_to_the_end() -> None:
+    # Real (route 47, 2026-11-30): the last street, 7th, is the route.
+    message = (
+        "24/7 until 12-03-2026, NB via 7th Street, Right on Washington, Left "
+        "on 3rd, Left on Lombard, Right on 7th"
+    )
+    assert pairs(message) == [
+        ("via", "7th Street"),
+        ("right", "Washington"),
+        ("left", "3rd"),
+        ("left", "Lombard"),
+        ("right", "7th"),
+    ]
+
+
+def test_states_rejoin() -> None:
+    assert states_rejoin(ROUTE_2)
+    # Real (route 47, 2026-11-30): the path runs to the end, unstated.
+    assert not states_rejoin(
+        "24/7 until 12-03-2026, NB via 7th Street, Right on Washington, Left "
+        "on 3rd, Left on Lombard, Right on 7th"
+    )
+    # Hand-built: a Reg Rt before the via doesn't count; nor without a via.
+    assert not states_rejoin("Reg Rt change: SB via 17th, Left on Washington")
+    assert not states_rejoin("SB on 17th, Reg Rt")
+
+
+def test_an_aside_inside_the_path_still_needs_reg_rt() -> None:
+    # Hand-built: with Reg Rt the aside is dropped; without it, it raises.
+    assert pairs("SB via 17th (slow), Left on Washington, Reg Rt") == [
+        ("via", "17th"),
+        ("left", "Washington"),
+    ]
+    with pytest.raises(ValueError, match="an aside"):
+        parse_route_steps("SB via 17th (slow), Left on Washington")
 
 
 @pytest.mark.parametrize(
@@ -197,6 +271,20 @@ def test_no_path(message: str, error: str) -> None:
             "Left on Powelton Ave, Right on 33rd, Right on Spring Garden, Left on "
             "31st Reg Rt",
             "Around 30th St,",
+        ),
+        # Real (route 47, 2026-11-30): no Reg Rt, ends at the terminus.
+        (
+            "Until 4pm 12/1/26, SB via 8th St, Left on  Christian St, Right on "
+            "Moyamensing Ave, Right on Snyder Ave, Left on  4th St, Right on "
+            "Oregon Ave Into, Whitman Plaza",
+            "Oregon Ave Into, Whitman Plaza",
+        ),
+        # Real (2026-11-29): a terminal loop.
+        (
+            "until 6pm, NB via Ridge Ave, Left on Shawmont Ave, Left on Wises "
+            "Mill Rd, Left on Henry Ave, Left on Port Royal Ave, Left on Ridge "
+            "Ave, Right on Into Loop",
+            "Into Loop",
         ),
         # Hand-built: a short "Stay on" (within the word limit), caught by "on".
         ("SB via Main, Stay on Main, Reg Rt", "Main, Stay on Main,"),
