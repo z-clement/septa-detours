@@ -574,6 +574,40 @@ def test_path_finds_a_rejoin_tier_b_cannot(fixture_notices, reference: MatchRefe
     assert detour.match.skipped.line[-1] == pytest.approx((lon, lat), abs=1e-7)
 
 
+def unstated(notice: DetourNotice) -> DetourNotice:
+    """``notice`` as if its message had no ``Reg Rt``."""
+    return notice.model_copy(update={"rejoin_stated": False})
+
+
+def test_unstated_rejoin_on_the_route_is_walked(
+    fixture_notices, reference: MatchReference
+):
+    """ "..., Left on Federal, Right on 17th" with no Reg Rt: 17th is the
+    route, so the path and rejoin are the same as with Reg Rt."""
+    notice = round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=True)
+    detour = match_notice(unstated(notice), reference)
+    assert detour.match is not None
+    assert detour.match.path == ROUND_THE_BLOCK
+    assert detour.match == match_notice(notice, reference).match
+    assert detour.issues == ()
+
+
+def test_unstated_rejoin_off_the_route_is_never_walked(
+    fixture_notices, reference: MatchReference
+):
+    """ "..., Left on Federal" with no Reg Rt: Federal may not lead back
+    (with Reg Rt, the walk finds 17th: see above)."""
+    notice = unstated(round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=False))
+    detour = match_notice(notice, reference)
+    assert detour.match is not None
+    assert detour.match.start_point is not None
+    assert detour.match.path is None
+    assert detour.match.rejoin_point is None
+    assert detour.match.rejoin_by is None
+    assert detour.match.skipped is None
+    assert detour.issues == ()
+
+
 def test_no_path_without_a_start(fixture_notices, reference: MatchReference):
     notice = round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=True)
     detour = match_notice(notice.model_copy(update={"start_place": None}), reference)

@@ -122,8 +122,9 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
           needed), walking the steps with the affected shapes' lines;
           ``None`` with no issue when not found. Without a tier B rejoin,
           a path's rejoin becomes ``rejoin_point`` (with one, the path
-          ends on it). ``rejoin_by`` says which: ``"crossing"`` or
-          ``"walk"``, ``None`` without a rejoin.
+          ends on it), but only if the message states it
+          (``rejoin_stated``); otherwise no path. ``rejoin_by`` says
+          which: ``"crossing"`` or ``"walk"``, ``None`` without a rejoin.
           Its ``skipped`` comes from ``_skipped`` (both points needed);
           ``None`` with no issue when not found.
 
@@ -189,8 +190,13 @@ def _path(
     lines: Sequence[Sequence[Sequence[float]]],
     reference: MatchReference,
 ) -> DetourPath | None:
-    """The detour's path (``path.detour_path``), or ``None`` without a start."""
-    if start is None:
+    """The detour's path (``path.detour_path``), or ``None`` without a start.
+
+    Also ``None`` when the message doesn't state the rejoin (no ``Reg
+    Rt``) and tier B found none: its last street may not lead back to the
+    route, so walking it there would be a guess.
+    """
+    if start is None or (rejoin is None and not notice.rejoin_stated):
         return None
     return detour_path(
         notice.route_steps, start, rejoin, reference.ways, reference.street_keys, lines
