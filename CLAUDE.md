@@ -240,12 +240,16 @@ Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
 - **Hosting** (`docs/hosting-plan.md`): GitHub Actions every 15 min ->
   GitHub Pages; snapshots on the `snapshots` branch; CI and Dependabot.
   Then a whole-project check and cleanup, a README and an MIT LICENSE.
-- Tests: ~1870 Python, ~210 JS. The map can be rendered headless
+- Tests: ~1880 Python, ~225 JS. The map can be rendered headless
   (Brave + CDP, `tools/shot.mjs`, see `docs/notes/export-and-web.md`).
 
 ## Next
 
-Deploy the trigger Worker (`docs/operating.md`, "Setting up the
+Detours that end at a terminus or layover (no `Reg Rt`, never rejoin;
+route 47 SB "Into, Whitman Plaza"): next up, `docs/backlog.md`. Paths
+without `Reg Rt` that end back on the route are done (2026-11-30,
+`DetourNotice.rejoin_stated`). Also in the backlog: route 103's starts
+aren't placed (its steps parse now). Deploy the trigger Worker (`docs/operating.md`, "Setting up the
 trigger"; my Cloudflare account) and check it keeps the site fresh;
 then, with more snapshots stored, the parse-failure report
 (`docs/backlog.md`). Testers'
@@ -282,8 +286,8 @@ Details and their origins are in `docs/notes/`; the short version:
   RUF001 flags literal en dashes / NBSPs (write `"\u2013"`, `"\u00a0"`;
   Claude has typed literal NBSPs before: `sed -i
   's/\xc2\xa0/\\u00a0/g' <file>`).
-- ty: 51 pre-existing diagnostics (`uvx ty check`, ty 0.0.112,
-  2026-11-28; one more per new `DetourNotice` field from `test_model.py`'s
+- ty: 52 pre-existing diagnostics (`uvx ty check`, ty 0.0.112,
+  2026-11-30; one more per new `DetourNotice` field from `test_model.py`'s
   untyped `make_notice` helper), mostly `**dict` test helpers and `dict`
   invariance vs `Properties`; don't add more.
 - JS: `node --test web/test/*.test.js` for pure modules (no DOM, no

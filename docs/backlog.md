@@ -30,6 +30,13 @@ Other options, for later:
   (the skipped stretch runs from the start to the route's end) and the
   page drawing it. Paths without `Reg Rt` that end back on the route
   (route 47 NB, `"..., Right on 7th"`) are done: `rejoin_stated`.
+- **Route 103's starts aren't placed** (found 2026-11-30, not looked
+  into): `"start: no crossing of 'West Chester Pike' and 'Township
+  line' within 500 m of the route"` (NB) and the same for `'Darby Road'
+  and 'West Chester Pike'` (SB). Their steps parse since `Regular Route`
+  counts, so a placed start would draw the path. Those two notices end
+  2026-11-30 6pm; they are fixture route 103 #0/#1, so the case stays
+  testable.
 - **A parse-failure report** (my call, 2026-11-28: later, once more
   snapshots are stored): a command that runs parse over the
   `snapshots` branch and lists each distinct `unknown`/`partial`
