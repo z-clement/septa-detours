@@ -15,7 +15,7 @@ from septa_detours.parse.direction import find_directions
 from septa_detours.parse.hours import parse_daily_hours
 from septa_detours.parse.kind import notice_kind
 from septa_detours.parse.location import parse_location
-from septa_detours.parse.steps import parse_route_steps
+from septa_detours.parse.steps import parse_route_steps, states_rejoin
 from septa_detours.parse.text import clean_text
 from septa_detours.parse.times import local_time_issue, parse_api_datetime
 
@@ -103,6 +103,8 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
         - Route steps (``parse_route_steps``): the message's path, or
           ``()`` with no issue when it has none or it isn't recognized
           (tier B uses it when present; a missing path costs nothing).
+          ``rejoin_stated`` (``states_rejoin``): whether it ends at
+          ``Reg Rt``.
     """
     source = SourceText(
         snapshot=snapshot,
@@ -150,6 +152,7 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
         reason=clean_text(detour.reason),
         direction=direction,
         route_steps=route_steps,
+        rejoin_stated=states_rejoin(detour.message),
         daily_hours=daily_hours,
         kind=notice_kind(detour.message),
         issues=tuple(issues),

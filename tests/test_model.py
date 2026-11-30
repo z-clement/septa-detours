@@ -407,6 +407,14 @@ def test_notice_kind_defaults_to_detour_and_round_trips():
     assert json.loads(notice.model_dump_json())["kind"] == "stop_closure"
 
 
+def test_notice_rejoin_stated_defaults_to_true_and_round_trips():
+    # The default reads back output written before the field existed.
+    assert make_notice().rejoin_stated is True
+    notice = make_notice(rejoin_stated=False)
+    assert DetourNotice.model_validate_json(notice.model_dump_json()) == notice
+    assert json.loads(notice.model_dump_json())["rejoin_stated"] is False
+
+
 def test_notice_kind_rejects_anything_else():
     with pytest.raises(ValidationError, match="kind"):
         make_notice(kind="relocation")

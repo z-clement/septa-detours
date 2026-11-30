@@ -262,6 +262,18 @@ def test_parse_detour_route_steps_from_the_message() -> None:
     assert notice.route_steps == (Step(turn="via", street="Broad St"),)
 
 
+def test_parse_detour_rejoin_stated() -> None:
+    assert parse_made().rejoin_stated  # "SB via Broad St, Reg Rt"
+    # Real (route 47, 2026-11-30): no Reg Rt, the path runs to the end.
+    notice = parse_made(
+        message="24/7 until 12-03-2026, NB via 7th Street, Right on "
+        "Washington, Left on 3rd, Left on Lombard, Right on 7th"
+    )
+    assert notice.route_steps[-1] == Step(turn="right", street="7th")
+    assert not notice.rejoin_stated
+    assert notice.issues == ()
+
+
 def test_parse_detour_no_route_steps_is_not_an_issue() -> None:
     """A message without a readable path (a stop closure) costs nothing."""
     notice = parse_made(message="24/7 until 12-31-2026, SB stop at Broad St closed")

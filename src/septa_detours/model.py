@@ -217,6 +217,12 @@ class DetourNotice(_Frozen):
             when the message has no such path (a stop closure, a layover)
             or it isn't in a recognized form, with no issue: messages
             aren't modeled yet, and an issue would make it ``partial``.
+            Without ``Reg Rt`` it runs to the message's end.
+        rejoin_stated: Whether the message ends the path with ``Reg Rt``
+            (``parse/steps.py::states_rejoin``). When ``False``, the last
+            street may not be the route, so ``match/`` must not walk it to
+            the route. Defaults to ``True``, so output written before the
+            field (every path then ended at ``Reg Rt``) reads back.
         daily_hours: When it runs within ``start``/``end``, from the
             message ("7am - 4pm Mon - Fri"), or ``None``: all day (no hours
             given, e.g. "24/7"), or hours parse can't read (with an issue).
@@ -241,6 +247,7 @@ class DetourNotice(_Frozen):
     reason: CleanText | None
     direction: Direction | None
     route_steps: tuple[Step, ...] = ()
+    rejoin_stated: bool = True
     daily_hours: DailyHours | None = None
     kind: NoticeKind = "detour"
     issues: tuple[CleanText, ...] = ()
