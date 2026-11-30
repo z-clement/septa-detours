@@ -1,9 +1,9 @@
 // A Cloudflare Worker that starts the publish workflow every 15 minutes.
 //
-// GitHub's own schedule drops most runs (docs/backlog.md, "A reliable
-// 15-minute trigger"), so this calls the workflow_dispatch API instead,
-// as the "Run workflow" button does. GitHub's schedule stays on as a
-// backup: publish.yml's concurrency group queues runs that overlap.
+// GitHub's own schedule drops most runs, so this calls the
+// workflow_dispatch API instead, as the "Run workflow" button does.
+// GitHub's schedule stays on as a backup: publish.yml's concurrency group
+// queues runs that overlap.
 //
 // Deployed by pasting into the Cloudflare dashboard (docs/operating.md),
 // so this file is the source of truth: paste it again after a change.

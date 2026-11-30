@@ -1,83 +1,119 @@
 # Backlog
 
-Moved verbatim from CLAUDE.md on 2026-11-25. Written from the user's
-point of view: "I", "me", "my choice" = the user. Line-level details
-may be out of date; the code and tests are the source of truth.
+Open work, most pressing first within each section. Each entry says what
+is missing or wrong, the evidence, and what a fix needs. Entries that
+would change `model.py` or the data contract (`export/contract.py`) say
+so: every stage depends on those.
 
-Options and follow-ups not scheduled yet. The plans (`web-plan.md`,
-`geography-plan.md`, `ui-plan.md`, `hosting-plan.md`) are done; running
-the hosted site is `operating.md`.
+Real examples name a snapshot by its stamp. Every snapshot the hosted job
+fetched is stored on the `snapshots` branch (`git fetch origin
+snapshots`).
 
-Other options, for later:
-- ~~**A reliable 15-minute trigger**~~ (built 2026-11-28, my call: a
-  Cloudflare Worker, `cloudflare/trigger/worker.js`; setup in
-  `operating.md`). On `*/15` GitHub started 3 of ~96 scheduled runs in
-  the first day, and none in the first hour on `4,19,34,49`. Not
-  chosen: cron-job.org (a form, no code), Google Cloud Scheduler / AWS
-  EventBridge (need billing), a crontab here (needs my computer on).
-  GitHub's schedule stays as the backup.
-- **Detours that end at a terminus or layover** (next up, my call
-  2026-11-30): the bus never rejoins, so there's no `Reg Rt`. Real, in
-  the 2026-11-30 snapshots: route 47 SB `"..., Right on Oregon Ave Into,
-  Whitman Plaza"` (its own terminus); Tinicum `"(Layover on Tinicum
-  Blvd, Btwn 89th St & 90th St)"` and `"Layover between 89th &, 90th st
-  on Tinicum"`; `"R - Rockwell Ave, (Lay over on Rockwell Ave, at Rhawn
-  St.)"`; `"Turn Right Into Holy, Redeemer DR, Recover NB On
-  Huntingdon..."`; `"Right on Into Loop"` (parses, never walked). Today
-  parse raises on all but the last (an aside, `Into`/`Layover` making a
-  step too long or not a street), so only the start dot is drawn. Needs:
-  parsing the `Into`/`Layover` ending, a path with no rejoin in match
-  (the skipped stretch runs from the start to the route's end) and the
-  page drawing it. Paths without `Reg Rt` that end back on the route
-  (route 47 NB, `"..., Right on 7th"`) are done: `rejoin_stated`.
-- **Route 103's starts aren't placed** (found 2026-11-30, not looked
-  into): `"start: no crossing of 'West Chester Pike' and 'Township
-  line' within 500 m of the route"` (NB) and the same for `'Darby Road'
-  and 'West Chester Pike'` (SB). Their steps parse since `Regular Route`
-  counts, so a placed start would draw the path. Those two notices end
-  2026-11-30 6pm; they are fixture route 103 #0/#1, so the case stays
-  testable.
-- **A parse-failure report** (my call, 2026-11-28: later, once more
-  snapshots are stored): a command that runs parse over the
-  `snapshots` branch and lists each distinct `unknown`/`partial`
-  notice once (route, issues, raw text, times seen, first/last seen),
-  to drive parser fixes from real errors. Nothing new needs storing:
-  every run stores its snapshot.
-- **Mobile, round two** (the first pass is `docs/mobile-plan.md`, done
-  2026-11-28): testers' feedback once it's live. Not chosen in round
-  one: the first load on a slow connection (`network.geojson`, ~1 MB),
-  a first-visit hint. Check the safe areas and add to home screen on a
-  real iPhone (only emulated so far).
-- **Settle parse's open questions** (each is my decision; ask):
-  ~~recurring windows ("7am - 4pm Mon thru Fri")~~ (done 2026-11-26:
-  `parse/hours.py`, UI plan U8) and message-vs-API mismatches (route
-  44 #3, 61 #1): add an issue or not? Flagging makes
-  many notices `partial` and changes the pinned `NOT_COMPLETE`.
-  Detecting either means parsing message text, which `parse/` doesn't do
-  yet. And a `kind` field (reroute / stop closure / relocation; route 6,
-  9, BSO findings): changes `model.py`, so flag it first.
-- **`source_key` collides for direction twins** (found in W5,
-  2026-11-25; my decision): it hashes `(route_id, location_start,
-  start)`, so route L1 OWL's EB and WB stop closures at 5th & Market
-  (same place, same start) share `a08563ebaa011c5d` (1 pair in 134
-  placed dots). The page tolerates it (selecting one highlights both;
-  they share a dot), but the URL hash and card selection can't tell them
-  apart. Options: add the raw direction to the hash (changes the pinned
-  key `661b7024a25d2bbd` and every key across snapshots), or a
-  page-side id (`source_key` + index). Parse stage + `model.py`: flag.
-- **Use the collected snapshots**: the hosted job stores every changed
-  snapshot on the `snapshots` branch (`git fetch origin snapshots`). Run
-  parse + match over them and add fixtures for new quirks (then update
-  all the pins listed in CLAUDE.md, "Testing habits").
-- **Bus Revolution renames (H, L, R, XH)**: the alerts API still uses
-  the old names and GTFS doesn't document the new ones, so these
-  routes' detours stay "not matched to a route" (decided 2026-11-27:
-  leave them until a trustworthy source for the mapping turns up;
-  `match/routes.py`).
-- **A `septa-detours` command** (`[project.scripts]`): one entry point
-  instead of `python -m septa_detours.<stage>`. Not needed while the
-  workflow calls the modules.
-- **Small follow-ups**: move `alerts.make_client` to a shared
-  `ingest/http.py` (OSM uses it too; its docstring says "SEPTA API");
-  maybe make `write_bytes_atomic` a wrapper over `write_chunks_atomic`;
-  maybe a byte-progress line for the OSM download.
+## Next
+
+- **Detours that end at a terminus or layover.** The bus never rejoins
+  its route, so the message has no `Reg Rt`. Examples from the
+  `2026-11-30` snapshots: route 47 SB `"..., Right on Oregon Ave Into,
+  Whitman Plaza"` (its own terminus); `"(Layover on Tinicum Blvd, Btwn
+  89th St & 90th St)"`; `"Layover between 89th &, 90th st on Tinicum"`;
+  `"R - Rockwell Ave, (Lay over on Rockwell Ave, at Rhawn St.)"`; `"Turn
+  Right Into Holy, Redeemer DR, Recover NB On Huntingdon..."`; `"Right
+  on Into Loop"`. Parse rejects the steps of all but the last (an aside,
+  or `Into`/`Layover` making a step too long or not a street), so only
+  the start dot is drawn; the last parses but is never walked. Needs:
+  parsing the `Into`/`Layover` ending; in match, a path with no rejoin
+  whose skipped stretch runs from the start to the route's end; and
+  drawing that on the page. Likely a model and contract change. (Paths
+  without `Reg Rt` that do end back on the route already work:
+  `DetourNotice.rejoin_stated`.)
+- **Deploy the trigger Worker** (`cloudflare/trigger/worker.js`; steps
+  in `operating.md`, "Setting up the trigger"), then check that it keeps
+  the site fresh. GitHub's own schedule stays as the backup, but it is
+  unreliable: on `*/15` it started 3 of about 96 runs on its first day.
+
+## Matching
+
+- **Route 103's starts aren't placed**: `"start: no crossing of 'West
+  Chester Pike' and 'Township line' within 500 m of the route"` (NB),
+  and the same for `'Darby Road'` and `'West Chester Pike'` (SB). Not
+  looked into yet. Their steps parse, so a placed start would also draw
+  the path. Fixture: route 103 #0 and #1.
+- **Two-step detours** ("via Harbison Ave, Right on Frankford"): the
+  last street starts at the start crossing, which is already on the
+  route, so the message doesn't say where the bus gets back on. No
+  rejoin, path or skipped stretch is drawn (5 cases in
+  `2026-11-25T121123Z`). Option: the route between the start and the
+  last street's next crossing with it.
+- **Two turns aren't checked** against the route's direction: the
+  first turn, off the route, when the start is on the route; and the
+  turn onto a one-node last leg. (The first turn is checked when the
+  start is off the route and the path has a lead-in.)
+- **The skipped stretch begins at an off-route start.** When the path
+  gets a lead-in (walked from an off-route start back to the route), the
+  stretch still starts at the start itself, up to ~390 m off the route
+  (route 79). Option: cut it from the lead-in's first point.
+- **Untested: last two streets that cross twice**, one crossing off the
+  route, in a path whose message doesn't end in `Reg Rt`.
+- **Bus Revolution renames (H, L, R, XH)** stay "not matched to a
+  route": the alerts API still uses the old names, and GTFS doesn't say
+  which old route became which new one (`match/routes.py`). Waiting for
+  a trustworthy source of the mapping. Evidence so far: L -> 51 is
+  strong (51 serves both ends of L's detour), R -> K weak (one shared
+  stop), H unknown.
+- **Closed stops at their stops.** A stop closure is marked at the
+  intersection SEPTA names. Placing each closed stop itself (from
+  `stops.txt`) may not be needed: closures are signed at the stop, while
+  detours aren't.
+
+## Parsing
+
+- **Message and API times that disagree**: route 44 #3's message ends
+  11/23, its API end is 11/24 11:59 PM; route 61 #1's message says
+  5:30pm, its API end 5:00 PM. The API wins, silently. Open question:
+  add an issue? That makes such notices `partial` and moves the pinned
+  `NOT_COMPLETE`.
+- **`source_key` collides for direction twins.** It hashes `(route_id,
+  location_start, start)`, so route L1 OWL's EB and WB stop closures at
+  5th & Market share one key. The page copes (selecting one highlights
+  both; they share a dot), but the URL hash and card selection can't
+  tell them apart. Options: add the direction to the hash (a model
+  change that changes every key), or a page-side id (`source_key` plus
+  an index).
+
+## Data
+
+- **A parse-failure report**, once more snapshots are stored: run parse
+  over the `snapshots` branch and list each distinct `unknown` or
+  `partial` notice once (route, issues, raw text, times seen, first and
+  last seen), to drive parser fixes from real failures.
+- **Fixtures from the stored snapshots**: run parse and match over them
+  and add a fixture for each new quirk, then review and update the pins
+  (`CLAUDE.md`, "Testing habits").
+
+## Page
+
+- **Mobile, round two**: testers' feedback on the live site. Not done
+  yet: a faster first load on a slow connection (`network.geojson` is
+  about 1 MB) and a first-visit hint. To check on a real phone (only
+  emulated so far): the notch and landscape insets, and the location
+  prompt on load.
+- **iOS 26 status-bar blur**: a home-screen install blurs a band below
+  the status bar. The current fix (`#top-edge`, 44 px taller than the
+  inset when installed) isn't confirmed on a phone yet. If it works,
+  decide what the band shows (the site name?) and leave room for it in
+  the map's fit padding.
+- **The search placeholder is cut off on phones** beside "Modes · 4"
+  ("Search routes: 21, Market, o").
+- **New layers**: stops, live vehicles, rail status, each fed by a new
+  contract file. Live vehicles need data every 15-30 s, which a static
+  build can't give: a live endpoint or proxy outside the static files
+  (check first whether SEPTA's API sends CORS headers).
+- **TypeScript + Vite**, when plain modules no longer fit. Likely
+  triggers: live vehicles (frequent re-renders), or MapLibre 6 (ESM
+  only, so it needs bundling). Each module becomes a `.ts` file, the
+  `node --test` tests move to Vitest, and MapLibre comes from npm; the
+  data contract doesn't change.
+
+## Tooling
+
+- **A progress line for the OSM download** (about 540 MB).

@@ -169,7 +169,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   plan step IDs, dates and "decided" across `src/` and `web/` (grep
   below). Fix: as the writing rules say. Combine with V1, one package at a
   time.
-- [ ] **D6 (M) `backlog.md` is stale.** Line 57 asks for a `kind` field,
+- [x] **D6 (M) `backlog.md` is stale.** Line 57 asks for a `kind` field,
   which shipped (`model.NoticeKind`, `parse/kind.py`). Finished items stay
   in, struck through (line 12; 22 `~~` across `docs/`). The header says
   "Moved verbatim from CLAUDE.md ... from the user's point of view". Fix:
@@ -257,8 +257,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `find_latest_detours` (`export/__main__.py`) are the same function**
   with a different pattern. Fix: one helper in `paths.py`.
 - [ ] **R11 (L) `io.write_bytes_atomic` repeats `write_chunks_atomic`'s
-  body.** Fix: `write_chunks_atomic([content], path)` (already in the
-  backlog's "Small follow-ups").
+  body.** Fix: `write_chunks_atomic([content], path)`.
 - [ ] **R12 (L) `export/site.py:29` imports the private
   `geojson._css_color`.** Fix: make it public (`css_color`).
 - [ ] **R13 (L) `skipped_collection(shapes=None)`**
@@ -266,7 +265,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   make `shapes` required.
 - [ ] **R14 (L) `ingest/alerts.make_client` is also used for OSM and GTFS
   downloads**, and its docstring says "SEPTA API". Fix: move it to
-  `ingest/http.py` (in the backlog).
+  `ingest/http.py`.
 - [ ] **R15 (L, optional) `simplify_line` is a hand-written
   Douglas-Peucker** in a module that already imports shapely. Shapely's
   `simplify(preserve_topology=False)` is the same algorithm, but the
@@ -313,6 +312,9 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
     `hours:` issue.
   - `parse/notice.py:103-105` says route steps are used by tier B, but
     the detour path (tier C) uses them too.
+  - `gtfs/shapes.py` `shape_coordinates`: "and return in order" (a
+    typo), and it doesn't say that duplicate `shape_pt_sequence` values
+    (invalid GTFS) keep an arbitrary order (from `notes/gtfs.md`).
 
 ### C: consistency
 
@@ -362,9 +364,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   ones, and add a CI step (non-blocking at first). Or stop mentioning it.
 - [ ] **T2 (M) A single CLI entry point** (`[project.scripts]`:
   `septa-detours ingest|gtfs|streets|match|export`) would shorten the
-  README, the workflow and the docstrings (in the backlog: "A
-  `septa-detours` command"). Do it before D1/D2 if possible, so the
-  commands are documented once, in their final form.
+  README, the workflow and the docstrings. Do it before D1/D2 if
+  possible, so the commands are documented once, in their final form.
 - [ ] **T3 (M) Tests sit in one flat folder of 44 files with inconsistent
   names.** `test_site.py` (`export/site.py`) sits beside
   `test_export_site.py` (`export/__main__.py`'s `export_site`);
@@ -417,4 +418,6 @@ grep -rn '~~' docs
 
 ## Done log
 
-(Add `ID: commit, one line` as items land.)
+(Add `ID: commit subject` as items land; `git log --grep` finds it.)
+
+- D6: docs: rewrite the backlog as the one list of open work
