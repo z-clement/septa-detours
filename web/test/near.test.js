@@ -8,6 +8,7 @@ import {
   NEAR_MAX_M,
   autoLocateOutcome,
   mayAskForLocation,
+  nearCache,
   nearbyRows,
   routesNear,
 } from "../js/near.js";
@@ -163,4 +164,25 @@ test("autoLocateOutcome: nothing near is neither kept nor moved", () => {
       move: false,
     });
   }
+});
+
+test("nearCache: one measurement per location object", () => {
+  const near = nearCache(network([["bus-17", NEAR_WEST], ["bus-4", ONE_POINT]]));
+  const here = Object.freeze({ ...CITY_HALL });
+  const first = near(here);
+  assert.deepEqual(
+    first.map(({ key }) => key),
+    ["bus-17", "bus-4"],
+  );
+  assert.equal(near(here), first); // the same array: not measured again
+});
+
+test("nearCache: a new location is measured, even at the same place", () => {
+  const near = nearCache(network([["bus-17", NEAR_WEST], ["bus-4", ONE_POINT]]));
+  const first = near(Object.freeze({ ...CITY_HALL }));
+  const again = near(Object.freeze({ ...CITY_HALL }));
+  assert.notEqual(again, first);
+  assert.deepEqual(again, first);
+  const far = near(Object.freeze({ lon: -75.3, lat: 40.1 }));
+  assert.deepEqual(far, []);
 });

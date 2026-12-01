@@ -46,7 +46,13 @@ import {
   releasedSheet,
   sheetPx,
 } from "./sheet.js";
-import { autoLocateOutcome, mayAskForLocation, nearbyRows, routesNear } from "./near.js";
+import {
+  autoLocateOutcome,
+  mayAskForLocation,
+  nearCache,
+  nearbyRows,
+  routesNear,
+} from "./near.js";
 import {
   NEAR_SHOWN,
   createModeChips,
@@ -291,16 +297,9 @@ async function main() {
     document.getElementById("mode-chips"),
     () => store.raiseSheet(SHEET_STOPS.half),
   );
-  // "Near you": measured once per location, not on every render.
-  let nearCache = { location: null, near: [] };
+  const nearFor = nearCache(site.network);
   // Whether "Show N more" was pressed; a new location starts short again.
   let nearAll = false;
-  const nearFor = (location) => {
-    if (nearCache.location !== location) {
-      nearCache = { location, near: routesNear(site.network, location) };
-    }
-    return nearCache.near;
-  };
   const renderList = ({ search, modes, now, location }) => {
     // A chip is greyed when the search alone has none of its mode (the
     // other chips don't count, or switching one off would grey it).

@@ -35,6 +35,26 @@ export function routesNear(network, point, maxMetres = NEAR_MAX_M) {
 }
 
 /**
+ * `routesNear` for one network, remembered for the last location asked:
+ * the list redraws far more often than the rider moves.
+ *
+ * Locations compare by identity (state.js keeps one frozen object per
+ * place), so the same place given again is a new measurement.
+ *
+ * @param {object} network network.geojson
+ * @returns {(location: {lon: number, lat: number}) => {key: string, metres: number}[]}
+ */
+export function nearCache(network) {
+  let last = { location: null, near: [] };
+  return (location) => {
+    if (last.location !== location) {
+      last = { location, near: routesNear(network, location) };
+    }
+    return last.near;
+  };
+}
+
+/**
  * The "Near you" rows: the near routes the list shows (its search and
  * mode chips), nearest first.
  *
