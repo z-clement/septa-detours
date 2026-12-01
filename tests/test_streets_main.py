@@ -16,9 +16,9 @@ import polars as pl
 import pytest
 
 from septa_detours.gtfs.load import load_stops
+from septa_detours.paths import STREET_CACHE
 from septa_detours.streets import __main__ as streets_main
 from septa_detours.streets.cache import (
-    DEFAULT_STREET_CACHE,
     FETCH_COMMAND,
     StreetCacheInfo,
     read_street_cache,
@@ -121,7 +121,7 @@ def test_builds_cache_from_all_regions(fake_repo, capsys):
 
     out, err = capsys.readouterr()
     assert out == (
-        f"wrote {DEFAULT_STREET_CACHE} (7 ways from pennsylvania-261124.osm.pbf, "
+        f"wrote {STREET_CACHE} (7 ways from pennsylvania-261124.osm.pbf, "
         "new-jersey-261124.osm.pbf, delaware-261124.osm.pbf)\n"
     )
     osm = Path("data/raw/osm")
@@ -148,7 +148,7 @@ def test_missing_extract_fails_before_reading_anything(fake_repo, capsys):
     assert out == ""
     assert err.startswith("error: no delaware extract in data/raw/osm")
     assert FETCH_COMMAND in err
-    assert not (fake_repo / DEFAULT_STREET_CACHE).exists()
+    assert not (fake_repo / STREET_CACHE).exists()
 
 
 def test_missing_stops_fails(fake_repo, capsys):
@@ -158,7 +158,7 @@ def test_missing_stops_fails(fake_repo, capsys):
     assert out == ""
     assert err.startswith("error: ")
     assert "reading" not in err  # failed before any extract was read
-    assert not (fake_repo / DEFAULT_STREET_CACHE).exists()
+    assert not (fake_repo / STREET_CACHE).exists()
 
 
 def test_disagreeing_extracts_fail_and_keep_old_cache(fake_repo, capsys):
@@ -183,7 +183,7 @@ def test_corrupt_extract_keeps_its_traceback(fake_repo):
     )
     with pytest.raises(RuntimeError):
         streets_main.main([])
-    assert not (fake_repo / DEFAULT_STREET_CACHE).exists()
+    assert not (fake_repo / STREET_CACHE).exists()
 
 
 def test_rejects_arguments():
@@ -202,4 +202,4 @@ def test_runs_as_module(fake_repo):
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.startswith(f"wrote {DEFAULT_STREET_CACHE} (7 ways")
+    assert result.stdout.startswith(f"wrote {STREET_CACHE} (7 ways")

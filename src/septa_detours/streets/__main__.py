@@ -27,9 +27,8 @@ import sys
 from collections.abc import Sequence
 
 from septa_detours.gtfs.load import load_stops
-from septa_detours.ingest.osm import GEOFABRIK_REGIONS
+from septa_detours.paths import GEOFABRIK_REGIONS, STREET_CACHE
 from septa_detours.streets.cache import (
-    DEFAULT_STREET_CACHE,
     StreetCacheInfo,
     combine_street_ways,
     find_latest_extract,
@@ -71,9 +70,7 @@ def build_street_cache() -> str:
 
     sources = tuple(path.name for path in paths)
     write_street_cache(ways, StreetCacheInfo(sources=sources, bbox=bbox))
-    return (
-        f"wrote {DEFAULT_STREET_CACHE} ({ways.height} ways from {', '.join(sources)})"
-    )
+    return f"wrote {STREET_CACHE} ({ways.height} ways from {', '.join(sources)})"
 
 
 def main(argv: Sequence[str] | None = None) -> int:

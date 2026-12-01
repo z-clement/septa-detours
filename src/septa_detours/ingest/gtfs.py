@@ -24,13 +24,11 @@ import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from septa_detours.io import write_chunks_atomic
+from septa_detours.paths import RAW_GTFS_DIR
 
 RELEASES_URL = "https://api.github.com/repos/septadev/GTFS/releases"
 
 GTFS_ASSET = "gtfs_public.zip"
-
-# The path assumes you run from the repo root (data/raw/ is gitignored).
-DEFAULT_GTFS_DIR = Path("data/raw/gtfs")
 
 _RELEASES_PER_PAGE = 30
 """Newest first; the feed in effect is among the newest few."""
@@ -163,7 +161,7 @@ def fetch_releases(client: httpx.Client, token: str | None = None) -> list[Relea
     return parse_releases(response.content)
 
 
-def raw_gtfs_path(tag: str, root: Path = DEFAULT_GTFS_DIR) -> Path:
+def raw_gtfs_path(tag: str, root: Path = RAW_GTFS_DIR) -> Path:
     """Where a release's zip is saved: ``root/gtfs_public-<tag>.zip``."""
     return root / f"gtfs_public-{tag}.zip"
 
@@ -171,7 +169,7 @@ def raw_gtfs_path(tag: str, root: Path = DEFAULT_GTFS_DIR) -> Path:
 def fetch_gtfs(
     client: httpx.Client,
     today: date,
-    root: Path = DEFAULT_GTFS_DIR,
+    root: Path = RAW_GTFS_DIR,
     token: str | None = None,
 ) -> tuple[GtfsRelease, Path, bool]:
     """Save the GTFS release in effect on ``today``; skip it if already saved.

@@ -19,12 +19,12 @@ import pytest
 
 from septa_detours.export import __main__ as export_main
 from septa_detours.export.__main__ import (
-    DEFAULT_DETOURS_DIR,
     MATCH_COMMAND,
     export_route,
     find_latest_detours,
     main,
 )
+from septa_detours.paths import PROCESSED_DIR
 
 # Routes in the fake feed:
 #   21      two shapes, one per direction (the happy path)
@@ -358,9 +358,8 @@ def test_find_latest_detours_none_names_match_command(tmp_path, make_dir):
 
 def test_find_latest_detours_default_root(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    touch_all(DEFAULT_DETOURS_DIR, "detours-2026-11-25T025344Z.json")
-    assert Path("data/processed") == DEFAULT_DETOURS_DIR
-    expected = DEFAULT_DETOURS_DIR / "detours-2026-11-25T025344Z.json"
+    touch_all(PROCESSED_DIR, "detours-2026-11-25T025344Z.json")
+    expected = PROCESSED_DIR / "detours-2026-11-25T025344Z.json"
     assert find_latest_detours() == expected
 
 
@@ -369,7 +368,6 @@ def test_detours_constants_match_the_match_command(tmp_path):
     # the only place that knows both.
     from septa_detours.match import __main__ as match_main
 
-    assert match_main.DEFAULT_DETOURS_DIR == DEFAULT_DETOURS_DIR
     written = match_main.detours_path(Path("2027-03-04T050607Z.json"), tmp_path)
     touch_all(tmp_path, written.name)
     assert find_latest_detours(tmp_path) == written

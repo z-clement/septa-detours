@@ -21,9 +21,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from septa_detours.gtfs.load import ALL_FEEDS, DEFAULT_GTFS_ROOT
-
-DEFAULT_RAW_GTFS_DIR = Path("data/raw/gtfs")
+from septa_detours.gtfs.load import ALL_FEEDS
+from septa_detours.paths import GTFS_DIR, RAW_GTFS_DIR
 
 INGEST_COMMAND = "uv run septa-detours ingest gtfs"
 
@@ -34,7 +33,7 @@ _TABLE_NAME = re.compile(r"[A-Za-z0-9_]+\.txt")
 """A flat table name: no directories, no ``..``, no leading dot."""
 
 
-def find_latest_gtfs_zip(raw_root: Path = DEFAULT_RAW_GTFS_DIR) -> Path:
+def find_latest_gtfs_zip(raw_root: Path = RAW_GTFS_DIR) -> Path:
     """The saved release with the newest ``(start date, revision)``.
 
     Revisions compare as numbers (``...10`` after ``...9``). Other files
@@ -56,7 +55,7 @@ def find_latest_gtfs_zip(raw_root: Path = DEFAULT_RAW_GTFS_DIR) -> Path:
     return max(releases)[1]
 
 
-def unpack_gtfs(release_zip: Path, root: Path = DEFAULT_GTFS_ROOT) -> list[str]:
+def unpack_gtfs(release_zip: Path, root: Path = GTFS_DIR) -> list[str]:
     """Replace ``root`` with the release's tables; return them as ``<feed>/<name>``.
 
     Each feed's ``google_<feed>.zip`` inside ``release_zip`` gives

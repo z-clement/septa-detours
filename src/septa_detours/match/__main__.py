@@ -37,20 +37,16 @@ from septa_detours.io import write_bytes_atomic
 from septa_detours.match.notice import build_match_reference, match_notices
 from septa_detours.model import dump_detours
 from septa_detours.parse.notice import parse_snapshot
+from septa_detours.paths import PROCESSED_DIR, RAW_ALERTS_DIR
 from septa_detours.streets.cache import read_street_cache
 
-# Duplicated from ``ingest/alerts.py`` on purpose: one stage never imports
-# another's internals. Both describe the files ``ingest`` writes.
-DEFAULT_ALERTS_DIR = Path("data/raw/alerts")
 INGEST_COMMAND = "uv run septa-detours ingest"
-
-DEFAULT_DETOURS_DIR = Path("data/processed")
 
 # ``ingest``'s snapshot name: a UTC stamp, ``%Y-%m-%dT%H%M%SZ.json``.
 _SNAPSHOT_NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
 
 
-def find_latest_snapshot(root: Path = DEFAULT_ALERTS_DIR) -> Path:
+def find_latest_snapshot(root: Path = RAW_ALERTS_DIR) -> Path:
     """Return the newest saved alerts snapshot, by the UTC stamp in its name.
 
     Snapshots are saved as ``<YYYY-MM-DDTHHMMSSZ>.json``. Names are matched
@@ -80,7 +76,7 @@ def find_latest_snapshot(root: Path = DEFAULT_ALERTS_DIR) -> Path:
     return max(candidates, key=lambda path: path.name)
 
 
-def detours_path(snapshot: Path, root: Path = DEFAULT_DETOURS_DIR) -> Path:
+def detours_path(snapshot: Path, root: Path = PROCESSED_DIR) -> Path:
     """Return where the detours for ``snapshot`` go: ``detours-<stem>.json``.
 
     Pure. Any snapshot name is accepted (a hand-made one too); ``stem``

@@ -15,12 +15,11 @@ from typing import Literal
 import polars as pl
 from polars.exceptions import ColumnNotFoundError
 
+from septa_detours.paths import GTFS_DIR
+
 type Feed = Literal["bus", "rail"]
 
 ALL_FEEDS: tuple[Feed, ...] = ("bus", "rail")
-
-# The path assumes you run from the repo root
-DEFAULT_GTFS_ROOT = Path("data/gtfs")
 
 # Columns kept from each table. Only columns present in BOTH feeds belong
 # here, so the per-feed frames can be stacked with pl.concat.
@@ -65,7 +64,7 @@ FEED_INFO_COLUMNS = [
 ]
 
 
-def feed_dir(feed: Feed, root: Path = DEFAULT_GTFS_ROOT) -> Path:
+def feed_dir(feed: Feed, root: Path = GTFS_DIR) -> Path:
     """Return the directory that holds ``feed``'s ``.txt`` files.
 
     Expects ``root/<feed>/routes.txt`` etc. (no extra nesting).
@@ -77,7 +76,7 @@ def read_table(
     feed: Feed,
     table: str,
     columns: Sequence[str],
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Read one GTFS table from one feed as all-string columns.
 
@@ -111,7 +110,7 @@ def _concat_feeds(
     feeds: Sequence[Feed],
     table: str,
     columns: Sequence[str],
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load given table for the given feeds, stacked into one frame."""
     return pl.concat(
@@ -121,7 +120,7 @@ def _concat_feeds(
 
 def load_routes(
     feeds: Sequence[Feed] = ALL_FEEDS,
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load ``routes`` for the given feeds, stacked into one frame.
 
@@ -135,7 +134,7 @@ def load_routes(
 
 def load_trips(
     feeds: Sequence[Feed] = ALL_FEEDS,
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load ``trips`` for the given feeds, stacked into one frame.
 
@@ -147,7 +146,7 @@ def load_trips(
 
 def load_directions(
     feeds: Sequence[Feed] = ALL_FEEDS,
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load ``directions`` for the given feeds, stacked into one frame.
 
@@ -168,7 +167,7 @@ def load_directions(
 
 def load_stops(
     feeds: Sequence[Feed] = ALL_FEEDS,
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load ``stops`` for the given feeds, stacked into one frame.
 
@@ -190,7 +189,7 @@ def load_stops(
 
 def load_shapes(
     feeds: Sequence[Feed] = ALL_FEEDS,
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load ``shapes`` for the given feeds, stacked into one frame.
 
@@ -208,7 +207,7 @@ def load_shapes(
 
 def load_feed_info(
     feeds: Sequence[Feed] = ALL_FEEDS,
-    root: Path = DEFAULT_GTFS_ROOT,
+    root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
     """Load ``feed_info`` for the given feeds: which GTFS release this is.
 

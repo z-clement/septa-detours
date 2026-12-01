@@ -23,9 +23,7 @@ from pathlib import Path
 from septa_detours.export.geojson import FeatureCollection
 from septa_detours.gtfs.load import Feed
 from septa_detours.io import write_bytes_atomic
-
-# The path assumes you run from the repo root
-DEFAULT_WEB_DATA_DIR = Path("web/data")
+from septa_detours.paths import WEB_DATA_DIR
 
 # Characters allowed in a route_id that becomes part of a filename. Every
 # SEPTA route_id matches today ("21", "L1", "AIR", ...), so this is a guard
@@ -49,9 +47,7 @@ _ROUTE_FILE = re.compile(r"(?:bus|rail)-[A-Za-z0-9_-]+\.json")
 """A route detail file's name: ``<feed>-<route_id>.json``."""
 
 
-def route_geojson_path(
-    feed: Feed, route_id: str, root: Path = DEFAULT_WEB_DATA_DIR
-) -> Path:
+def route_geojson_path(feed: Feed, route_id: str, root: Path = WEB_DATA_DIR) -> Path:
     """Return where a route's GeoJSON file goes, e.g. ``web/data/bus-21.geojson``.
 
     Decisions:
@@ -128,9 +124,7 @@ def write_geojson(collection: FeatureCollection, path: Path) -> None:
     write_bytes_atomic(_encode_json(collection), path)
 
 
-def write_site(
-    files: Mapping[str, object], root: Path = DEFAULT_WEB_DATA_DIR
-) -> list[Path]:
+def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[Path]:
     """Write the data contract's files under ``root``, replacing old ones.
 
     Steps:

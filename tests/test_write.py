@@ -12,7 +12,6 @@ import pytest
 
 from septa_detours.export import write
 from septa_detours.export.write import (
-    DEFAULT_WEB_DATA_DIR,
     SITE_FILES,
     route_geojson_path,
     write_geojson,
@@ -83,7 +82,6 @@ def test_path_same_route_id_differs_by_feed(tmp_path):
 def test_path_defaults_to_web_data():
     """Without ``root``, the file goes under ``web/data``."""
     assert route_geojson_path("bus", "21") == Path("web/data/bus-21.geojson")
-    assert Path("web/data") == DEFAULT_WEB_DATA_DIR
 
 
 @pytest.mark.parametrize(

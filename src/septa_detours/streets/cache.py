@@ -16,18 +16,13 @@ from pathlib import Path
 import polars as pl
 
 from septa_detours.io import write_bytes_atomic
+from septa_detours.paths import RAW_OSM_DIR, STREET_CACHE
 from septa_detours.streets.load import STREET_WAYS_SCHEMA, BBox
-
-# The path assumes you run from the repo root (data/processed/ is gitignored,
-# except sample_* files).
-DEFAULT_STREET_CACHE = Path("data/processed/streets.parquet")
 
 # Named in error messages when the cache is missing or out of date.
 BUILD_COMMAND = "uv run septa-detours streets"
 
-# Where ingest saves the raw Geofabrik extracts (relative to the repo root),
-# and the command that fetches them (named when one is missing).
-DEFAULT_OSM_DIR = Path("data/raw/osm")
+# Named in error messages when an extract is missing.
 FETCH_COMMAND = "uv run septa-detours ingest osm"
 
 # Parquet key-value metadata keys (values are JSON strings).
@@ -162,7 +157,7 @@ class StreetCacheInfo:
 
 
 def write_street_cache(
-    ways: pl.DataFrame, info: StreetCacheInfo, path: Path = DEFAULT_STREET_CACHE
+    ways: pl.DataFrame, info: StreetCacheInfo, path: Path = STREET_CACHE
 ) -> None:
     """Write ``ways`` and ``info`` to a Parquet file, replacing any old one.
 
@@ -196,7 +191,7 @@ def write_street_cache(
     write_bytes_atomic(buffer.getvalue(), path)
 
 
-def read_street_cache(path: Path = DEFAULT_STREET_CACHE) -> pl.DataFrame:
+def read_street_cache(path: Path = STREET_CACHE) -> pl.DataFrame:
     """Read the street ways written by ``write_street_cache``.
 
     Raises:
@@ -220,7 +215,7 @@ def read_street_cache(path: Path = DEFAULT_STREET_CACHE) -> pl.DataFrame:
     return ways
 
 
-def read_street_cache_info(path: Path = DEFAULT_STREET_CACHE) -> StreetCacheInfo:
+def read_street_cache_info(path: Path = STREET_CACHE) -> StreetCacheInfo:
     """Read only the provenance stored by ``write_street_cache``.
 
     Raises:
@@ -256,7 +251,7 @@ def read_street_cache_info(path: Path = DEFAULT_STREET_CACHE) -> StreetCacheInfo
     return StreetCacheInfo(sources=tuple(sources), bbox=(west, south, east, north))
 
 
-def find_latest_extract(region: str, root: Path = DEFAULT_OSM_DIR) -> Path:
+def find_latest_extract(region: str, root: Path = RAW_OSM_DIR) -> Path:
     """Return the newest saved extract for ``region``, by the date in its name.
 
     Extracts are saved as ``<region>-<YYMMDD>.osm.pbf`` (Geofabrik's dated

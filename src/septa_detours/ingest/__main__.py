@@ -48,8 +48,9 @@ import httpx
 
 from septa_detours.ingest.alerts import make_client, save_alerts_snapshot
 from septa_detours.ingest.gtfs import fetch_gtfs
-from septa_detours.ingest.osm import GEOFABRIK_REGIONS, extract_url, fetch_extract
+from septa_detours.ingest.osm import extract_url, fetch_extract
 from septa_detours.ingest.store import STORE_BRANCH, store_snapshot
+from septa_detours.paths import GEOFABRIK_REGIONS
 
 # Expected, explainable failures only (the network is unreliable). Anything
 # else, e.g. OSError on a read-only disk, keeps its traceback. (pydantic's

@@ -80,7 +80,8 @@ data contract bumps `SCHEMA_VERSION` in both `export/contract.py` and
 `web/js/data.js`.
 
 Shared modules, not stages: `gtfs/` (GTFS tables), `streets/` (OSM
-streets and their Parquet cache), `io.py` (atomic writes) and `geo.py`
+streets and their Parquet cache), `paths.py` (where every file lives,
+relative to the repo root), `io.py` (atomic writes) and `geo.py`
 (equirectangular distances). Any stage may import them; they never import
 a stage, and they return plain data (Polars frames, `[lon, lat]` lists).
 
@@ -194,6 +195,9 @@ src/septa_detours/gtfs/   shared GTFS reference data (not a stage): load.py
 src/septa_detours/streets/  shared OSM street reference data (not a stage):
                           load.py reads extracts, cache.py builds/reads the
                           Parquet cache
+src/septa_detours/paths.py  shared (not a stage): every default path,
+                          relative to the repo root; GEOFABRIK_REGIONS
+src/septa_detours/cli.py  the septa-detours command
 src/septa_detours/io.py   shared helper (not a stage): write_bytes_atomic,
                           write_chunks_atomic
 src/septa_detours/geo.py  shared helper (not a stage): EARTH_RADIUS_M,

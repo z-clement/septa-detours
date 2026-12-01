@@ -33,13 +33,14 @@ from datetime import date
 from pathlib import Path
 
 from septa_detours.gtfs.expiry import WARN_WITHIN_DAYS, end_date_warning
-from septa_detours.gtfs.load import ALL_FEEDS, DEFAULT_GTFS_ROOT, load_feed_info
+from septa_detours.gtfs.load import ALL_FEEDS, load_feed_info
 from septa_detours.gtfs.unpack import find_latest_gtfs_zip, unpack_gtfs
+from septa_detours.paths import GTFS_DIR
 
 GITHUB_WARNING = "::warning::"
 
 
-def check_feeds(today: date, root: Path = DEFAULT_GTFS_ROOT) -> list[str]:
+def check_feeds(today: date, root: Path = GTFS_DIR) -> list[str]:
     """One output line per feed row (or per unreadable feed), in feed order.
 
     Each feed is read on its own, so one broken ``feed_info.txt`` doesn't
@@ -109,7 +110,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (FileNotFoundError, ValueError, zipfile.BadZipFile) as exc:
             print(f"error: {exc}", file=sys.stderr)  # noqa: T201
             return 1
-        summary = f"{DEFAULT_GTFS_ROOT} ({len(tables)} tables)"
+        summary = f"{GTFS_DIR} ({len(tables)} tables)"
         print(f"unpacked {release_zip} into {summary}")  # noqa: T201
         return 0
     for line in check_feeds(date.today()):  # noqa: DTZ011 (local date is fine)

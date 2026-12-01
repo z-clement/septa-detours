@@ -7,11 +7,10 @@ from pathlib import Path
 import polars as pl
 import pytest
 
+from septa_detours.paths import RAW_OSM_DIR, STREET_CACHE
 from septa_detours.streets.cache import (
     BUILD_COMMAND,
     DEFAULT_MARGIN_M,
-    DEFAULT_OSM_DIR,
-    DEFAULT_STREET_CACHE,
     FETCH_COMMAND,
     StreetCacheInfo,
     combine_street_ways,
@@ -333,10 +332,9 @@ def test_cache_replaces_existing(tmp_path):
 
 
 def test_cache_default_path(tmp_path, monkeypatch):
-    assert Path("data/processed/streets.parquet") == DEFAULT_STREET_CACHE
     monkeypatch.chdir(tmp_path)
     write_street_cache(ways(BROAD), INFO)
-    assert (tmp_path / DEFAULT_STREET_CACHE).is_file()
+    assert (tmp_path / STREET_CACHE).is_file()
     assert read_street_cache().rows() == [BROAD]
     assert read_street_cache_info() == INFO
 
@@ -531,9 +529,6 @@ def test_find_latest_missing_names_the_fetch_command(tmp_path, make_dir):
 
 
 def test_find_latest_default_root(tmp_path, monkeypatch):
-    assert Path("data/raw/osm") == DEFAULT_OSM_DIR
     monkeypatch.chdir(tmp_path)
-    touch_all(tmp_path / DEFAULT_OSM_DIR, "delaware-261124.osm.pbf")
-    assert (
-        find_latest_extract("delaware") == DEFAULT_OSM_DIR / "delaware-261124.osm.pbf"
-    )
+    touch_all(tmp_path / RAW_OSM_DIR, "delaware-261124.osm.pbf")
+    assert find_latest_extract("delaware") == RAW_OSM_DIR / "delaware-261124.osm.pbf"

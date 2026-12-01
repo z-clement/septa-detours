@@ -14,13 +14,13 @@ import pytest
 from septa_detours.ingest import __main__ as ingest_main
 from septa_detours.ingest.alerts import (
     ALERTS_URL,
-    DEFAULT_ALERTS_DIR,
     USER_AGENT,
     fetch_alerts,
     make_client,
     save_alerts_snapshot,
     snapshot_path,
 )
+from septa_detours.paths import RAW_ALERTS_DIR
 
 # Shaped like the real API, with the real API's quirks kept: extra spaces
 # in dates, a typo ("3pn"), and non-ASCII. Spacing is deliberately odd so a
@@ -158,8 +158,7 @@ def test_snapshot_path_format():
 
 
 def test_snapshot_path_default_root():
-    assert snapshot_path(FIXED_TIME).parent == DEFAULT_ALERTS_DIR
-    assert Path("data/raw/alerts") == DEFAULT_ALERTS_DIR
+    assert snapshot_path(FIXED_TIME).parent == RAW_ALERTS_DIR
 
 
 def test_snapshot_path_converts_to_utc():
@@ -275,11 +274,11 @@ def test_main_success_writes_snapshot(in_tmp_repo, monkeypatch, capsys):
     patch_client(monkeypatch, serve())
     assert ingest_main.main([]) == 0
 
-    files = list((in_tmp_repo / DEFAULT_ALERTS_DIR).iterdir())
+    files = list((in_tmp_repo / RAW_ALERTS_DIR).iterdir())
     assert len(files) == 1
     assert files[0].read_bytes() == BODY
     out, err = capsys.readouterr()
-    assert out == f"wrote {DEFAULT_ALERTS_DIR / files[0].name}\n"
+    assert out == f"wrote {RAW_ALERTS_DIR / files[0].name}\n"
     assert err == ""
 
 

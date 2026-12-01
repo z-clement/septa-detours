@@ -10,13 +10,12 @@ import pytest
 
 from septa_detours.ingest import __main__ as ingest_main
 from septa_detours.ingest.osm import (
-    DEFAULT_OSM_DIR,
-    GEOFABRIK_REGIONS,
     dated_extract_name,
     extract_url,
     fetch_extract,
     parse_md5_file,
 )
+from septa_detours.paths import GEOFABRIK_REGIONS, RAW_OSM_DIR
 
 # Real bodies of Geofabrik's .md5 files, fetched 2026-11-25. Same digest,
 # different names: the -latest file and the dated file it redirects to.
@@ -585,7 +584,7 @@ def fetching_line(region: str) -> str:
 
 
 def wrote_line(region: str) -> str:
-    return f"wrote {DEFAULT_OSM_DIR / f'{region}-261124.osm.pbf'}\n"
+    return f"wrote {RAW_OSM_DIR / f'{region}-261124.osm.pbf'}\n"
 
 
 def test_main_osm_writes_every_region(in_tmp_repo, monkeypatch, capsys):
@@ -596,7 +595,7 @@ def test_main_osm_writes_every_region(in_tmp_repo, monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert out == "".join(wrote_line(r) for r in GEOFABRIK_REGIONS)
     assert err == "".join(fetching_line(r) for r in GEOFABRIK_REGIONS)
-    root = in_tmp_repo / DEFAULT_OSM_DIR
+    root = in_tmp_repo / RAW_OSM_DIR
     assert sorted(p.name for p in root.iterdir()) == sorted(
         f"{r}-261124.osm.pbf" for r in GEOFABRIK_REGIONS
     )
@@ -633,7 +632,7 @@ def test_main_osm_failed_region_does_not_stop_the_others(
         fetching_line("delaware") + "error: 1 of 3 regions failed: new-jersey\n"
     )
 
-    root = in_tmp_repo / DEFAULT_OSM_DIR
+    root = in_tmp_repo / RAW_OSM_DIR
     assert sorted(p.name for p in root.iterdir()) == [
         "delaware-261124.osm.pbf",
         "pennsylvania-261124.osm.pbf",
@@ -695,11 +694,11 @@ def test_main_source_picks_the_fetcher(in_tmp_repo, monkeypatch, argv, expected)
 
     def fake_alerts(client):
         called.append("alerts")
-        return DEFAULT_OSM_DIR / "unused"
+        return RAW_OSM_DIR / "unused"
 
     def fake_osm(client, region):
         called.append("osm")
-        return DEFAULT_OSM_DIR / "unused"
+        return RAW_OSM_DIR / "unused"
 
     patch_client(monkeypatch, httpx.Client())
     monkeypatch.setattr(ingest_main, "save_alerts_snapshot", fake_alerts)

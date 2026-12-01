@@ -11,13 +11,12 @@ import pytest
 
 from septa_detours.match import __main__ as match_main
 from septa_detours.match.__main__ import (
-    DEFAULT_ALERTS_DIR,
-    DEFAULT_DETOURS_DIR,
     INGEST_COMMAND,
     detours_path,
     find_latest_snapshot,
 )
 from septa_detours.model import read_detours
+from septa_detours.paths import PROCESSED_DIR, RAW_ALERTS_DIR
 from septa_detours.streets.cache import (
     BUILD_COMMAND,
     StreetCacheInfo,
@@ -108,17 +107,8 @@ def test_find_latest_only_strays_is_none(tmp_path):
 
 def test_find_latest_default_root(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    touch_all(DEFAULT_ALERTS_DIR, "2026-11-25T025344Z.json")
-    assert Path("data/raw/alerts") == DEFAULT_ALERTS_DIR
-    assert find_latest_snapshot() == DEFAULT_ALERTS_DIR / "2026-11-25T025344Z.json"
-
-
-def test_default_dir_matches_ingest():
-    # The constant is duplicated on purpose (stages don't import each
-    # other); this test is the only place that knows both.
-    from septa_detours.ingest.alerts import DEFAULT_ALERTS_DIR as INGEST_DIR
-
-    assert INGEST_DIR == match_main.DEFAULT_ALERTS_DIR
+    touch_all(RAW_ALERTS_DIR, "2026-11-25T025344Z.json")
+    assert find_latest_snapshot() == RAW_ALERTS_DIR / "2026-11-25T025344Z.json"
 
 
 def test_finds_names_ingest_writes(tmp_path):
@@ -179,7 +169,7 @@ STREET_ROWS = [
      [[-75.1726, 39.9385], [-75.1716, 39.9385], [-75.1706, 39.9385]]),
 ]  # fmt: skip
 
-EXPECTED_OUTPUT = DEFAULT_DETOURS_DIR / f"detours-{STAMP}.json"
+EXPECTED_OUTPUT = PROCESSED_DIR / f"detours-{STAMP}.json"
 
 
 def snapshot_bytes(read_alert_fixture, names=SNAPSHOT_FIXTURES) -> bytes:
@@ -193,7 +183,7 @@ def repo(tmp_path, monkeypatch, read_alert_fixture) -> Path:
     There's no rail feed, so loading rail would crash.
     """
     monkeypatch.chdir(tmp_path)
-    alerts = tmp_path / DEFAULT_ALERTS_DIR
+    alerts = tmp_path / RAW_ALERTS_DIR
     alerts.mkdir(parents=True)
     (alerts / SNAPSHOT_NAME).write_bytes(snapshot_bytes(read_alert_fixture))
 
@@ -268,12 +258,12 @@ def test_unplaced_detours_keep_their_issue(repo, capsys):
 
 def test_newest_snapshot_is_used(repo, capsys, read_alert_fixture):
     # An older snapshot with no detours must be ignored.
-    older = repo / DEFAULT_ALERTS_DIR / "2026-11-24T000000Z.json"
+    older = repo / RAW_ALERTS_DIR / "2026-11-24T000000Z.json"
     older.write_bytes(snapshot_bytes(read_alert_fixture, [f"{STAMP}__APP.json"]))
     code, out, _ = run_main(capsys, [])
     assert code == 0
     assert str(EXPECTED_OUTPUT) in out
-    assert not (DEFAULT_DETOURS_DIR / "detours-2026-11-24T000000Z.json").exists()
+    assert not (PROCESSED_DIR / "detours-2026-11-24T000000Z.json").exists()
 
 
 def test_explicit_snapshot_path(repo, capsys, read_alert_fixture):
@@ -282,7 +272,7 @@ def test_explicit_snapshot_path(repo, capsys, read_alert_fixture):
     mine.parent.mkdir()
     mine.write_bytes(snapshot_bytes(read_alert_fixture, [f"{STAMP}__APP.json"]))
     code, out, _ = run_main(capsys, [str(mine)])
-    output = DEFAULT_DETOURS_DIR / "detours-mine.json"
+    output = PROCESSED_DIR / "detours-mine.json"
     assert code == 0
     assert out == f"wrote {output} (0 detours: 0 matched to a route, 0 placed)\n"
     assert output.read_bytes() == b"[]\n"
@@ -296,12 +286,12 @@ def test_rerun_replaces_output(repo, capsys):
 
 
 def test_no_snapshot_names_ingest_command(repo, capsys):
-    (repo / DEFAULT_ALERTS_DIR / SNAPSHOT_NAME).unlink()
+    (repo / RAW_ALERTS_DIR / SNAPSHOT_NAME).unlink()
     code, out, err = run_main(capsys, [])
     assert (code, out) == (1, "")
     assert err.startswith("error: no alerts snapshot")
     assert INGEST_COMMAND in err
-    assert not DEFAULT_DETOURS_DIR.joinpath(EXPECTED_OUTPUT.name).exists()
+    assert not PROCESSED_DIR.joinpath(EXPECTED_OUTPUT.name).exists()
 
 
 def test_missing_explicit_snapshot(repo, capsys):
@@ -315,8 +305,8 @@ def test_bad_snapshot_fails_before_loading_reference(repo, capsys):
     # With GTFS and the street cache gone, a *reference* error would mean
     # they were loaded before the snapshot was parsed.
     shutil.rmtree(repo / "data" / "gtfs")
-    (repo / DEFAULT_DETOURS_DIR / "streets.parquet").unlink()
-    (repo / DEFAULT_ALERTS_DIR / SNAPSHOT_NAME).write_bytes(b"[]")
+    (repo / PROCESSED_DIR / "streets.parquet").unlink()
+    (repo / RAW_ALERTS_DIR / SNAPSHOT_NAME).write_bytes(b"[]")
     code, out, err = run_main(capsys, [])
     assert (code, out) == (1, "")
     assert "validation error" in err
@@ -325,13 +315,13 @@ def test_bad_snapshot_fails_before_loading_reference(repo, capsys):
 
 def test_bad_snapshot_keeps_older_output(repo, capsys):
     EXPECTED_OUTPUT.write_bytes(b"older")
-    (repo / DEFAULT_ALERTS_DIR / SNAPSHOT_NAME).write_bytes(b"not json")
+    (repo / RAW_ALERTS_DIR / SNAPSHOT_NAME).write_bytes(b"not json")
     assert run_main(capsys, [])[0] == 1
     assert EXPECTED_OUTPUT.read_bytes() == b"older"
 
 
 def test_missing_street_cache_names_build_command(repo, capsys):
-    (repo / DEFAULT_DETOURS_DIR / "streets.parquet").unlink()
+    (repo / PROCESSED_DIR / "streets.parquet").unlink()
     code, out, err = run_main(capsys, [])
     assert (code, out) == (1, "")
     assert BUILD_COMMAND in err

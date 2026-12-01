@@ -26,15 +26,9 @@ from pathlib import Path
 import httpx
 
 from septa_detours.io import write_chunks_atomic
+from septa_detours.paths import RAW_OSM_DIR
 
 GEOFABRIK_US_URL = "https://download.geofabrik.de/north-america/us"
-
-# The path assumes you run from the repo root (data/raw/ is gitignored).
-DEFAULT_OSM_DIR = Path("data/raw/osm")
-
-# States SEPTA's routes touch. Order is download order: biggest first, so a
-# failure on the one that matters most shows up first.
-GEOFABRIK_REGIONS = ("pennsylvania", "new-jersey", "delaware")
 
 # Lowercase words joined by single hyphens, like Geofabrik's own names.
 _REGION_PATTERN = re.compile(r"[a-z]+(?:-[a-z]+)*")
@@ -58,7 +52,7 @@ def extract_url(region: str) -> str:
     ``region`` becomes a URL path segment, so it must be lowercase words
     joined by single hyphens. Anything else is rejected rather than cleaned
     up: ``"../x"`` or ``"us/pennsylvania"`` would point at a different file.
-    It is not limited to ``GEOFABRIK_REGIONS``.
+    It is not limited to ``paths.GEOFABRIK_REGIONS``.
 
     Args:
         region: Geofabrik's name for the state, e.g. ``"new-jersey"``.
@@ -174,9 +168,7 @@ def parse_md5_file(content: bytes, expected_name: str) -> str:
     return digest
 
 
-def fetch_extract(
-    client: httpx.Client, region: str, root: Path = DEFAULT_OSM_DIR
-) -> Path:
+def fetch_extract(client: httpx.Client, region: str, root: Path = RAW_OSM_DIR) -> Path:
     """Download one region's latest extract, verify its MD5, and save it.
 
     Steps, in this order so that cheap failures come before the big download:

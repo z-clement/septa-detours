@@ -23,11 +23,9 @@ from pathlib import Path
 import httpx
 
 from septa_detours.io import write_bytes_atomic
+from septa_detours.paths import RAW_ALERTS_DIR
 
 ALERTS_URL = "https://www3.septa.org/api/Alerts/index.php"
-
-# The path assumes you run from the repo root (data/raw/ is gitignored).
-DEFAULT_ALERTS_DIR = Path("data/raw/alerts")
 
 # Generic client name: identifies the tool without personal details.
 USER_AGENT = "septa-detours/0.1"
@@ -94,7 +92,7 @@ def fetch_alerts(client: httpx.Client) -> bytes:
     return response.content
 
 
-def snapshot_path(fetched_at: datetime, root: Path = DEFAULT_ALERTS_DIR) -> Path:
+def snapshot_path(fetched_at: datetime, root: Path = RAW_ALERTS_DIR) -> Path:
     """Return the snapshot filename for a fetch time, e.g. ``2026-11-24T153000Z.json``.
 
     Pure: builds a path, touches nothing on disk.
@@ -130,7 +128,7 @@ def _utc_now() -> datetime:
 
 def save_alerts_snapshot(
     client: httpx.Client,
-    root: Path = DEFAULT_ALERTS_DIR,
+    root: Path = RAW_ALERTS_DIR,
     clock: Callable[[], datetime] = _utc_now,
 ) -> Path:
     """Fetch the alerts API once and save the body as a new snapshot.

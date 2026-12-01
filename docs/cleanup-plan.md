@@ -116,9 +116,11 @@ counts, the ty diagnostic count).
 10. **`ingest store` (C2):** reword the rule instead of moving code:
     ingest fetches raw data and stores it untouched (in `data/raw/` and
     on the `snapshots` branch), with no parsing.
-11. **Scope:** T2 (the `septa-detours` command), O1 (a street-cache
-    workflow) and O4 (default paths resolved from the repo root) are
-    part of this cleanup.
+11. **Scope:** T2 (the `septa-detours` command) and O1 (a street-cache
+    workflow) are part of this cleanup. O4 was chosen, then dropped once
+    its cost showed (27 functions bind a default path; 22 tests chdir
+    into a temporary repo and would need a call-time root): keep "run
+    from the repo root" and state it once in the README.
 
 ### Checking a refactor
 
@@ -197,7 +199,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ### R: redundant or unnecessary code
 
-- [ ] **R1 (H) Data paths are defined in 12 places, with 4 duplicates:**
+- [x] **R1 (H) Data paths are defined in 12 places, with 4 duplicates:**
   - `data/raw/alerts`: `ingest/alerts.py:30`, `match/__main__.py:44`
   - `data/processed`: `match/__main__.py:47`, `export/__main__.py:78`
   - `data/raw/osm`: `ingest/osm.py:33`, `streets/cache.py:30`
@@ -369,7 +371,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   and say so plainly.
 - [ ] **O4 (L) Every default path is relative to the current directory**
   ("run from the repo root"). Fix with R1: resolve paths from the project
-  root, or keep the rule and state it once in the README.
+  root, or keep the rule and state it once in the README. (Decision 11:
+  keep the rule. `paths.py` says it; left: the README, in D1.)
 
 ### T: tooling
 
@@ -410,7 +413,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
    next steps, including the open items in `CLAUDE.md`'s "Next" and in
    the plans), then D7 (rewrite `CLAUDE.md`), so later sessions follow
    the new rules and nothing is lost when "Next" goes.
-3. **Structure:** T2 (CLI), R1 + R2 + R10 + O4 (`paths.py`), R4 (remove
+3. **Structure:** T2 (CLI), R1 then R2 + R10 (`paths.py`), R4 (remove
    `export route`) + R3, then the small R items.
 4. **Docs:** D1, D2, D3 + D4 (`architecture.md`), D5, D8, D9.
 5. **Verbosity:** V2, then V1 + D5 one package at a time, then V3 and V4.
@@ -443,3 +446,4 @@ grep -rn '~~' docs
 - D6: docs: rewrite the backlog as the one list of open work
 - D7: docs: rewrite CLAUDE.md as working rules and reference
 - T2: cli: one septa-detours command for every package
+- R1: paths: one home for every default path

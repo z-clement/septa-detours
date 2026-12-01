@@ -55,7 +55,6 @@ from septa_detours.export.site import (
     status,
 )
 from septa_detours.export.write import (
-    DEFAULT_WEB_DATA_DIR,
     route_geojson_path,
     write_geojson,
     write_site,
@@ -72,12 +71,9 @@ from septa_detours.gtfs.load import (
 from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.model import Detour, read_detours
+from septa_detours.paths import PROCESSED_DIR, WEB_DATA_DIR, WEB_DIR
 
-# Duplicated from ``match/__main__.py`` on purpose: one stage never imports
-# another's internals. Both describe the files ``match`` writes.
-DEFAULT_DETOURS_DIR = Path("data/processed")
 MATCH_COMMAND = "uv run septa-detours match"
-DEFAULT_WEB_DIR = Path("web")
 
 # ``match``'s output name for a stamped snapshot: ``detours-<stamp>.json``.
 _DETOURS_NAME = re.compile(r"detours-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
@@ -116,7 +112,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     deploy.add_argument("out", type=Path, help="Folder to write (new or empty).")
     deploy.add_argument(
-        "--web", type=Path, default=DEFAULT_WEB_DIR, help="Page to copy (default: web)."
+        "--web", type=Path, default=WEB_DIR, help="Page to copy (default: web)."
     )
 
     return parser
@@ -160,7 +156,7 @@ def export_route(feed: Feed, route_id: str) -> Path:
     return path
 
 
-def find_latest_detours(root: Path = DEFAULT_DETOURS_DIR) -> Path:
+def find_latest_detours(root: Path = PROCESSED_DIR) -> Path:
     """Return the newest ``detours-<stamp>.json`` in ``root``, by its stamp.
 
     Names are matched exactly, so leftovers (``*.tmp``), the street cache,
@@ -184,7 +180,7 @@ def find_latest_detours(root: Path = DEFAULT_DETOURS_DIR) -> Path:
 
 def export_site(
     detours_file: Path,
-    root: Path = DEFAULT_WEB_DATA_DIR,
+    root: Path = WEB_DATA_DIR,
     now: datetime | None = None,
 ) -> str:
     """Write the whole data contract for a detours file; return a summary.

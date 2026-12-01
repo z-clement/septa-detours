@@ -17,7 +17,6 @@ import pytest
 
 from septa_detours.export import __main__ as export_main
 from septa_detours.export.__main__ import (
-    DEFAULT_DETOURS_DIR,
     MATCH_COMMAND,
     export_site,
     main,
@@ -31,6 +30,7 @@ from septa_detours.model import (
     dump_detours,
 )
 from septa_detours.parse.notice import parse_snapshot
+from septa_detours.paths import PROCESSED_DIR
 
 BUS = {
     "routes.txt": (
@@ -84,7 +84,7 @@ RAIL = {
 }
 
 STAMP = "2026-11-25T025344Z"
-DETOURS_FILE = DEFAULT_DETOURS_DIR / f"detours-{STAMP}.json"
+DETOURS_FILE = PROCESSED_DIR / f"detours-{STAMP}.json"
 WEB_DATA = Path("web/data")
 NOW = datetime(2026, 11, 25, 14, 0, tzinfo=UTC)
 
@@ -308,7 +308,7 @@ def test_export_site_snapshot_comes_from_the_detours(detours) -> None:
 def test_export_site_no_detours_takes_the_snapshot_from_the_file_name(
     file_name: str, snapshot: str, fetched_at: str | None
 ) -> None:
-    path = DEFAULT_DETOURS_DIR / file_name
+    path = PROCESSED_DIR / file_name
     write_detours([], path)
     export_site(path, now=NOW)
     result = read("status.json")
@@ -332,7 +332,7 @@ def test_export_site_rejects_detours_from_two_snapshots(
 
 @pytest.mark.usefixtures("site_gtfs")
 def test_main_site_uses_newest_detours_file(detours, capsys) -> None:
-    write_detours([], DEFAULT_DETOURS_DIR / "detours-2026-11-24T000000Z.json")
+    write_detours([], PROCESSED_DIR / "detours-2026-11-24T000000Z.json")
     write_detours(detours)
     assert main(["site"]) == 0
     assert f"from 3 detours in detours-{STAMP}.json" in capsys.readouterr().out
