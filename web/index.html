@@ -11,16 +11,16 @@
       content="A map of SEPTA bus, trolley and rail detours in effect now, updated every 15 minutes. Unofficial: not affiliated with SEPTA."
     />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <!-- Add to home screen (mobile plan M7): the app's name, icons and
-         standalone window; iOS takes its icon from apple-touch-icon.
-         No offline mode (no service worker). -->
+    <!-- Add to home screen: the app's name, icons and standalone window;
+         iOS takes its icon from apple-touch-icon. No offline mode (no
+         service worker). -->
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Detours" />
     <!-- Asks for an opaque status bar with the page below it. iOS 26 on
-         the home screen still ran the page under it (2026-11-28), so the
-         white #top-edge bar (app.css) is what stops its blur; kept in
-         case iOS honours this. Read only when the app is added. -->
+         the home screen runs the page under it anyway, so the white
+         #top-edge bar (app.css) is what stops its blur; kept in case iOS
+         honours this. Read only when the app is added. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#ffffff" />
 
@@ -103,10 +103,9 @@
          button, filled in by main.js. -->
     <div id="update" class="banner" role="status"></div>
 
-    <!-- type="module": strict mode, own scope (no accidental globals), and
-         deferred until the HTML is parsed, so #map exists when it runs.
-         Loaded after maplibre-gl.js, so the global `maplibregl` exists.
-         main.js imports the other modules in js/. -->
+    <!-- A module script runs once the HTML is parsed, so #map exists, and
+         after maplibre-gl.js, so the global `maplibregl` does too. main.js
+         imports the other modules in js/. -->
     <script type="module" src="js/main.js"></script>
   </body>
 </html>

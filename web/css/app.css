@@ -1,20 +1,17 @@
 /* Styles for the detours map page (web/index.html). */
 
-/* MapLibre needs its container to have a real height; a div with no
-   height renders as a 0px-tall (invisible) map. html/body fill the
-   window, and body is a flex row: the sidebar a fixed width, the map
-   the rest. Flex items stretch to the row's height by default, which
-   gives the map its height. */
+/* MapLibre needs its container to have a real height: html and body
+   fill the window, and body is a flex row (the sidebar a fixed width,
+   the map the rest) whose items stretch to its height. */
 html,
 body {
   height: 100%;
   margin: 0;
 }
 
-/* Design tokens (mobile plan M9): the page's colours, type and radii,
-   named once. The map draws with mapview.js's own constants; the ones
-   the legend repeats are here too (--detour-color, --route-grey,
-   --color-closure). */
+/* Design tokens: the page's colours, type and radii, named once. The map
+   draws with mapview.js's own constants; the ones the legend repeats are
+   here too (--detour-color, --route-grey, --color-closure). */
 :root {
   /* The sidebar's width on wide screens, notch included (safe areas). */
   --sidebar-width: calc(320px + env(safe-area-inset-left, 0px));
@@ -117,14 +114,13 @@ body {
 }
 
 /* Banners over the map (index.html): #error (red), #stale (old data,
-   amber, hosting plan step 3) and #update (newer detours, a Reload
-   button). At the bottom middle of the map (right of the 320px sidebar;
-   phones: above the sheet, below). At the top they covered the map key
-   or the zoom buttons on narrower screens. 96px of width is kept free so
-   they clear the credits' (i) button (bottom right); while the credits
-   are open they move up above them (`--credits-height`, from mapview.js:
-   OSM's credit must stay visible). `:empty` hides each until main.js
-   fills it. */
+   amber) and #update (newer detours, a Reload button). At the bottom
+   middle of the map (right of the sidebar; phones: above the sheet,
+   below), where they cover neither the map key nor the zoom buttons.
+   96px of width is kept free so they clear the credits' (i) button
+   (bottom right); while the credits are open they move up above them
+   (`--credits-height`, from mapview.js: OSM's credit must stay visible).
+   `:empty` hides each until main.js fills it. */
 .banner {
   position: absolute;
   bottom: calc(12px + var(--credits-height, 0px) + env(safe-area-inset-bottom, 0px));
@@ -186,8 +182,8 @@ body {
   font-weight: 500;
 }
 
-/* Status line (what's drawn), at the top of the sidebar. Hidden while
-   empty, like #error. */
+/* The status line (how many detours, as of when), at the top of the
+   sidebar. Hidden while empty, like the banners. */
 #status {
   padding: 10px 12px;
   border-bottom: 1px solid var(--color-border);
@@ -285,7 +281,7 @@ body {
   content: "\2713\00a0"; /* a check and a no-break space */
 }
 /* The search has no routes of this mode: muted and dashed, still
-   clickable. Not opacity, which made the text unreadably faint. */
+   clickable. Not opacity: that leaves the text too faint to read. */
 .chip.unavailable {
   border-style: dashed;
   color: var(--color-text-muted);
@@ -410,12 +406,12 @@ body {
   white-space: pre-line;
 }
 
-/* Routes without shapes (D4): listed, but greyed. */
+/* Routes without shapes: listed, but greyed. */
 .route-row.no-shapes {
   opacity: 0.65; /* var(--color-text) text stays above 4.5:1 contrast */
 }
 
-/* --- Safe areas (mobile plan M3) -------------------------------------------- */
+/* --- Safe areas --------------------------------------------------------- */
 
 /* With viewport-fit=cover (index.html) the page runs under a phone's
    notch, rounded corners and home indicator; env(safe-area-inset-*) says
@@ -626,6 +622,8 @@ body {
 
 /* --- The map's legend (mapview.js addLegend) ----------------------------- */
 
+/* The legend draws the map's look: grey detoured routes, everything
+   detour in the accent (:root's colours). */
 .legend {
   padding: 6px 8px;
   border-radius: var(--radius-sm);
@@ -643,8 +641,6 @@ body {
   flex: none;
   width: 24px;
 }
-/* The legend draws the overview's look (mapview.js, UI plan A1): grey
-   detoured routes, everything detour in the accent (:root's colours). */
 /* "Map key": opens and closes the rows (closed by default on phones). */
 .legend summary {
   cursor: pointer;
@@ -739,7 +735,6 @@ body {
   background: var(--detour-color);
   box-shadow: 0 0 0 1px var(--color-outline);
 }
-/* Back on route: a hollow accent ring (as drawn). */
 /* A closed stop: a dark grey dot, white ring, white cross (as drawn;
    mapview.js's CLOSURE_COLOR). */
 .legend-closure {
@@ -768,6 +763,7 @@ body {
 .legend-closure::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
+/* Back on route: a hollow accent ring (as drawn). */
 .legend-rejoin {
   box-sizing: border-box; /* 10 px with its border; + margins = 24 px */
   width: 10px;
@@ -906,7 +902,7 @@ body {
 .detour-card p {
   margin: 2px 0;
 }
-/* A stop closure's card: says so first (mobile plan M8). */
+/* A stop closure's card: says so first. */
 .detour-card .kind-tag {
   display: inline-block;
   margin: 0 0 4px;
