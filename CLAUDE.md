@@ -98,8 +98,9 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
 - polars for GTFS tables; pyosmium (`osmium`) reads OSM extracts.
 - httpx, in `ingest/` only. Tests use `httpx.MockTransport`; no test
   touches the network.
-- pytest; ruff (lint and format); ty (`uvx ty check`; don't add
-  diagnostics).
+- pytest; ruff (lint and format); ty (`uv run ty check`, pinned in the
+  dev group, non-blocking in CI; `src/` has no diagnostics: keep it so,
+  and don't add any in tests).
 - The page: MapLibre GL JS 5 from unpkg (with SRI hashes), an OpenFreeMap
   basemap, `node --test` for the pure modules. No npm, no JS linter.
 

@@ -84,8 +84,13 @@ replaced atomically, so a failure never leaves a half-written one.
 uv run pytest
 node --test web/test/*.test.js cloudflare/trigger/*.test.js
 uv run ruff check . && uv run ruff format --check .
-uvx ty check
+uv run ty check
 ```
+
+`ty` is pinned in the dev group, as its diagnostics change between
+releases. `src/` has none; the tests still have some, so CI runs it
+without failing the build. In VS Code, the ty extension finds the
+dependencies through the selected interpreter: choose `.venv/bin/python`.
 
 The tests use saved real alerts (`tests/fixtures/`) and never touch the
 network. They mirror `src/septa_detours/`: `tests/<package>/test_<module>.py`
