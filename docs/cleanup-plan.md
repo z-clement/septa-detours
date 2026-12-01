@@ -1,9 +1,42 @@
 # Cleanup plan
 
 An audit of the whole repo (2026-11-30, at commit `cc0e864`), to make it
-read well as a public project. Nothing here is fixed yet. Work through it
-item by item, tick each one (`[x]`, with the commit), and delete this file
-once every item is done or moved to `backlog.md`.
+read well as a public project. Work through it item by item, tick each
+one (`[x]`, and a line in the "Done log"), and delete this file once
+every item is done or moved to `backlog.md`.
+
+## Where things stand (for a fresh session)
+
+Updated 2026-12-01 at commit `ac18951`. Done: the decisions, D1-D4, D6-D9,
+R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
+`CLAUDE.md`; the commands in `docs/development.md`; how it works in
+`docs/architecture.md`.
+
+- **Checks now:** ruff clean; 1875 pytest, 225 node tests; `uvx ty check`
+  31 diagnostics (fewer than the audit's 52: removed tests took most).
+- **Golden baseline:** before touching code, take one at `HEAD` with
+  `bash tools/golden.sh <scratchpad>/golden/base` (about 3.5 min; it
+  needs the real data in `data/`), then after the change run it again
+  and `diff -r` the `match`, `site` and `deploy` folders. Output is
+  deterministic (`generated_at` masked); every refactor so far has been
+  byte-identical to the pre-cleanup output.
+- **Next, in order:** V2 (the `T201` noqas), then V1 + D5 one package per
+  commit (`parse/`, `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`,
+  `model.py`, the shared modules, then `web/js/`, `web/css/`,
+  `index.html`), folding in V4's bullets and the docstring parts of R6
+  (`match/__init__.py`, `gtfs/__init__.py`, `geo.py`) and C2
+  (`ingest/__init__.py`). Then V3, C1 (docs only), C3; R5 + R6, R7; T3,
+  T4, T1, T5; O1, O3; R8 last; R15 optional. Finally delete this file
+  and the "cleanup in progress" note in `CLAUDE.md`.
+- **How the edits have been made:** small Python scripts in the
+  scratchpad that apply exact `(old, new)` replacements, each asserted
+  to match once, and write nothing unless all apply. When a file is
+  rewritten, build it by slicing the old text rather than retyping, and
+  check `grep -nP '[^\x00-\x7f]' <file>` afterwards: retyping turns
+  `\u2013`, `\u00a0`, `\u0662` escapes into literal characters. New
+  logic gets a scratch mutation runner (`CLAUDE.md`, "Testing habits").
+- **Cadence:** one item (or one package of a big item) per commit; the
+  user has been asking for several commits in a row, then a summary.
 
 Baseline at the audit: `ruff check` and `ruff format --check` clean;
 1883 pytest and 225 node tests pass; `uvx ty check` reports 52
@@ -414,6 +447,9 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   keeps them updated).
 
 ## Suggested order
+
+Steps 1-4 are done except D5, which goes with V1 (see "Where things
+stand").
 
 1. Ask the decisions (done; see "Decisions").
 2. **Rules first:** D6 (`backlog.md` becomes the home for status and
