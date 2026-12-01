@@ -15,11 +15,12 @@ what it does and how to run it.
 - **Commits**: Claude may commit each tested step; never push. Check
   `git log` first (the user sometimes commits first). One focused change
   per commit, subject `area: summary` with a lowercase area (a package
-  name, or `docs`, `web`, `ci`, `deps`).
+  name, or `docs`, `web`, `tests`, `ci`, `deps`, `repo`).
 - **Before every commit**:
   `uv run ruff check . && uv run ruff format --check .`,
   `uv run pytest`, and
-  `node --test web/test/*.test.js cloudflare/trigger/*.test.js`.
+  `node --test web/test/*.test.js cloudflare/trigger/*.test.js`; and
+  `uv run ty check` reports no more diagnostics than before.
 - **Stay in scope.** Say so before changing anything outside the item at
   hand. Ask before adding a dependency.
 - **Review the user's code** when they share it: bugs, edge cases and
@@ -47,7 +48,8 @@ what it does and how to run it.
   where possible (especially in `parse/` and `match/`), so they're easy
   to test against fixtures; clear names over comments.
 - **Docs**: a neutral voice, present tense. One home for each fact:
-  commands in the README, the data contract in `export/contract.py`,
+  commands in `docs/development.md`, the data contract in
+  `export/contract.py`,
   open work in `docs/backlog.md`, history in `git log`.
 
 ## Architecture
@@ -78,14 +80,16 @@ data contract bumps `SCHEMA_VERSION` in both `export/contract.py` and
 Shared modules, not stages: `gtfs/` (GTFS tables), `streets/` (OSM
 streets and their Parquet cache), `paths.py` (where every file lives,
 relative to the repo root, and how it's named), `io.py` (atomic writes)
-and `geo.py`
-(equirectangular distances). Any stage may import them; they never import
-a stage, and they return plain data (Polars frames, `[lon, lat]` lists).
+and `geo.py` (the `LonLat`/`Line` types, `LocalProjection`, distances).
+Any stage may import them; they never import a stage, and they return
+plain data (Polars frames, `[lon, lat]` lists).
 
-Geometry: equirectangular metres (`geo.py`) for distances; shapely in
-`match/skipped.py` (with pyproj, EPSG:2272, US survey feet) and
-`export/simplify.py`; networkx in `match/walk.py` and `match/path.py`
-(shortest paths along one street's OSM ways).
+Geometry: equirectangular metres from `geo.LocalProjection` for distances
+and `export/simplify.py`'s flat geometry (the page's `web/js/geo.js`
+measures the same way); shapely in `match/skipped.py` (with pyproj,
+EPSG:2272, US survey feet) and `export/simplify.py`; networkx in
+`match/walk.py` and `match/path.py` (shortest paths along one street's
+OSM ways).
 
 ## Stack
 
@@ -110,7 +114,8 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
   `feed` column; group and join on `(feed, id)`. The feeds have different
   column sets; only shared columns are loaded.
 - Read GTFS as strings (`infer_schema=False`), then cast known-numeric
-  columns. Traps: bus `route_id` mixes `124` and `L1`; rail `shape_id`s
+  columns: each loader's `*_SCHEMA` in `gtfs/load.py`, which tests import
+  to build frames (never copy it). Traps: bus `route_id` mixes `124` and `L1`; rail `shape_id`s
   have leading zeros (`001005`) and appear as `538_406` deep in the file.
 - The "bus" feed also holds trolleys (route_type 0), metro (1: L1, B1)
   and trackless trolleys (11). Filter modes by `route_type`, not `feed`.
@@ -139,6 +144,10 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
 
 ## Testing habits
 
+- Tests mirror `src/`: `tests/<package>/test_<module>.py` (pytest's
+  importlib mode, so names repeat across folders); the shared modules'
+  tests sit at the top of `tests/`. The page's tests are
+  `web/test/<module>.test.js`.
 - Compare whole outputs. Use realistic Philadelphia coordinates (lon
   ~ -75, lat ~ 40) and unequal counts, so swaps show; a "tie" in a float
   test must be binary-exact.
@@ -147,7 +156,8 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
   `(old, new)` pairs that each match exactly once, run pytest with
   `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX` per
   mutant (a stale `.pyc` silently tests the wrong code), and restore in
-  `finally`. Check a survivor before calling it equivalent.
+  `finally`. Check a survivor before calling it equivalent. JS the same
+  way, with `node --test web/test/*.test.js`.
 - A pure refactor passes the existing tests unchanged, and the real
   pipeline output stays byte-identical: run `tools/golden.sh` before and
   after (about 3.5 min, with the real data in `data/`; usage in its
@@ -168,7 +178,10 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
   `shot.mjs` and `steps.mjs` (headless Brave over CDP: screenshots,
   touch, insets, location; usage in each header), `shots.sh` (a
   before/after screenshot set), `golden.sh` (the pipeline's output,
-  for diffing a refactor).
+  for diffing a refactor). To refactor the page's DOM code, record a
+  `steps.mjs` run (taps, drags, hash links, Back, banners, reading state
+  with `eval`) before the change, check it repeats exactly, and diff it
+  after each step. Run them with Node 20's `--experimental-websocket`.
 
 ## More docs
 

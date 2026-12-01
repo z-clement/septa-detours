@@ -95,6 +95,7 @@ Tests and lint:
 uv run pytest
 node --test web/test/*.test.js cloudflare/trigger/*.test.js
 uv run ruff check . && uv run ruff format --check .
+uv run ty check
 ```
 
 The tests use saved real alerts (`tests/fixtures/`) and never touch the
@@ -109,14 +110,16 @@ src/septa_detours/   the pipeline: ingest/, parse/, match/, export/;
                      streets/), the shared types (model.py), where
                      files live (paths.py), the command (cli.py)
 web/                 the map page (index.html, js/, css/) and its tests
-tests/               pytest, with real alerts in tests/fixtures/
+tests/               pytest, one folder per package as in src/, with
+                     real alerts in tests/fixtures/
 docs/                architecture.md (how it works), development.md
                      (every command), operating.md (running the hosted
                      site), backlog.md (open work)
 cloudflare/trigger/  the Worker that starts the 15-minute job, and its
                      tests
 .github/             workflows/publish.yml (the 15-minute job),
-                     workflows/test.yml (CI), dependabot.yml
+                     workflows/test.yml (CI), workflows/streets.yml
+                     (rebuilds the street cache), dependabot.yml
 ```
 
 ## How it was built

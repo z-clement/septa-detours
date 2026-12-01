@@ -41,7 +41,8 @@ models in `src/septa_detours/model.py`:
 Shared modules, not stages, hold what several stages need: `gtfs/`
 (tables), `streets/` (the OSM street cache), `paths.py` (where files
 live and how they're named), `io.py` (atomic writes) and `geo.py`
-(distances). They never import a stage.
+(lon/lat types, the local projection, distances). They never import a
+stage.
 
 ## Never guess
 
@@ -118,9 +119,10 @@ out, but one the alert gives must match (`JFK Blvd` isn't `JFK
 Drive`). Matching is exact after that, never fuzzy; the same name in
 another town is ruled out by the distance to the route.
 
-Distances are equirectangular metres (`geo.py`): accurate to well under
-1% over a few kilometres. Only the skipped stretch uses a real
-projection.
+Distances, and the export's flat geometry, use one equirectangular
+projection (`geo.LocalProjection`): accurate to well under 1% over a few
+kilometres. The page's `web/js/geo.js` measures the same way. Only the
+skipped stretch uses a real projection (EPSG:2272).
 
 ## Reference data
 
@@ -165,8 +167,10 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
 
 - `main.js` wires everything; `data.js` fetches and checks the contract;
   `mapview.js` is the only module that uses MapLibre; `sidebar.js` and
-  `dom.js` build the sidebar. `format`, `routes`, `detours`, `state`,
-  `sheet` and `near` are pure and tested with `node --test`.
+  `dom.js` build the sidebar; `sheetview.js` (the mobile sheet),
+  `history.js` (the URL hash and Back) and `freshness.js` (the data's
+  age) wire their parts. `format`, `routes`, `detours`, `state`, `sheet`,
+  `near`, `geo` and `share` are pure and tested with `node --test`.
 - One store (`state.js`) holds the focused route, the selected detour,
   search, modes, the sheet and the clock; the URL hash mirrors the focus
   (`#route=bus-21&detour=<source_key>`), so links can be shared, and Back
