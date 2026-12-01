@@ -7,9 +7,10 @@ every item is done or moved to `backlog.md`.
 
 ## Where things stand (for a fresh session)
 
-Updated 2026-12-01 at commit `ac18951`. Done: the decisions, D1-D4, D6-D9,
-R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
-`CLAUDE.md`; the commands in `docs/development.md`; how it works in
+Updated 2026-12-01 at commit `ecf5ee8`. Done: the decisions, C1, C2,
+D1-D4, D6-D9, O2, O4, R1-R4, R6, R9-R14, T2, V2, V4, and V1 + D5 for all of
+`src/` (see the "Done log"). The working rules are in `CLAUDE.md`; the
+commands in `docs/development.md`; how it works in
 `docs/architecture.md`.
 
 - **Checks now:** ruff clean; 1875 pytest, 225 node tests; `uvx ty check`
@@ -20,13 +21,14 @@ R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
   and `diff -r` the `match`, `site` and `deploy` folders. Output is
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
-- **Next, in order:** V1 + D5 one package per commit (`parse/`,
-  `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`,
-  the shared modules done; next `web/js/`, `web/css/`,
-  `index.html`), folding in V4's bullets and the docstring parts of R6
-  (all done) and C2 (done). Then V3, C3; R5 + R6, R7; T3,
-  T4, T1, T5; O1, O3; R8 last; R15 optional. Finally delete this file
-  and the "cleanup in progress" note in `CLAUDE.md`.
+- **Next, in order:** V1 + D5 for the page: `web/js/` (one commit, or
+  a few: `main.js` is about 650 lines and R8 will split it later, so
+  trim it lightly), `web/css/app.css`, `web/index.html`; the D5 grep
+  under "Finding things" lists what's left (plan IDs like `D4`, `D6`,
+  `U3`, `M5`, "yours", dates). Then V3 (coordinate type aliases: a
+  model-adjacent change, flag it), C3; R5, R7; T3, T4, T1, T5; O1, O3; R8 last; R15 optional.
+  Finally delete this file and the "cleanup in progress" note in
+  `CLAUDE.md`.
 - **How the edits have been made:** small Python scripts in the
   scratchpad that apply exact `(old, new)` replacements, each asserted
   to match once, and write nothing unless all apply. When a file is
@@ -369,7 +371,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
   These are model changes, so flag them. The class name isn't in the JSON;
   the field names are.
-- [ ] **V4 (L) Stale or speculative docstrings:**
+- [x] **V4 (L) Stale or speculative docstrings:**
   - `ingest/__main__.py:17-18` talks about a future `septa-detours fetch`
     CLI. (Done in D2.)
   - `parse/notice.py:73-74` gives an issue order that leaves out the
