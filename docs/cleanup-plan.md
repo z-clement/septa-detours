@@ -21,7 +21,7 @@ R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
 - **Next, in order:** V1 + D5 one package per commit (`parse/`,
-  `match/`, `export/`, `ingest/` done; next `gtfs/` + `streets/`,
+  `match/`, `export/`, `ingest/`, `gtfs/` + `streets/` done; next
   `model.py`, the shared modules, then `web/js/`, `web/css/`,
   `index.html`), folding in V4's bullets and the docstring parts of R6
   (`match/__init__.py`, `gtfs/__init__.py`, `geo.py`) and C2
@@ -290,7 +290,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   imports shapely. `geo.py:6` says to use EPSG:2272 "if real precision is
   ever needed", and `skipped.py` already does. Fix with R5: state the rule
   as it really is. (`CLAUDE.md` is fixed, in D7, and `match/__init__.py`
-  in V1; left: `gtfs/__init__.py` and `geo.py`.)
+  and `gtfs/__init__.py` in V1; left: `geo.py`, with R5.)
 - [ ] **R7 (M) JS geometry duplication.** `web/js/routes.js:232-238`
   (`metresBetween`) hardcodes `6371008.8`, while `near.js:9` exports
   `EARTH_RADIUS_M`. `format.js:10` (`METRES_PER_MILE`) and `near.js:12`
@@ -345,7 +345,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`, the
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
-  Progress: `parse/`, `match/`, `export/`, `ingest/` done.
+  Progress: `parse/`, `match/`, `export/`, `ingest/`, `gtfs/`,
+  `streets/` done.
 - [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
@@ -378,7 +379,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
     the detour path (tier C) uses them too. (Done in V1, `parse/`.)
   - `gtfs/shapes.py` `shape_coordinates`: "and return in order" (a
     typo), and it doesn't say that duplicate `shape_pt_sequence` values
-    (invalid GTFS) keep an arbitrary order (from `notes/gtfs.md`).
+    (invalid GTFS) keep an arbitrary order (from `notes/gtfs.md`). (Done
+    in V1, `gtfs/`.)
 
 ### C: consistency
 
@@ -513,3 +515,4 @@ grep -rn '~~' docs
 - V1 + D5, match/: match: docstrings without tiers, dates or counts
 - V1 + D5, export/: export: no schema changelog or plan IDs in docstrings
 - V1 + D5, ingest/, C2: ingest: says it stores snapshots too
+- V1 + D5, gtfs/ + streets/: gtfs, streets: docstrings say what's true now

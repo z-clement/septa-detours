@@ -8,10 +8,8 @@ tables. This turns it into ``data/gtfs/bus/*.txt`` and
 
 The zip comes from the internet, so only flat table names are written
 (no paths, no hidden files), and the new tree replaces the old one only
-once both feeds have been extracted.
-
-``gtfs/`` never imports from a stage, so the raw directory and file
-naming are repeated here from ``ingest/gtfs.py`` on purpose.
+once both feeds have been extracted. Where releases live and how
+they're named: ``paths.py``.
 """
 
 import io

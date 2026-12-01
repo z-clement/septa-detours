@@ -14,18 +14,16 @@ def shape_coordinates(shapes: pl.DataFrame) -> pl.DataFrame:
         shapes: Output of ``load.load_shapes``.
 
     Returns:
-        A frame with columns ``feed``, ``shape_id``, and ``coordinates``,
-        where ``coordinates`` is a list of ``[lon, lat]`` pairs in
-        ``shape_pt_sequence`` order. That is GeoJSON order, not GTFS's
-        lat/lon column order.
-        Group order is maintained and return in order of first appearance.
+        A frame with columns ``feed``, ``shape_id`` and ``coordinates``:
+        one row per shape, in order of first appearance, with its
+        ``[lon, lat]`` pairs (GeoJSON order, not GTFS's lat/lon columns)
+        sorted by ``shape_pt_sequence``.
 
-    Edge cases:
-        - Points may not be stored in sequence order in the file.
-        - Group by ``feed`` as well as ``shape_id``: the same shape_id
-          could appear in both feeds and is unhandled.
-        - Sequence numbers can have gaps (e.g. 1, 2, 5); order by them,
-          don't index by them.
+    Points needn't be in sequence order in the file, and sequence numbers
+    can have gaps (1, 2, 5): they're sorted by, never indexed by. Grouped
+    by ``feed`` too, since a ``shape_id`` is only unique within a feed.
+    Duplicate ``shape_pt_sequence`` values (invalid GTFS) keep an
+    arbitrary order.
     """
     return shapes.group_by(["feed", "shape_id"], maintain_order=True).agg(
         coordinates=pl.concat_list(

@@ -18,8 +18,8 @@ from septa_detours.gtfs.load import Feed
 def route_shape_ids(trips: pl.DataFrame, feed: Feed, route_id: str) -> pl.DataFrame:
     """Return the distinct shapes used by one route's trips.
 
-    Many trips share a few shapes (route 21: 660 trips, 2 shapes), so the
-    result is deduplicated to one row per shape and direction.
+    Many trips share a few shapes, so the result is one row per shape and
+    direction.
 
     Args:
         trips: Output of ``load.load_trips``.
@@ -39,7 +39,7 @@ def route_shape_ids(trips: pl.DataFrame, feed: Feed, route_id: str) -> pl.DataFr
           give an empty frame. This function can't tell them apart (that
           needs ``routes``); the caller decides whether empty is an error.
         - ``shape_id`` is optional in GTFS; trips with a null ``shape_id``
-          have nothing to draw and should be dropped.
+          have nothing to draw and are dropped.
         - The same ``route_id`` could exist in both feeds; filter on
           ``feed`` too.
         - Null ``direction_id`` is grouped as its own value.

@@ -54,8 +54,8 @@ _M_PER_DEG_LON_AT_EQUATOR = 111_320.0
 def combine_street_ways(frames: Sequence[pl.DataFrame]) -> pl.DataFrame:
     """Stack ``read_street_ways`` frames, keeping one copy of each way.
 
-    A road crossing a state border is in both states' extracts (612 such
-    ways across PA/NJ/DE in the SEPTA area, 2026-11-24, all identical).
+    A road crossing a state border is in both states' extracts, the same
+    in each.
     Rows that are identical in every column collapse to their first
     appearance; everything else keeps input order (frame by frame, then
     row by row).
