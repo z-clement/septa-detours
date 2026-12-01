@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  SHEET_DRAG_MIN_PX,
   SHEET_FLICK_PX_PER_MS,
   SHEET_PEEK_PX,
   SHEET_START,
   SHEET_STOPS,
   SHEET_TAP_MIN_PX,
   dragVelocity,
+  draggedPx,
   nextStop,
   releasedSheet,
   sheetFractionAt,
@@ -175,4 +177,29 @@ test("releasedSheet: on a short landscape phone peek and half are one", () => {
   // Down from full: half, the next stop down (90 px, as tall as peek).
   assert.equal(releasedSheet(162, -2, LANDSCAPE), SHEET_STOPS.half);
   assert.equal(sheetPx(SHEET_STOPS.half, LANDSCAPE), sheetPx(SHEET_STOPS.peek, LANDSCAPE));
+});
+
+// --- draggedPx: at 844 px, half is 422, the limits 112 and 760 ---
+
+test("draggedPx: a press that hasn't moved SHEET_DRAG_MIN_PX is still a tap", () => {
+  const press = { startY: 430, startPx: 422, dragging: false };
+  assert.equal(draggedPx(press, 430 - (SHEET_DRAG_MIN_PX - 1), 844), null);
+  assert.equal(draggedPx(press, 430 + (SHEET_DRAG_MIN_PX - 1), 844), null);
+  assert.equal(draggedPx(press, 430 - SHEET_DRAG_MIN_PX, 844), 422 + SHEET_DRAG_MIN_PX);
+});
+
+test("draggedPx: the sheet follows the finger, up and down", () => {
+  const press = { startY: 430, startPx: 422, dragging: false };
+  assert.equal(draggedPx(press, 330, 844), 522);
+  assert.equal(draggedPx(press, 530, 844), 322);
+});
+
+test("draggedPx: once dragging, any move counts", () => {
+  assert.equal(draggedPx({ startY: 430, startPx: 422, dragging: true }, 428, 844), 424);
+});
+
+test("draggedPx: kept between the lowest and highest heights", () => {
+  const press = { startY: 430, startPx: 422, dragging: true };
+  assert.equal(draggedPx(press, 0, 844), 760);
+  assert.equal(draggedPx(press, 844, 844), 112);
 });

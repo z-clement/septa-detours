@@ -104,6 +104,30 @@ export function nextStop(fraction, viewportHeight) {
   return above ?? SHEET_STOPS.peek;
 }
 
+/** How far a press on the sheet's header moves before it's a drag, not a tap. */
+export const SHEET_DRAG_MIN_PX = 6;
+
+/**
+ * The sheet's height while a finger drags it, or null while the press is
+ * still a tap (it hasn't moved `SHEET_DRAG_MIN_PX` yet).
+ *
+ * Once it's a drag, any move counts, even back near where it started.
+ *
+ * @param {{startY: number, startPx: number, dragging: boolean}} drag where
+ *   the press started (clientY, the sheet's height then), and whether it
+ *   is a drag already
+ * @param {number} y the pointer's clientY now
+ * @param {number} viewportHeight
+ * @returns {number | null}
+ */
+export function draggedPx({ startY, startPx, dragging }, y, viewportHeight) {
+  const rise = startY - y;
+  if (!dragging && Math.abs(rise) < SHEET_DRAG_MIN_PX) {
+    return null;
+  }
+  return sheetPx((startPx + rise) / viewportHeight, viewportHeight);
+}
+
 /** A release at least this fast (px per ms, about 500 px/s) is a flick. */
 export const SHEET_FLICK_PX_PER_MS = 0.5;
 
