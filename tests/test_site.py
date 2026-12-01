@@ -20,6 +20,7 @@ from septa_detours.export.site import (
     MODE_ORDER,
     RouteShape,
     detour_object,
+    is_route_key,
     lines_bounds,
     network_collection,
     paths_collection,
@@ -143,6 +144,30 @@ UNSAFE_ROUTE_IDS = ["", "21 ", "a b", "../21", "21/x", "a.b", "\u00fc", "21\n"]
 def test_route_key_rejects_unsafe_ids(route_id: str) -> None:
     with pytest.raises(ValueError, match="not safe to use as a key"):
         route_key("bus", route_id)
+
+
+@pytest.mark.parametrize(
+    ("feed", "route_id"),
+    [("bus", "21"), ("bus", "T_BUS"), ("rail", "AIR"), ("bus", "a-b")],
+)
+def test_is_route_key_of_route_keys(feed: Feed, route_id: str) -> None:
+    assert is_route_key(route_key(feed, route_id))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "tram-1",  # not a feed
+        "BUS-21",  # feeds are lowercase
+        "bus21",
+        "bus",
+        "",
+        "bus-21.json",
+        *(f"bus-{route_id}" for route_id in UNSAFE_ROUTE_IDS),
+    ],
+)
+def test_is_route_key_rejects(text: str) -> None:
+    assert not is_route_key(text)
 
 
 # Real-looking coordinates, all different, so a lon/lat or min/max swap shows.

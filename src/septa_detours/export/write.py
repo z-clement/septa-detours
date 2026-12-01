@@ -6,10 +6,10 @@ atomically. ``web/data/`` is pipeline output, gitignored.
 """
 
 import json
-import re
 from collections.abc import Mapping
 from pathlib import Path
 
+from septa_detours.export.site import is_route_key
 from septa_detours.io import write_bytes_atomic
 from septa_detours.paths import WEB_DATA_DIR
 
@@ -25,9 +25,6 @@ SITE_FILES = frozenset(
 )
 """The contract's fixed files (``export/contract.py``); route details go in
 ``routes/<key>.json``."""
-
-_ROUTE_FILE = re.compile(r"(?:bus|rail)-[A-Za-z0-9_-]+\.json")
-"""A route detail file's name: ``<feed>-<route_id>.json``."""
 
 
 def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[Path]:
@@ -77,7 +74,7 @@ def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[P
     if routes_dir.is_dir():
         for path in routes_dir.iterdir():
             stale = f"routes/{path.name}" not in encoded
-            if stale and path.is_file() and _ROUTE_FILE.fullmatch(path.name):
+            if stale and path.is_file() and _is_route_file(path.name):
                 path.unlink()
     return written
 
@@ -87,7 +84,12 @@ def _is_site_file(name: str) -> bool:
     if name in SITE_FILES:
         return True
     folder, _, file_name = name.partition("/")
-    return folder == "routes" and _ROUTE_FILE.fullmatch(file_name) is not None
+    return folder == "routes" and _is_route_file(file_name)
+
+
+def _is_route_file(name: str) -> bool:
+    """Whether ``name`` is a route detail file's: ``<route key>.json``."""
+    return name.endswith(".json") and is_route_key(name.removesuffix(".json"))
 
 
 def _encode_json(value: object) -> bytes:

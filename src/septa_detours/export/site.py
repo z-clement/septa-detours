@@ -37,7 +37,7 @@ from septa_detours.export.simplify import (
     round_line,
     simplify_line,
 )
-from septa_detours.gtfs.load import Feed
+from septa_detours.gtfs.load import ALL_FEEDS, Feed
 from septa_detours.model import DailyHours, Detour, StartPoint
 from septa_detours.paths import snapshot_time
 
@@ -55,7 +55,8 @@ _MODES_BY_ROUTE_TYPE: Final[dict[int, Mode]] = {
 _NUMBER = re.compile(r"[0-9]+")
 
 _SAFE_ROUTE_ID = re.compile(r"[A-Za-z0-9_-]+")
-"""Same rule as ``write.py``'s (a test checks they agree)."""
+"""The characters a ``route_id`` may have to become a key (file names, the
+URL). Every SEPTA ``route_id`` fits: this guards against future data."""
 
 DETAIL_TOLERANCE_M: Final = 2.0
 """``simplify_line`` tolerance for a focused route's shapes (plan D2)."""
@@ -116,6 +117,12 @@ def route_key(feed: Feed, route_id: str) -> str:
     if not _SAFE_ROUTE_ID.fullmatch(route_id):
         raise ValueError(f"route_id {route_id!r} is not safe to use as a key")
     return f"{feed}-{route_id}"
+
+
+def is_route_key(text: str) -> bool:
+    """Whether ``text`` is a key ``route_key`` could give, e.g. ``bus-21``."""
+    feed, _, route_id = text.partition("-")
+    return feed in ALL_FEEDS and _SAFE_ROUTE_ID.fullmatch(route_id) is not None
 
 
 def lines_bounds(lines: Iterable[Sequence[Sequence[float]]]) -> Bounds:

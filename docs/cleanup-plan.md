@@ -226,7 +226,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   extract and GTFS release names, which had the same writer/reader
   copies. `test_site.py:151` is R3's `_SAFE_ROUTE_ID` check, not a
   snapshot one: it stays for R3.)
-- [ ] **R3 (H) `_SAFE_ROUTE_ID` appears twice within one stage**
+- [x] **R3 (H) `_SAFE_ROUTE_ID` appears twice within one stage**
   (`export/site.py:56` and `export/write.py:33`). The `write.py` copy is
   used only by `route_geojson_path`, so R4 removes it; otherwise import
   it. Also, `_ROUTE_FILE` (`write.py:48`) hardcodes `bus|rail`; derive it
@@ -455,3 +455,4 @@ grep -rn '~~' docs
 - R1: paths: one home for every default path
 - R2, R10: paths: one definition of each file name, and newest()
 - R4, R12: export: remove the export route debugging command
+- R3: export: one rule for route keys, route files follow it
