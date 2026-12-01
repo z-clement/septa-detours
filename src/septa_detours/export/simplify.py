@@ -19,6 +19,7 @@ from septa_detours.export.geojson import Position
 from septa_detours.geo import (
     EARTH_RADIUS_M,
     Line,
+    LocalProjection,
     LonLat,
     distance_to_line_m,
     distance_to_segment,
@@ -60,7 +61,7 @@ def simplify_line(line: Line, tolerance_m: float) -> list[Position]:
     if not tolerance_m >= 0:
         raise ValueError(f"tolerance_m must be >= 0, got {tolerance_m}")
 
-    flat = _to_metres(line)
+    flat = LocalProjection.around(line).to_metres(line)
     keep = [False] * len(line)
     keep[0] = keep[-1] = True
     # Index ranges still to split; a stack instead of recursion, so long
@@ -112,20 +113,6 @@ def round_line(line: Line, decimals: int) -> list[Position]:
     if len(rounded) == 1:
         rounded.append(rounded[0].copy())
     return rounded
-
-
-def _to_metres(line: Line) -> list[tuple[float, float]]:
-    """Project to flat metres from the first point, scaled at the mean latitude."""
-    origin_lon, origin_lat = line[0][0], line[0][1]
-    mean_lat = sum(point[1] for point in line) / len(line)
-    scale = math.cos(math.radians(mean_lat))
-    return [
-        (
-            math.radians(point[0] - origin_lon) * scale * EARTH_RADIUS_M,
-            math.radians(point[1] - origin_lat) * EARTH_RADIUS_M,
-        )
-        for point in line
-    ]
 
 
 def _distance_to_chord(
@@ -318,7 +305,8 @@ def _nearest_xy(kept: BaseGeometry, end: Point) -> tuple[float, float]:
 def _length_m(line: Line) -> float:
     """A line's length in metres (projected once, like ``simplify_line``)."""
     return sum(
-        math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(_to_metres(line))
+        math.hypot(b[0] - a[0], b[1] - a[1])
+        for a, b in pairwise(LocalProjection.around(line).to_metres(line))
     )
 
 

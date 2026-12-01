@@ -2,7 +2,12 @@ import math
 
 import pytest
 
-from septa_detours.geo import EARTH_RADIUS_M, distance_to_line_m, metres_between
+from septa_detours.geo import (
+    EARTH_RADIUS_M,
+    LocalProjection,
+    distance_to_line_m,
+    metres_between,
+)
 
 # Near 17th & Washington.
 LON, LAT = -75.1716, 39.9385
@@ -100,3 +105,41 @@ def test_metres_between_diagonal_uses_the_mean_latitude() -> None:
 def test_metres_between_is_symmetric_and_takes_tuples() -> None:
     a, b = (LON, LAT), (LON + 0.003, LAT - 0.002)
     assert metres_between(a, b) == metres_between(b, a)
+
+
+# LocalProjection: x east, y north, metres from the origin.
+
+
+def test_projection_puts_the_origin_at_zero() -> None:
+    projection = LocalProjection((LON, LAT), LAT + 0.01)
+    assert projection.to_metres([[LON, LAT]]) == [(0.0, 0.0)]
+    assert projection.to_lon_lat([(0.0, 0.0)]) == [[LON, LAT]]
+
+
+def test_projection_x_is_east_y_is_north() -> None:
+    projection = LocalProjection((LON, LAT), LAT)
+    [(x, y)] = projection.to_metres([(LON - 0.001, LAT + 0.002)])
+    assert x == pytest.approx(-0.001 * DEGREE_M * math.cos(math.radians(LAT)), rel=1e-9)
+    assert y == pytest.approx(0.002 * DEGREE_M, rel=1e-9)
+
+
+def test_projection_scales_longitude_at_scale_lat_not_the_origin() -> None:
+    # At 60 N a degree of longitude is half the equator's.
+    projection = LocalProjection((LON, LAT), 60.0)
+    [(x, y)] = projection.to_metres([(LON + 0.001, LAT)])
+    assert x == pytest.approx(0.001 * DEGREE_M * 0.5, rel=1e-9)
+    assert y == 0
+
+
+def test_projection_round_trips() -> None:
+    projection = LocalProjection((LON, LAT), LAT + 0.01)
+    points = [[LON + 0.003, LAT - 0.002], [LON - 0.0105, LAT + 0.0071]]
+    back = projection.to_lon_lat(projection.to_metres(points))
+    assert back == [pytest.approx(point, abs=1e-12) for point in points]
+
+
+def test_projection_around_starts_at_the_first_point_scaled_at_the_mean() -> None:
+    points = [(LON, LAT), (LON + 0.01, LAT + 0.01), (LON + 0.02, LAT + 0.05)]
+    projection = LocalProjection.around(points)
+    assert projection.origin == (LON, LAT)
+    assert projection.scale_lat == pytest.approx(LAT + 0.02, abs=1e-12)
