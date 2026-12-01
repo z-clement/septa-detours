@@ -35,10 +35,11 @@ jobs:
     env:
       UV_NO_SYNC: "1" # `uv run` uses what `uv sync` built (no dev tools)
     steps:
-      - uses: actions/checkout@v7
+      # Actions are pinned to commits, not tags (a tag can be moved);
+      # Dependabot updates the pin and its version comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # setup-uv publishes no major tags since v8: pin an exact release.
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -49,7 +50,7 @@ jobs:
       # cache is restored by prefix; `ingest gtfs` downloads only when the
       # release in effect isn't the cached one.
       - name: Restore GTFS cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw/gtfs
           key: gtfs-restore-newest # never an exact hit: restore-keys decides
@@ -77,7 +78,7 @@ jobs:
 
       - name: Save GTFS cache (new release only)
         if: steps.gtfs.outputs.save_key != ''
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw/gtfs
           key: ${{ steps.gtfs.outputs.save_key }}
@@ -100,9 +101,9 @@ jobs:
           uv run septa-detours export site
           uv run septa-detours export deploy _site
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
 
@@ -112,7 +113,7 @@ jobs:
       - name: Deploy to Pages
         id: deployment
         continue-on-error: true
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       - name: Wait before retrying the deploy
         if: steps.deployment.outcome == 'failure'
@@ -121,7 +122,7 @@ jobs:
       - name: Deploy to Pages (retry)
         id: deployment_retry
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       # After the deploy, and allowed to fail: a git problem (e.g. two runs
       # racing) must never keep riders on old data. The next run stores its

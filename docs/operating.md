@@ -31,11 +31,11 @@ together, and the data sources' terms: `architecture.md`, "Hosting".
   chores".
 - **`test`** (`.github/workflows/test.yml`), on every push to `main` and
   every pull request: ruff, pytest, `node --test web/test/*.test.js` and
-  `cloudflare/trigger/*.test.js`.
+  `cloudflare/trigger/*.test.js`, then ty (not blocking yet).
 - **Dependabot** (`.github/dependabot.yml`): one grouped pull request
   for action updates (weekly) and one for Python packages (monthly).
-  Merge when `test` is green. `astral-sh/setup-uv` is pinned to an exact
-  version (it publishes no major tags), in both workflows.
+  Merge when `test` is green. Every action is pinned to a commit, with
+  its release in a comment; Dependabot's pull requests update both.
 
 ## Is it working?
 
