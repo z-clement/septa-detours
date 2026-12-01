@@ -6,9 +6,6 @@ notices, parses their text, matches them to GTFS routes and OpenStreetMap
 streets, and publishes the result as a static site. `README.md` covers
 what it does and how to run it.
 
-**A cleanup is in progress**: `docs/cleanup-plan.md` holds its items,
-decisions, order and progress.
-
 ## Working rules
 
 - **Small, reviewable steps.** Before writing, say briefly what you're
@@ -152,8 +149,10 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
   mutant (a stale `.pyc` silently tests the wrong code), and restore in
   `finally`. Check a survivor before calling it equivalent.
 - A pure refactor passes the existing tests unchanged, and the real
-  pipeline output stays byte-identical (`tools/golden.sh`, see
-  `docs/cleanup-plan.md`, "Checking a refactor").
+  pipeline output stays byte-identical: run `tools/golden.sh` before and
+  after (about 3.5 min, with the real data in `data/`; usage in its
+  header) and `diff -r` the two. If the output changes, show what changed
+  and ask before keeping it.
 - Pins break on purpose: adding a fixture changes parse's `NOT_COMPLETE`
   and `STOP_CLOSURES`, match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`,
   `NOT_NEAR_ROUTE` and `START_OUTCOMES`, and the fixture sweeps. Review

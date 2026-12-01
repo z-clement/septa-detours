@@ -134,4 +134,8 @@ snapshots`).
 
 ## Tooling
 
+- **Make ty blocking in CI.** `src/` has no diagnostics; the tests have
+  25 (`test_model.py` 18, mostly fields passed as `**dict`;
+  `test_notice.py` 3; `test_gtfs.py` 3; `test_geojson.py` 1). Fix them,
+  then drop `continue-on-error` from `test.yml`'s ty step.
 - **A progress line for the OSM download** (about 540 MB).
