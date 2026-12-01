@@ -1,29 +1,26 @@
-"""Export data for the web map: the whole site, one route, or the copy to publish.
+"""Export data for the web map: the whole site, or the copy to publish.
 
-Usage (from the repo root, since default paths are relative to it)::
+Usage (from the repo root)::
 
-    uv run python -m septa_detours.export site [detours.json]
-    uv run python -m septa_detours.export route bus 21
-    uv run python -m septa_detours.export deploy <out>
+    uv run septa-detours export site [detours.json]
+    uv run septa-detours export deploy <out>
 
-``site`` reads a ``match`` output (default: the newest
-``data/processed/detours-*.json``) plus both GTFS feeds and writes the
-data contract (``export/contract.py``) to ``web/data/``, which the map
-page reads. ``route`` writes ``web/data/<feed>-<route_id>.geojson`` (a
-debugging tool; the page doesn't read it). ``deploy`` copies ``web/`` (data
-included) to a new folder as it's published, with versioned code URLs
-(``export/deploy.py``). Glue only: every decision
-about *what* goes in a file lives in ``gtfs/`` and the ``export/``
-builders, and *how* it is written lives in ``export/write.py``.
+``site`` reads a ``match`` output (default: the newest in
+``data/processed/``) plus both GTFS feeds and writes the data contract
+(``export/contract.py``) to ``web/data/``, which the map page reads.
+``deploy`` copies ``web/`` (data included) to a new, empty folder as it's
+published, with versioned code URLs (``export/deploy.py``). Glue only:
+what goes in each file is decided in ``export/site.py``, how it's written
+in ``export/write.py``.
 
 Output: one ``wrote ...`` summary line on stdout.
 
 Exit codes:
-    0: file written.
+    0: files written.
     1: nothing written: a missing file (GTFS, detours, the page's data), a
        ``deploy`` folder that isn't empty, or data that can't be exported
-       (unknown route, no shapes, invalid detours, detours that disagree
-       with GTFS). ``error: ...`` on stderr.
+       (invalid detours, or detours that disagree with GTFS). ``error: ...``
+       on stderr.
     2: bad command-line arguments (argparse's own convention).
 """
 
@@ -32,14 +29,8 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import cast
 
 from septa_detours.export.deploy import build_site
-from septa_detours.export.geojson import (
-    join_route_lines,
-    route_feature_collection,
-    route_properties,
-)
 from septa_detours.export.site import (
     lines_bounds,
     network_collection,
@@ -53,11 +44,7 @@ from septa_detours.export.site import (
     starts_collection,
     status,
 )
-from septa_detours.export.write import (
-    route_geojson_path,
-    write_geojson,
-    write_site,
-)
+from septa_detours.export.write import write_site
 from septa_detours.gtfs.load import (
     ALL_FEEDS,
     Feed,
@@ -67,7 +54,6 @@ from septa_detours.gtfs.load import (
     load_shapes,
     load_trips,
 )
-from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.model import Detour, read_detours
 from septa_detours.paths import (
@@ -83,12 +69,7 @@ MATCH_COMMAND = "uv run septa-detours match"
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    """Build the argument parser: a ``site``, ``route`` or ``deploy`` command.
-
-    ``route``'s ``feed`` is limited to ``ALL_FEEDS`` via ``choices``, so a
-    typo is rejected by argparse (exit 2, usage message) before any GTFS
-    loads.
-    """
+    """Build the argument parser: a ``site`` or ``deploy`` command."""
     parser = argparse.ArgumentParser(
         prog="septa-detours export",
         description="Write data for the web map to web/data/.",
@@ -103,13 +84,6 @@ def _build_parser() -> argparse.ArgumentParser:
         help="match output to read (default: the newest in data/processed/).",
     )
 
-    route = commands.add_parser("route", help="Write one route's shapes.")
-    route.add_argument("feed", choices=ALL_FEEDS, help="GTFS feed to read.")
-    route.add_argument(
-        "route_id",
-        help="GTFS route_id (e.g. 21, L1); not always the public route name.",
-    )
-
     deploy = commands.add_parser(
         "deploy", help="Copy web/ to a new folder as it's published."
     )
@@ -119,44 +93,6 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     return parser
-
-
-def export_route(feed: Feed, route_id: str) -> Path:
-    """Load GTFS for ``feed`` and write one route's GeoJSON file.
-
-    Loads only ``feed``'s tables. Checks run cheapest-first, so bad input
-    fails before the expensive loads. Refuses to write an empty
-    FeatureCollection: a blank map gives no hint that something is wrong.
-
-    Args:
-        feed: Which GTFS feed the route lives in.
-        route_id: The route's GTFS ``route_id`` (e.g. ``"21"``).
-
-    Returns:
-        The path the GeoJSON was written to.
-
-    Raises:
-        ValueError: Unknown route (from ``route_properties``), a known
-            route with no shapes, or broken data caught downstream
-            (missing coordinates, bad ``route_id`` for a filename).
-    """
-    # Pure and instant: rejects an unsafe route_id before touching disk.
-    path = route_geojson_path(feed, route_id)
-
-    # routes.txt is tiny; an unknown route_id fails here, before trips/shapes.
-    route_props = route_properties(load_routes([feed]), feed, route_id)
-
-    route_shapes = route_shape_ids(load_trips([feed]), feed, route_id)
-    if route_shapes.is_empty():
-        msg = f"route {route_id!r} in feed {feed!r} has no shapes; nothing to map"
-        raise ValueError(msg)
-
-    # shapes.txt is the big one, so it loads last.
-    lines = join_route_lines(route_shapes, shape_coordinates(load_shapes([feed])))
-    collection = route_feature_collection(lines, route_props)
-
-    write_geojson(collection, path)
-    return path
 
 
 def find_latest_detours(root: Path = PROCESSED_DIR) -> Path:
@@ -292,14 +228,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "site":
             summary = export_site(args.detours_file or find_latest_detours())
-        elif args.command == "deploy":
+        else:
             version = build_site(args.web, args.out)
             count = sum(1 for path in args.out.rglob("*") if path.is_file())
             summary = f"wrote {count} files to {args.out} (code version {version})"
-        else:
-            # argparse types attributes as Any; `choices` guarantees a Feed.
-            feed = cast("Feed", args.feed)
-            summary = f"wrote {export_route(feed, args.route_id)}"
     except (FileNotFoundError, FileExistsError, ValueError) as exc:
         # Expected, explainable failures only. Anything else is a bug and
         # should surface with its full traceback.

@@ -230,8 +230,11 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   (`export/site.py:56` and `export/write.py:33`). The `write.py` copy is
   used only by `route_geojson_path`, so R4 removes it; otherwise import
   it. Also, `_ROUTE_FILE` (`write.py:48`) hardcodes `bus|rail`; derive it
-  from `gtfs.load.ALL_FEEDS`.
-- [ ] **R4 (M, decision 4) Remove the `export route` debugging command.**
+  from `gtfs.load.ALL_FEEDS`. (R4 removed the `write.py` copy. Left:
+  `_ROUTE_FILE` still repeats the route-id characters and hardcodes the
+  feeds. Plan: a public `site.is_route_key()` built on `_SAFE_ROUTE_ID`
+  and `ALL_FEEDS`; `write.py` checks for `<route key>.json`.)
+- [x] **R4 (M, decision 4) Remove the `export route` debugging command.**
   It covers: the `route` subcommand and `export_route` in
   `export/__main__.py`; `join_route_lines`, `route_properties` and
   `route_feature_collection` in `export/geojson.py`; `route_geojson_path`,
@@ -278,7 +281,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   with a different pattern. Fix: one helper in `paths.py`.
 - [ ] **R11 (L) `io.write_bytes_atomic` repeats `write_chunks_atomic`'s
   body.** Fix: `write_chunks_atomic([content], path)`.
-- [ ] **R12 (L) `export/site.py:29` imports the private
+- [x] **R12 (L) `export/site.py:29` imports the private
   `geojson._css_color`.** Fix: make it public (`css_color`).
 - [ ] **R13 (L) `skipped_collection(shapes=None)`**
   (`export/site.py:599-628`): only tests call it without `shapes`. Fix:
@@ -451,3 +454,4 @@ grep -rn '~~' docs
 - T2: cli: one septa-detours command for every package
 - R1: paths: one home for every default path
 - R2, R10: paths: one definition of each file name, and newest()
+- R4, R12: export: remove the export route debugging command

@@ -36,7 +36,6 @@ from septa_detours.export.site import (
     starts_collection,
     status,
 )
-from septa_detours.export.write import route_geojson_path
 from septa_detours.gtfs.load import Feed
 from septa_detours.model import (
     AffectedShape,
@@ -130,6 +129,7 @@ def test_names_that_are_not_plain_numbers_sort_as_text(name: str) -> None:
         ("bus", "21", "bus-21"),
         ("bus", "T_BUS", "bus-T_BUS"),
         ("rail", "AIR", "rail-AIR"),
+        ("bus", "a-b", "bus-a-b"),
     ],
 )
 def test_route_key(feed: Feed, route_id: str, key: str) -> None:
@@ -143,21 +143,6 @@ UNSAFE_ROUTE_IDS = ["", "21 ", "a b", "../21", "21/x", "a.b", "\u00fc", "21\n"]
 def test_route_key_rejects_unsafe_ids(route_id: str) -> None:
     with pytest.raises(ValueError, match="not safe to use as a key"):
         route_key("bus", route_id)
-
-
-@pytest.mark.parametrize("route_id", ["21", "L1_OWL", "a-b", *UNSAFE_ROUTE_IDS])
-def test_route_key_accepts_what_route_geojson_path_accepts(route_id: str) -> None:
-    # The pattern is duplicated from write.py on purpose; they must agree.
-    def accepted(build: Callable[[], object]) -> bool:
-        try:
-            build()
-        except ValueError:
-            return False
-        return True
-
-    assert accepted(lambda: route_key("bus", route_id)) == accepted(
-        lambda: route_geojson_path("bus", route_id)
-    )
 
 
 # Real-looking coordinates, all different, so a lon/lat or min/max swap shows.

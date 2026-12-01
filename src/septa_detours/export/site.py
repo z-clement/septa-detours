@@ -26,7 +26,7 @@ from septa_detours.export.geojson import (
     FeatureCollection,
     Position,
     Properties,
-    _css_color,  # private; same stage
+    css_color,
     line_feature,
     point_feature,
 )
@@ -176,8 +176,8 @@ def route_catalog(
             "short_name": _blank_to_none(row["route_short_name"]) or row["route_id"],
             "long_name": _blank_to_none(row["route_long_name"]),
             "mode": route_mode(row["route_type"]),
-            "color": _css_color(row["route_color"]),
-            "text_color": _css_color(row["route_text_color"]),
+            "color": css_color(row["route_color"]),
+            "text_color": css_color(row["route_text_color"]),
             "has_shapes": route_bounds is not None,
             "bounds": None
             if route_bounds is None

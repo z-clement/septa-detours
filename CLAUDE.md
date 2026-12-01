@@ -268,9 +268,6 @@ tools/           local helper scripts (gitignored): shot.mjs, headless
   `{network,starts,skipped,paths}.geojson`, `routes/<feed>-<route_id>.json` (one per
   route, 181); overwrites in place, deletes route files of routes gone
   from GTFS. Types: `export/contract.py`
-- Export one route's shapes (debugging tool, not used by the page):
-  `uv run python -m septa_detours.export route bus 21` ->
-  `web/data/bus-21.geojson`
 - Build the copy to publish (hosting): `uv run python -m
   septa_detours.export deploy <out>` -> `<out>/` = `web/` without
   `test/`, code in `js-<hash>/`, `css-<hash>/` (refuses a non-empty
