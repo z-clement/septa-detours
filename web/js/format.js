@@ -2,11 +2,10 @@
 //
 // PURE: no DOM, no `maplibregl`, no fetch, so `node --test` can run it.
 
+import { METRES_PER_MILE } from "./geo.js";
+
 /** Detour times are SEPTA local time; show them that way on any machine. */
 export const SEPTA_TIME_ZONE = "America/New_York";
-
-/** Metres in a mile. */
-const METRES_PER_MILE = 1609.344;
 
 /**
  * A distance for the list's "Near you" rows, in miles to one decimal:

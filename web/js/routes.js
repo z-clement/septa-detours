@@ -3,6 +3,7 @@
 // PURE: no DOM, no `maplibregl`, no fetch, so `node --test` can run it.
 
 import { detourState } from "./detours.js";
+import { metresBetween } from "./geo.js";
 
 /**
  * The routes with at least one matched detour, in catalog order.
@@ -228,14 +229,6 @@ export function withRouteLabels(collection, routes) {
  * marker: at the marker zooms (< 13) that's about a marker's width or
  * less. */
 export const MARKER_MERGE_M = 800;
-
-/** Approximate metres between two [lon, lat] points (equirectangular). */
-function metresBetween([lon1, lat1], [lon2, lat2]) {
-  const radians = Math.PI / 180;
-  const x = (lon2 - lon1) * radians * Math.cos(((lat1 + lat2) / 2) * radians);
-  const y = (lat2 - lat1) * radians;
-  return 6371008.8 * Math.hypot(x, y);
-}
 
 /**
  * The overview's markers: one per route per place, for its detours in

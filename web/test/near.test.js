@@ -3,17 +3,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { distanceToLineM } from "../js/geo.js";
 import {
   NEAR_MAX_M,
   autoLocateOutcome,
-  distanceToLineM,
   mayAskForLocation,
   nearbyRows,
   routesNear,
 } from "../js/near.js";
 
 // City Hall. Expected distances are geo.py's distance_to_line_m on the
-// same coordinates (the pipeline's method, which near.js follows).
+// same coordinates (the pipeline's method, which geo.js follows).
 const CITY_HALL = { lon: -75.1636, lat: 39.9524 };
 const WEST = [[-75.17, 39.95], [-75.17, 39.956]]; // 545.534 m
 const NEAR_WEST = [[-75.166, 39.948], [-75.166, 39.957]]; // 204.575 m
@@ -33,38 +33,6 @@ function network(lines) {
     })),
   };
 }
-
-test("distanceToLineM: matches geo.py to the millimetre", () => {
-  const cases = [
-    [WEST, 545.5342305892749],
-    [NEAR_WEST, 204.57533647052384],
-    [EAST, 1585.4588576507995],
-    [FAR_EAST, 1755.9383047095694],
-    [ONE_POINT, 400.30228884136574],
-    [PAST_THE_END, 1434.5901579873528], // nearest is the first vertex
-  ];
-  for (const [line, metres] of cases) {
-    assert.ok(Math.abs(distanceToLineM(CITY_HALL, line) - metres) < 0.001, `${line}: ${metres}`);
-  }
-});
-
-test("distanceToLineM: the nearest segment, not the nearest vertex", () => {
-  // A long line passing 204 m west, its vertices far north and south.
-  const long = [[-75.166, 39.9], [-75.166, 40.0]];
-  assert.ok(Math.abs(distanceToLineM(CITY_HALL, long) - 204.575) < 0.01);
-  // A bend: the second segment is the near one.
-  const bend = [[-75.2, 39.9], [-75.166, 39.948], [-75.166, 39.957]];
-  assert.ok(Math.abs(distanceToLineM(CITY_HALL, bend) - 204.575) < 0.01);
-});
-
-test("distanceToLineM: a repeated vertex is a zero-length segment, not NaN", () => {
-  const line = [[-75.1636, 39.956], [-75.1636, 39.956]];
-  assert.ok(Math.abs(distanceToLineM(CITY_HALL, line) - 400.302) < 0.001);
-});
-
-test("distanceToLineM: an empty line throws (a bug, not data)", () => {
-  assert.throws(() => distanceToLineM(CITY_HALL, []), RangeError);
-});
 
 test("NEAR_MAX_M is a mile", () => {
   assert.equal(NEAR_MAX_M, 1609.344);
