@@ -202,13 +202,10 @@ def distinct_pieces(
             raise ValueError(f"line {index} has {len(line)} point(s), needs 2")
     if not lines:
         return []
-    x_scale = _x_scale([point for line in lines for point in line])
+    projection = LocalProjection.around([point for line in lines for point in line])
 
     def to_metres(line: Line) -> LineString:
-        return _flat(line, x_scale)
-
-    def to_lon_lat(coords: Sequence[Sequence[float]]) -> list[Position]:
-        return _unflat(coords, x_scale)
+        return LineString(projection.to_metres(line))
 
     pieces: list[tuple[int, list[Position]]] = [
         (0, [[point[0], point[1]] for point in lines[0]])
@@ -226,7 +223,7 @@ def distinct_pieces(
                 coords.append(_nearest_xy(kept, last))
             if _at_edge(kept, first, tolerance_m):
                 coords.insert(0, _nearest_xy(kept, first))
-            pieces.append((index, to_lon_lat(coords)))
+            pieces.append((index, projection.to_lon_lat(coords)))
         kept = kept.union(shape)
     return pieces
 
@@ -258,37 +255,16 @@ def cut_along(
         no line has both.
     """
     for line in lines:
-        x_scale = _x_scale([*line, start, end])
-        drawn = _flat(line, x_scale)
-        first, last = (_flat_point(p, x_scale) for p in (start, end))
+        projection = LocalProjection.around([*line, start, end])
+        drawn = LineString(projection.to_metres(line))
+        first, last = (Point(xy) for xy in projection.to_metres([start, end]))
         if max(drawn.distance(first), drawn.distance(last)) > max_gap_m:
             continue
         from_along, to_along = drawn.project(first), drawn.project(last)
         if to_along <= from_along:
             continue
-        return _unflat(substring(drawn, from_along, to_along).coords, x_scale)
+        return projection.to_lon_lat(substring(drawn, from_along, to_along).coords)
     return None
-
-
-def _x_scale(points: Sequence[LonLat]) -> float:
-    """Metres per degree of longitude at the points' mean latitude."""
-    mean_lat = sum(point[1] for point in points) / len(points)
-    return _METRES_PER_DEGREE * math.cos(math.radians(mean_lat))
-
-
-def _flat(line: Line, x_scale: float) -> LineString:
-    """A ``[lon, lat]`` line in local flat metres (equirectangular)."""
-    return LineString([(p[0] * x_scale, p[1] * _METRES_PER_DEGREE) for p in line])
-
-
-def _flat_point(point: LonLat, x_scale: float) -> Point:
-    """A ``[lon, lat]`` point in local flat metres."""
-    return Point(point[0] * x_scale, point[1] * _METRES_PER_DEGREE)
-
-
-def _unflat(coords: Sequence[Sequence[float]], x_scale: float) -> list[Position]:
-    """Local flat metres back to ``[lon, lat]`` lists."""
-    return [[x / x_scale, y / _METRES_PER_DEGREE] for x, y in coords]
 
 
 def _at_edge(kept: BaseGeometry, end: Point, tolerance_m: float) -> bool:
