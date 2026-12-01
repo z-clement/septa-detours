@@ -85,6 +85,18 @@ snapshots`).
   change that changes every key), or a page-side id (`source_key` plus
   an index).
 
+## Export
+
+- **A skipped stretch can be cut around a loop.** `cut_along`
+  (`export/simplify.py`) cuts the stretch from the drawn route line at
+  the points nearest its two ends; where the line passes an end twice,
+  which pass is nearest can turn on float rounding. Bus 96's stretch in
+  `2026-11-27T160311Z` (`488705e67d55da63`) was drawn 4.6 km around a
+  loop for a 2.1 km stretch until a rounding change happened to pick the
+  other pass. Option: of the possible cuts, keep the one whose length is
+  closest to the match stage's stretch, or draw that stretch itself when
+  none is close.
+
 ## Data
 
 - **A parse-failure report**, once more snapshots are stored: run parse
