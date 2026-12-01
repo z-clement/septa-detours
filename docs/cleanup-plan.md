@@ -13,6 +13,10 @@ D1-D4, D6-D9, O2, O4, R1-R4, R6, R9-R14, T2, V2, V4, and V1 + D5 for all of
 commands in `docs/development.md`; how it works in
 `docs/architecture.md`.
 
+- **Not pushed:** the cleanup commits are local (the user pushes). The
+  first push changes `publish.yml` to `uv run septa-detours ...` (T2):
+  watch the first hosted run, and check that `docs/architecture.md`'s
+  Mermaid diagram renders on GitHub.
 - **Checks now:** ruff clean; 1875 pytest, 225 node tests; `uvx ty check`
   31 diagnostics (fewer than the audit's 52: removed tests took most).
 - **Golden baseline:** before touching code, take one at `HEAD` with
