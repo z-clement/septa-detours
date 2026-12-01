@@ -192,7 +192,7 @@ before the deploy, so the last good site stays up. GitHub's own schedule
 skips most runs, so a Cloudflare Worker (`cloudflare/trigger/`) is to
 start the job on time, with the schedule as a backup (it isn't deployed
 yet: see the backlog). The street cache comes from this repo's
-`reference` release.
+`reference` release, rebuilt by the hand-run `streets` workflow.
 
 Each snapshot that differs from the last is committed to the orphan
 `snapshots` branch, compared by git blob id without a checkout (the

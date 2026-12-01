@@ -33,6 +33,9 @@ together, and the data sources' terms: `architecture.md`, "Hosting".
   still matches the file. The repo it dispatches to is written into
   `worker.js` (`DISPATCH_URL`): a fork changes it there. Setting it up:
   "Routine chores".
+- **`streets`** (`.github/workflows/streets.yml`), run by hand: rebuilds
+  the street cache from fresh OSM extracts and replaces it, with its
+  description, in the `reference` release ("Routine chores").
 - **`test`** (`.github/workflows/test.yml`), on every push to `main` and
   every pull request: ruff, pytest, `node --test web/test/*.test.js` and
   `cloudflare/trigger/*.test.js`, then ty (not blocking yet).
@@ -96,23 +99,14 @@ together, and the data sources' terms: `architecture.md`, "Hosting".
      the Actions tab, and a successful event under the worker's cron
      events.
 - **Refreshing the street cache** (occasionally; OSM changes slowly):
-  1. `uv run septa-detours ingest osm` (~540 MB), then
-     `uv run septa-detours streets` (~30 s, ~1.2 GB RAM).
-  2. Check what it was built from:
-     `uv run python -c "from septa_detours.streets.cache import read_street_cache_info as r; print(r())"`.
-  3. On GitHub: Releases -> `reference` -> Edit. Delete
-     `streets.parquet`, upload the new
-     `data/processed/streets.parquet` (the website can't replace a file
-     in place), and update the extract dates in the description, which
-     must keep the ODbL notice:
-
-     > `streets.parquet`: street data derived from OpenStreetMap,
-     > © OpenStreetMap contributors, available under the Open Database
-     > License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
-     > Built from Geofabrik extracts pennsylvania-, new-jersey- and
-     > delaware-<YYMMDD> (<date>).
-
-     The next run uses it.
+  Actions -> streets -> "Run workflow" (branch `main`). It replaces
+  `streets.parquet` in the `reference` release and rewrites the
+  release's description (the ODbL notice, then the extracts it was
+  built from); the next `publish` run uses it. By hand, the same steps:
+  `uv run septa-detours ingest osm` and `uv run septa-detours streets`,
+  then `gh release upload reference data/processed/streets.parquet
+  --clobber`, and the description from
+  `streets.cache.release_notes(read_street_cache_info())`.
 - **Updating MapLibre** (`web/index.html`): the script and stylesheet
   carry `integrity` hashes, so a new version needs new ones (the command
   is in the comment there). Stay on v5 unless MapLibre is vendored

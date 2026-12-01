@@ -1,0 +1,58 @@
+# Rebuild the street cache from fresh OSM extracts and replace it in the
+# `reference` release, which `publish` downloads on every run. Run by hand
+# (Actions -> streets -> Run workflow) when OSM has changed enough to
+# matter; docs/operating.md, "Refreshing the street cache".
+
+name: streets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # replace the release's asset and description
+
+concurrency:
+  group: streets
+
+jobs:
+  streets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # ~540 MB of extracts, then ~1.2 GB of RAM to build
+    env:
+      UV_NO_SYNC: "1" # `uv run` uses what `uv sync` built (no dev tools)
+    steps:
+      # Actions are pinned to commits, not tags (a tag can be moved);
+      # Dependabot updates the pin and its version comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # gh uses GH_TOKEN below
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Install (Python from .python-version, locked dependencies)
+        run: uv sync --locked --no-dev
+
+      # The cache keeps the ways near SEPTA's stops, so it needs the GTFS.
+      - name: GTFS (the release in effect)
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # lifts the API's per-address limit
+        run: |
+          out=$(uv run septa-detours ingest gtfs)
+          echo "$out"
+          uv run septa-detours gtfs unpack "$(echo "$out" | cut -d' ' -f2)"
+
+      - name: Build the street cache
+        run: |
+          uv run septa-detours ingest osm
+          uv run septa-detours streets
+
+      - name: Replace it in the `reference` release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run python -c "from septa_detours.streets.cache import read_street_cache_info as info, release_notes; print(release_notes(info()), end='')" > notes.md
+          gh release upload reference data/processed/streets.parquet --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit reference --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"

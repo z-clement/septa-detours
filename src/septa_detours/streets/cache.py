@@ -160,6 +160,27 @@ class StreetCacheInfo:
     bbox: BBox
 
 
+ODBL_NOTICE = (
+    "`streets.parquet`: street data derived from OpenStreetMap, "
+    "© OpenStreetMap contributors, available under the Open Database "
+    "License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/"
+)
+"""The notice the ``reference`` release must carry: it redistributes OSM data."""
+
+
+def release_notes(info: StreetCacheInfo) -> str:
+    """The ``reference`` release's description for a cache: ODbL, then sources.
+
+    Raises:
+        ValueError: ``info`` names no sources (not a cache this code built).
+    """
+    if not info.sources:
+        raise ValueError("a street cache built from no extracts")
+    *rest, last = info.sources
+    names = f"{', '.join(rest)} and {last}" if rest else last
+    return f"{ODBL_NOTICE}\n\nBuilt from Geofabrik's {names}.\n"
+
+
 def write_street_cache(
     ways: pl.DataFrame, info: StreetCacheInfo, path: Path = STREET_CACHE
 ) -> None:

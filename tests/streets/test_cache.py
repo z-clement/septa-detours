@@ -17,6 +17,7 @@ from septa_detours.streets.cache import (
     find_latest_extract,
     read_street_cache,
     read_street_cache_info,
+    release_notes,
     service_bbox,
     write_street_cache,
 )
@@ -532,3 +533,38 @@ def test_find_latest_default_root(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     touch_all(tmp_path / RAW_OSM_DIR, "delaware-261124.osm.pbf")
     assert find_latest_extract("delaware") == RAW_OSM_DIR / "delaware-261124.osm.pbf"
+
+
+# --- release_notes ---------------------------------------------------------
+
+NOTICE = (
+    "`streets.parquet`: street data derived from OpenStreetMap, "
+    "\u00a9 OpenStreetMap contributors, available under the Open Database "
+    "License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/"
+)
+BBOX = (-76.0, 39.5, -74.5, 40.6)
+
+
+def test_release_notes_name_every_extract_in_order():
+    """Dates can differ between extracts, so no name is shortened."""
+    sources = (
+        "pennsylvania-261124.osm.pbf",
+        "new-jersey-261124.osm.pbf",
+        "delaware-261201.osm.pbf",
+    )
+    assert release_notes(StreetCacheInfo(sources, BBOX)) == (
+        f"{NOTICE}\n\nBuilt from Geofabrik's pennsylvania-261124.osm.pbf, "
+        "new-jersey-261124.osm.pbf and delaware-261201.osm.pbf.\n"
+    )
+
+
+def test_release_notes_one_extract():
+    info = StreetCacheInfo(("delaware-261124.osm.pbf",), BBOX)
+    assert release_notes(info) == (
+        f"{NOTICE}\n\nBuilt from Geofabrik's delaware-261124.osm.pbf.\n"
+    )
+
+
+def test_release_notes_without_sources_raise():
+    with pytest.raises(ValueError, match="no extracts"):
+        release_notes(StreetCacheInfo((), BBOX))
