@@ -11,13 +11,13 @@ carry their ``length_m``.
 """
 
 import itertools
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from typing import Literal
 
 import networkx as nx
 import polars as pl
 
-from septa_detours.geo import metres_between
+from septa_detours.geo import Line, LonLat, metres_between
 
 
 def street_graph(ways: pl.DataFrame, selected: pl.DataFrame) -> nx.Graph:
@@ -99,9 +99,7 @@ type Side = Literal["left", "right"]
 """Which way a turn goes (``model.Turn`` without ``"via"``)."""
 
 
-def turn_side(
-    incoming: Sequence[Sequence[float]], outgoing: Sequence[Sequence[float]]
-) -> Side | None:
+def turn_side(incoming: Line, outgoing: Line) -> Side | None:
     """Which way the bus turns where ``incoming`` ends and ``outgoing`` starts.
 
     Directions are read over ``TURN_LOOK_M``: from the first point at
@@ -135,7 +133,7 @@ def turn_side(
     return "left" if cross > 0 else "right"
 
 
-def _point_along(points: Sequence[Sequence[float]]) -> Sequence[float]:
+def _point_along(points: Line) -> LonLat:
     """The first point at least ``TURN_LOOK_M`` along ``points``, else the last."""
     walked = 0.0
     for previous, point in itertools.pairwise(points):

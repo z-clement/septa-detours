@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import polars as pl
 
+from septa_detours.geo import Line
 from septa_detours.gtfs.load import Feed
 from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
@@ -25,7 +26,7 @@ from septa_detours.model import (
     SkippedStretch,
 )
 
-type ShapeLines = Mapping[tuple[Feed, str], list[list[float]]]
+type ShapeLines = Mapping[tuple[Feed, str], Line]
 """``(feed, shape_id)`` -> the shape's ``[lon, lat]`` points, in order."""
 
 
@@ -157,9 +158,7 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
     )
 
 
-def _route_lines(
-    feed: Feed, route_id: str, reference: MatchReference
-) -> list[list[list[float]]]:
+def _route_lines(feed: Feed, route_id: str, reference: MatchReference) -> list[Line]:
     """Every shape of the route, both directions, each once, in trip order.
 
     Both directions: where a detour starts doesn't depend on which way the
@@ -174,7 +173,7 @@ def _path(
     notice: DetourNotice,
     start: RoutePoint | None,
     rejoin: RoutePoint | None,
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
     reference: MatchReference,
 ) -> DetourPath | None:
     """The detour's path (``path.detour_path``), or ``None`` without a start.

@@ -10,13 +10,13 @@ are measured *along* the shape, whose points run in travel order, so the
 stretch keeps the shape's direction.
 """
 
-from collections.abc import Sequence
 from functools import cache
 
 from pyproj import Transformer
 from shapely import LineString, Point
 from shapely.ops import substring
 
+from septa_detours.geo import Line
 from septa_detours.match.crossings import ROUTE_RADIUS_M
 from septa_detours.match.place import REJOIN_RADIUS_M
 
@@ -52,7 +52,7 @@ def _transformers() -> tuple[Transformer, Transformer]:
 
 
 def skipped_stretch(
-    line: Sequence[Sequence[float]],
+    line: Line,
     start: tuple[float, float],
     rejoin: tuple[float, float],
 ) -> list[list[float]] | None:

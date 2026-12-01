@@ -37,6 +37,7 @@ from septa_detours.export.simplify import (
     round_line,
     simplify_line,
 )
+from septa_detours.geo import Line
 from septa_detours.gtfs.load import ALL_FEEDS, Feed
 from septa_detours.model import DailyHours, Detour, RouteMatch, RoutePoint
 from septa_detours.paths import snapshot_time
@@ -131,7 +132,7 @@ def is_route_key(text: str) -> bool:
     return feed in ALL_FEEDS and _SAFE_ROUTE_ID.fullmatch(route_id) is not None
 
 
-def lines_bounds(lines: Iterable[Sequence[Sequence[float]]]) -> Bounds:
+def lines_bounds(lines: Iterable[Line]) -> Bounds:
     """The smallest ``([west, south], [east, north])`` box around every point.
 
     Raises:

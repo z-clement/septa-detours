@@ -1,4 +1,4 @@
-"""Approximate ground distances for lon/lat geometry (shared, not a stage).
+"""Lon/lat coordinate types and approximate ground distances (shared, not a stage).
 
 Equirectangular: points are projected to flat metres around a reference
 latitude. Accurate to well under 1% within a few kilometres, which suits
@@ -11,13 +11,19 @@ import math
 from collections.abc import Sequence
 from itertools import pairwise
 
+type LonLat = Sequence[float]
+"""One ``[lon, lat]`` point (GeoJSON order), as a list or a tuple."""
+
+type Line = Sequence[LonLat]
+"""``[lon, lat]`` points in order: a GTFS shape, a skipped stretch, a path."""
+
 EARTH_RADIUS_M = 6_371_008.8
 """Mean Earth radius (IUGG). With the equirectangular formula below,
 distances are within ~0.3% at Philadelphia's latitude: plenty for
 grouping, not for surveying."""
 
 
-def metres_between(p: Sequence[float], q: Sequence[float]) -> float:
+def metres_between(p: LonLat, q: LonLat) -> float:
     """Approximate ground distance between two ``[lon, lat]`` points, in metres.
 
     Equirectangular at the points' mean latitude, mean Earth radius.
@@ -28,9 +34,7 @@ def metres_between(p: Sequence[float], q: Sequence[float]) -> float:
     return EARTH_RADIUS_M * math.hypot(dx, dy)
 
 
-def distance_to_line_m(
-    lon: float, lat: float, line: Sequence[Sequence[float]]
-) -> float:
+def distance_to_line_m(lon: float, lat: float, line: Line) -> float:
     """Approximate ground distance from a point to a polyline, in metres.
 
     Args:

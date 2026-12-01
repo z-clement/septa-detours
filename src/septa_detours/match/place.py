@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 import polars as pl
 
+from septa_detours.geo import Line
 from septa_detours.match.crossings import (
     ROUTE_RADIUS_M,
     crossings_near_route,
@@ -29,7 +30,7 @@ def find_start_point(
     place: Location | None,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
 ) -> tuple[RoutePoint | None, tuple[str, ...]]:
     """Find the one street crossing where a detour starts, near its route.
 
@@ -85,7 +86,7 @@ def find_rejoin_point(
     steps: Sequence[Step],
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
 ) -> RoutePoint | None:
     """Find where a detour rejoins its route: its last two streets' crossing.
 

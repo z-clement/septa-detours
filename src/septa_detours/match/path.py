@@ -15,7 +15,7 @@ from typing import NamedTuple
 import networkx as nx
 import polars as pl
 
-from septa_detours.geo import distance_to_line_m
+from septa_detours.geo import Line, distance_to_line_m
 from septa_detours.match.crossings import find_crossings
 from septa_detours.match.place import REJOIN_RADIUS_M
 from septa_detours.match.streets import split_shared_ways, street_matches
@@ -61,7 +61,7 @@ def detour_path(
     rejoin: RoutePoint | None,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
 ) -> DetourPath | None:
     """Walk a detour's message from its start back onto its route.
 
@@ -204,7 +204,7 @@ def walk_to_route(
     corner: Iterable[int],
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
     rejoin_node: int | None,
 ) -> Leg | None:
     """Walk the last street from ``corner`` back onto the route.
@@ -257,7 +257,7 @@ def walk_lead_in(
     start: int,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
 ) -> Leg | None:
     """Walk the ``via`` street from where it leaves the route to the start.
 
@@ -300,9 +300,7 @@ def walk_lead_in(
     return _leg(graph, steps[0].street, nodes[::-1])
 
 
-def _near_route(
-    graph: nx.Graph, lines: Sequence[Sequence[Sequence[float]]]
-) -> set[int]:
+def _near_route(graph: nx.Graph, lines: Sequence[Line]) -> set[int]:
     """The nodes of ``graph`` within ``REJOIN_RADIUS_M`` of any of ``lines``."""
     return {
         node

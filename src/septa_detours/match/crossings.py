@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 import polars as pl
 
-from septa_detours.geo import distance_to_line_m, metres_between
+from septa_detours.geo import Line, distance_to_line_m, metres_between
 
 CROSSING_RADIUS_M = 100.0
 """Shared nodes this close (to any node already in a group) join it.
@@ -143,7 +143,7 @@ def _crossing(group: list[_Point]) -> Crossing:
 
 def crossings_near_route(
     crossings: Sequence[Crossing],
-    lines: Sequence[Sequence[Sequence[float]]],
+    lines: Sequence[Line],
     radius_m: float = ROUTE_RADIUS_M,
 ) -> tuple[Crossing, ...]:
     """Keep the crossings within ``radius_m`` of any of the route's lines.

@@ -16,7 +16,13 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points, substring
 
 from septa_detours.export.geojson import Position
-from septa_detours.geo import EARTH_RADIUS_M, distance_to_line_m, distance_to_segment
+from septa_detours.geo import (
+    EARTH_RADIUS_M,
+    Line,
+    LonLat,
+    distance_to_line_m,
+    distance_to_segment,
+)
 
 _METRES_PER_DEGREE = EARTH_RADIUS_M * math.pi / 180
 
@@ -24,9 +30,7 @@ type _Box = tuple[float, float, float, float]
 """``(west, south, east, north)`` in degrees."""
 
 
-def simplify_line(
-    line: Sequence[Sequence[float]], tolerance_m: float
-) -> list[Position]:
+def simplify_line(line: Line, tolerance_m: float) -> list[Position]:
     """Drop points that barely change a line's shape (Douglas-Peucker).
 
     Args:
@@ -78,7 +82,7 @@ def simplify_line(
     ]
 
 
-def round_line(line: Sequence[Sequence[float]], decimals: int) -> list[Position]:
+def round_line(line: Line, decimals: int) -> list[Position]:
     """Round coordinates to ``decimals`` places, dropping repeats it creates.
 
     Use after ``simplify_line``: rounding first would shift the points it
@@ -110,7 +114,7 @@ def round_line(line: Sequence[Sequence[float]], decimals: int) -> list[Position]
     return rounded
 
 
-def _to_metres(line: Sequence[Sequence[float]]) -> list[tuple[float, float]]:
+def _to_metres(line: Line) -> list[tuple[float, float]]:
     """Project to flat metres from the first point, scaled at the mean latitude."""
     origin_lon, origin_lat = line[0][0], line[0][1]
     mean_lat = sum(point[1] for point in line) / len(line)
@@ -133,9 +137,7 @@ def _distance_to_chord(
     )
 
 
-def covering_shapes(
-    lines: Mapping[str, Sequence[Sequence[float]]], tolerance_m: float = 20.0
-) -> list[str]:
+def covering_shapes(lines: Mapping[str, Line], tolerance_m: float = 20.0) -> list[str]:
     """Choose the shapes the overview map needs to draw one route-direction.
 
     Longest first, a shape is kept unless every one of its points is
@@ -169,7 +171,7 @@ def covering_shapes(
     longest_first = sorted(
         lines, key=lambda shape_id: _length_m(lines[shape_id]), reverse=True
     )
-    kept: list[tuple[str, Sequence[Sequence[float]], _Box]] = []
+    kept: list[tuple[str, Line, _Box]] = []
     for shape_id in longest_first:
         line = lines[shape_id]
         if not all(_is_drawn(point, kept, tolerance_m) for point in line):
@@ -178,7 +180,7 @@ def covering_shapes(
 
 
 def distinct_pieces(
-    lines: Sequence[Sequence[Sequence[float]]], tolerance_m: float = 20.0
+    lines: Sequence[Line], tolerance_m: float = 20.0
 ) -> list[tuple[int, list[Position]]]:
     """Draw one route-direction once: each line minus what's drawn before it.
 
@@ -215,7 +217,7 @@ def distinct_pieces(
         return []
     x_scale = _x_scale([point for line in lines for point in line])
 
-    def to_metres(line: Sequence[Sequence[float]]) -> LineString:
+    def to_metres(line: Line) -> LineString:
         return _flat(line, x_scale)
 
     def to_lon_lat(coords: Sequence[Sequence[float]]) -> list[Position]:
@@ -243,9 +245,9 @@ def distinct_pieces(
 
 
 def cut_along(
-    lines: Sequence[Sequence[Sequence[float]]],
-    start: Sequence[float],
-    end: Sequence[float],
+    lines: Sequence[Line],
+    start: LonLat,
+    end: LonLat,
     max_gap_m: float = 5.0,
 ) -> list[Position] | None:
     """The part of a drawn line from ``start`` to ``end``, on its own points.
@@ -281,18 +283,18 @@ def cut_along(
     return None
 
 
-def _x_scale(points: Sequence[Sequence[float]]) -> float:
+def _x_scale(points: Sequence[LonLat]) -> float:
     """Metres per degree of longitude at the points' mean latitude."""
     mean_lat = sum(point[1] for point in points) / len(points)
     return _METRES_PER_DEGREE * math.cos(math.radians(mean_lat))
 
 
-def _flat(line: Sequence[Sequence[float]], x_scale: float) -> LineString:
+def _flat(line: Line, x_scale: float) -> LineString:
     """A ``[lon, lat]`` line in local flat metres (equirectangular)."""
     return LineString([(p[0] * x_scale, p[1] * _METRES_PER_DEGREE) for p in line])
 
 
-def _flat_point(point: Sequence[float], x_scale: float) -> Point:
+def _flat_point(point: LonLat, x_scale: float) -> Point:
     """A ``[lon, lat]`` point in local flat metres."""
     return Point(point[0] * x_scale, point[1] * _METRES_PER_DEGREE)
 
@@ -313,14 +315,14 @@ def _nearest_xy(kept: BaseGeometry, end: Point) -> tuple[float, float]:
     return (joint.x, joint.y)
 
 
-def _length_m(line: Sequence[Sequence[float]]) -> float:
+def _length_m(line: Line) -> float:
     """A line's length in metres (projected once, like ``simplify_line``)."""
     return sum(
         math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(_to_metres(line))
     )
 
 
-def _widened_box(line: Sequence[Sequence[float]], tolerance_m: float) -> _Box:
+def _widened_box(line: Line, tolerance_m: float) -> _Box:
     """The line's bounding box, grown by at least ``tolerance_m`` on every side.
 
     A degree of longitude shrinks towards the poles, so the east-west
@@ -341,8 +343,8 @@ def _widened_box(line: Sequence[Sequence[float]], tolerance_m: float) -> _Box:
 
 
 def _is_drawn(
-    point: Sequence[float],
-    kept: Sequence[tuple[str, Sequence[Sequence[float]], _Box]],
+    point: LonLat,
+    kept: Sequence[tuple[str, Line, _Box]],
     tolerance_m: float,
 ) -> bool:
     """Whether ``point`` is within ``tolerance_m`` of any kept line."""
