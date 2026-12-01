@@ -7,17 +7,20 @@ every item is done or moved to `backlog.md`.
 
 ## Where things stand (for a fresh session)
 
-Updated 2026-12-01 at commit `1436c2a`. Done: the decisions, C1-C3,
-D1-D9, O2, O4, R1-R7, R9-R14, T2, V1-V4 (see the "Done log").
+Updated 2026-12-01 at commit `41bd465`. Done: the decisions, C1-C3,
+D1-D9, O2-O4, R1-R7, R9-R14, T1-T5, V1-V4 (see the "Done log").
 The working rules are in `CLAUDE.md`; the commands in
 `docs/development.md`; how it works in `docs/architecture.md`.
 
-- **Pushed** through this plan update, rebased onto Dependabot's httpx
-  0.29.0 bump (the user pushes; `git status` shows what's local). The
-  hosted run after T2 (`uv run septa-detours`) passed. Still to check:
+- **Pushed through `e2b2c36`** (the plan update before T3; the user
+  pushes; `git status` shows what's local). The hosted run after T2
+  (`uv run septa-detours`) passed. The first push of T5 runs the
+  workflows on commit-pinned actions: check `test` and the next
+  `publish`. Still to check:
   `docs/architecture.md`'s Mermaid diagram renders on GitHub.
-- **Checks now:** ruff clean; 1880 pytest, 228 node tests; `uvx ty check`
-  31 diagnostics (fewer than the audit's 52: removed tests took most).
+- **Checks now:** ruff clean; 1886 pytest, 228 node tests; `uv run ty
+  check` 25 diagnostics, all in tests (the audit's 52 included 6 in
+  `src/`, now fixed; removed tests took most of the rest).
 - **Golden baseline:** before touching code, take one at `HEAD` with
   `bash tools/golden.sh <scratchpad>/golden/base` (about 3.5 min; it
   needs the real data in `data/`), then after the change run it again
@@ -25,7 +28,7 @@ The working rules are in `CLAUDE.md`; the commands in
   deterministic (`generated_at` masked). Every refactor has been
   byte-identical except R5's second commit, whose change in output the
   user accepted (see its Done log line).
-- **Next, in order:** T3, T4, T1, T5; O1, O3; R8 last; R15 optional. Finally delete this file and the "cleanup in progress" note
+- **Next, in order:** O1; R8 last; R15 optional. Finally delete this file and the "cleanup in progress" note
   in `CLAUDE.md`. The D5 grep under "Finding things" now finds only
   example dates, route names (M1, D1, D2) and "decided in `site.py`".
 - **How the edits have been made:** small Python scripts in the
@@ -420,12 +423,12 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   every branch, so clone size keeps growing. Options: a separate data
   repo; release assets; or at least a `git clone --single-branch` note in
   the README.
-- [ ] **O3 (M, decision 9) The Worker is deployed by pasting it into the
+- [x] **O3 (M, decision 9) The Worker is deployed by pasting it into the
   Cloudflare dashboard**, its URL and repo are hardcoded
   (`cloudflare/trigger/worker.js`, `DISPATCH_URL`), and nothing checks
   that the deployed copy matches the file. Fix: `wrangler.toml` plus
   `wrangler deploy`, with the repo name as a variable; or keep the paste
-  and say so plainly.
+  and say so plainly. (Done: kept, and `operating.md` says so.)
 - [x] **O4 (L) Every default path is relative to the current directory**
   ("run from the repo root"). Fix with R1: resolve paths from the project
   root, or keep the rule and state it once in the README. (Decision 11:
@@ -433,7 +436,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ### T: tooling
 
-- [ ] **T1 (M, decision 9) ty isn't in the dev dependencies or CI** and
+- [x] **T1 (M, decision 9) ty isn't in the dev dependencies or CI** and
   reports 52 diagnostics: 6 in `src/septa_detours/streets/load.py`
   (osmium submodule imports and a union attribute), the rest in tests
   (`test_model.py` 18, `test_write.py` 13, `test_geojson.py` 9, ...).
@@ -441,12 +444,14 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   ones, and add a CI step (non-blocking at first). Or stop mentioning it.
   Then document how to run it (`uv run ty check`), and that the VS Code
   extension needs `.venv/bin/python` as the interpreter (dropped from
-  `CLAUDE.md` in D7), and update `CLAUDE.md`'s "Stack" line.
+  `CLAUDE.md` in D7), and update `CLAUDE.md`'s "Stack" line. (Done:
+  `ty==0.0.115`, no `[tool.ty]` section needed; `src/` has no
+  diagnostics; CI step non-blocking.)
 - [x] **T2 (M) A single CLI entry point** (`[project.scripts]`:
   `septa-detours ingest|gtfs|streets|match|export`) would shorten the
   README, the workflow and the docstrings. Do it before D1/D2 if
   possible, so the commands are documented once, in their final form.
-- [ ] **T3 (M) Tests sit in one flat folder of 44 files with inconsistent
+- [x] **T3 (M) Tests sit in one flat folder of 44 files with inconsistent
   names.** `test_site.py` (`export/site.py`) sits beside
   `test_export_site.py` (`export/__main__.py`'s `export_site`);
   `test_notice.py` (parse) beside `test_match_notice.py`; `test_routes.py`
@@ -455,17 +460,20 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   Watch for: `tests/` has no `__init__.py`, so files with the same name in
   different folders clash unless pyproject sets
   `addopts = "--import-mode=importlib"`. Also update the fixture paths in
-  `conftest.py` and CI's commands.
-- [ ] **T4 (L) `tests/conftest.py` copies the GTFS schemas** ("must match
+  `conftest.py` and CI's commands. (Done: `test_<module>_<part>.py` where
+  a module's tests were already split; CI needed no change.)
+- [x] **T4 (L) `tests/conftest.py` copies the GTFS schemas** ("must match
   what load_routes returns"). Fix: `gtfs/load.py` exposes one
-  `{column: dtype}` schema per table, and conftest imports it.
-- [ ] **T5 (L) Third-party actions are pinned to major tags**, in a
+  `{column: dtype}` schema per table, and conftest imports it. (Done: nine
+  copies in five files; `load_routes`, `load_trips` and `load_shapes` had
+  no test of their own, so they got one first.)
+- [x] **T5 (L) Third-party actions are pinned to major tags**, in a
   workflow with `contents: write`. Fix: pin to commit SHAs (Dependabot
   keeps them updated).
 
 ## Suggested order
 
-Steps 1-6 are done (see "Where things stand").
+Steps 1-7 are done, and O3 of step 8 (see "Where things stand").
 
 1. Ask the decisions (done; see "Decisions").
 2. **Rules first:** D6 (`backlog.md` becomes the home for status and
@@ -542,3 +550,10 @@ grep -rn '~~' docs
   (output changed, accepted: route pieces split slightly differently,
   bus 96's skipped stretch now right by luck; backlog: cut around a loop)
 - R7: web: one geo.js for the page's distances, as geo.py
+- T3: tests: mirror src/, one folder per package
+- T4: tests: pin load_routes, load_trips and load_shapes
+- T4: gtfs: one schema per table; tests import it instead of copying it
+- T1: streets: import osmium's submodules; say the filter yields ways
+- T1: deps: ty in the dev group, pinned, and in CI (not blocking yet)
+- T5: ci: pin every action to a commit
+- O3: docs: operating, the Worker is pasted into the dashboard
