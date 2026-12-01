@@ -1296,7 +1296,7 @@ def test_skipped_whole_output(notices) -> None:
         skipping(route_2[4], AIR_STRETCH, feed="rail", route_id="AIR"),
         skipping(route_2[0], ROUTE_2_SKIPPED),
     ]
-    assert skipped_collection([ROUTE_2, AIR], detours) == {
+    assert skipped_collection([ROUTE_2, AIR], detours, {}) == {
         "type": "FeatureCollection",
         "features": [
             stretch_feature(
@@ -1321,7 +1321,7 @@ def test_skipped_whole_output(notices) -> None:
 def test_skipped_properties_are_the_contract_ones(notices) -> None:
     assert SKIPPED_PROPERTIES == START_PROPERTIES
     detours = [skipping(notices("bus_route_2")[0], ROUTE_2_SKIPPED)]
-    [feature] = skipped_collection([ROUTE_2], detours)["features"]
+    [feature] = skipped_collection([ROUTE_2], detours, {})["features"]
     assert tuple(feature["properties"]) == SKIPPED_PROPERTIES
 
 
@@ -1331,7 +1331,7 @@ def test_skipped_rejects_a_route_not_in_the_catalog(notices) -> None:
     with pytest.raises(
         ValueError, match=f"{notice.source_key} is on unknown route 'bus-21'"
     ):
-        skipped_collection([ROUTE_2], detours)
+        skipped_collection([ROUTE_2], detours, {})
 
 
 # Route 2's SB shape along 17th; the stretch from match sits ~0.9 m east of

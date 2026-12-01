@@ -273,7 +273,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   parts are checked by eye or with the headless tools (`tools/`,
   gitignored; see `docs/notes/export-and-web.md`). This is the riskiest
   item: do it last, in steps.
-- [ ] **R9 (L) The "detour ... is on unknown route" check appears three
+- [x] **R9 (L) The "detour ... is on unknown route" check appears three
   times** in `export/site.py` (`route_catalog` ~199, `starts_collection`
   ~589, `_detour_lines` ~655). Fix: one helper.
 - [x] **R10 (L) `find_latest_snapshot` (`match/__main__.py`) and
@@ -283,7 +283,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   body.** Fix: `write_chunks_atomic([content], path)`.
 - [x] **R12 (L) `export/site.py:29` imports the private
   `geojson._css_color`.** Fix: make it public (`css_color`).
-- [ ] **R13 (L) `skipped_collection(shapes=None)`**
+- [x] **R13 (L) `skipped_collection(shapes=None)`**
   (`export/site.py:599-628`): only tests call it without `shapes`. Fix:
   make `shapes` required.
 - [ ] **R14 (L) `ingest/alerts.make_client` is also used for OSM and GTFS
@@ -456,3 +456,4 @@ grep -rn '~~' docs
 - R2, R10: paths: one definition of each file name, and newest()
 - R4, R12: export: remove the export route debugging command
 - R3: export: one rule for route keys, route files follow it
+- R9, R13: export: one unknown-route check; skipped_collection needs shapes

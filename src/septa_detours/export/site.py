@@ -4,7 +4,7 @@ Pure functions: no file I/O (that's ``write.py``).
 """
 
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Final, NamedTuple
 
@@ -38,7 +38,7 @@ from septa_detours.export.simplify import (
     simplify_line,
 )
 from septa_detours.gtfs.load import ALL_FEEDS, Feed
-from septa_detours.model import DailyHours, Detour, StartPoint
+from septa_detours.model import DailyHours, Detour, RouteMatch, StartPoint
 from septa_detours.paths import snapshot_time
 
 MODE_ORDER: Final[tuple[Mode, ...]] = ("metro", "trolley", "trackless", "bus", "rail")
@@ -199,11 +199,7 @@ def route_catalog(
     for detour in detours:
         if detour.match is None:
             continue
-        key = route_key(detour.match.feed, detour.match.route_id)
-        if key not in entries:
-            raise ValueError(
-                f"detour {detour.notice.source_key} is on unknown route {key!r}"
-            )
+        key = _known_route_key(detour, detour.match, entries)
         counts = entries[key]["detours"]
         counts["total"] += 1
         if detour.match.start_point is not None:
@@ -589,11 +585,7 @@ def starts_collection(
         match = detour.match
         if match is None or match.start_point is None:
             continue
-        key = route_key(match.feed, match.route_id)
-        if key not in colors:
-            raise ValueError(
-                f"detour {detour.notice.source_key} is on unknown route {key!r}"
-            )
+        key = _known_route_key(detour, match, colors)
         properties = _detour_properties(key, detour, colors[key])
         position = [match.start_point.lon, match.start_point.lat]
         features.append(point_feature(position, properties))
@@ -603,7 +595,7 @@ def starts_collection(
 def skipped_collection(
     catalog: Sequence[RouteEntry],
     detours: Sequence[Detour],
-    shapes: Mapping[str, Sequence[RouteShape]] | None = None,
+    shapes: Mapping[str, Sequence[RouteShape]],
 ) -> FeatureCollection:
     """Build ``skipped.geojson``: each detour's skipped stretch, all routes.
 
@@ -612,8 +604,8 @@ def skipped_collection(
         detours: The snapshot's detours; only those with a skipped stretch
             (``RouteMatch.skipped``) get a line.
         shapes: Output of ``route_shapes``: each stretch is cut from its
-            route's drawn pieces (``skipped_line``); ``None``: the
-            stretches as matched.
+            route's drawn pieces (``skipped_line``). A route missing from it
+            gets the stretch itself, as ``skipped_line`` does with no piece.
 
     Returns:
         One LineString per stretch (``skipped_line``), in snapshot order,
@@ -622,12 +614,11 @@ def skipped_collection(
     Raises:
         ValueError: As ``starts_collection``.
     """
-    pieces = shapes or {}
 
     def line_of(detour: Detour) -> list[Position] | None:
         match = detour.match
         key = None if match is None else route_key(match.feed, match.route_id)
-        return skipped_line(detour, pieces.get(key, ()) if key else ())
+        return skipped_line(detour, shapes.get(key, ()) if key else ())
 
     return _detour_lines(catalog, detours, line_of)
 
@@ -655,14 +646,24 @@ def _detour_lines(
         line = line_of(detour)
         if line is None or detour.match is None:
             continue
-        key = route_key(detour.match.feed, detour.match.route_id)
-        if key not in colors:
-            raise ValueError(
-                f"detour {detour.notice.source_key} is on unknown route {key!r}"
-            )
+        key = _known_route_key(detour, detour.match, colors)
         properties = _detour_properties(key, detour, colors[key])
         features.append(line_feature(line, properties))
     return {"type": "FeatureCollection", "features": features}
+
+
+def _known_route_key(detour: Detour, match: RouteMatch, known: Container[str]) -> str:
+    """The key of ``detour``'s matched route (``match``), which must be ``known``.
+
+    Raises:
+        ValueError: The route isn't in ``known``: the detours and GTFS
+            disagree, which must be loud, not silently dropped.
+    """
+    key = route_key(match.feed, match.route_id)
+    if key not in known:
+        msg = f"detour {detour.notice.source_key} is on unknown route {key!r}"
+        raise ValueError(msg)
+    return key
 
 
 def hours_object(hours: DailyHours | None) -> HoursObject | None:
