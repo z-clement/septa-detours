@@ -291,6 +291,16 @@ class AffectedShape(_Frozen):
     direction_id: DirectionId | None
 
 
+type Longitude = Annotated[float, Field(ge=-180, le=180)]
+"""WGS84 degrees. The bounds also reject NaN and infinity, which JSON can't hold."""
+
+type Latitude = Annotated[float, Field(ge=-90, le=90)]
+"""WGS84 degrees, bounded like ``Longitude``."""
+
+type Polyline = Annotated[tuple[tuple[Longitude, Latitude], ...], Field(min_length=2)]
+"""``(lon, lat)`` points (GeoJSON order); at least 2."""
+
+
 class StartPoint(_Frozen):
     """Where a detour leaves the regular route: one OSM street crossing.
 
@@ -298,19 +308,13 @@ class StartPoint(_Frozen):
         node_id: The OSM node standing for the crossing (a real node, so a
             later path search can start from it). Positive: real OSM data
             has no negative IDs.
-        lon: The node's longitude (WGS84 degrees).
-        lat: The node's latitude (WGS84 degrees).
-
-    The bounds also reject NaN and infinity, which JSON can't hold.
+        lon: The node's longitude.
+        lat: The node's latitude.
     """
 
     node_id: Annotated[int, Field(gt=0)]
-    lon: Annotated[float, Field(ge=-180, le=180)]
-    lat: Annotated[float, Field(ge=-90, le=90)]
-
-
-type Longitude = Annotated[float, Field(ge=-180, le=180)]
-type Latitude = Annotated[float, Field(ge=-90, le=90)]
+    lon: Longitude
+    lat: Latitude
 
 
 class SkippedStretch(_Frozen):
@@ -322,13 +326,11 @@ class SkippedStretch(_Frozen):
 
     Attributes:
         shape_id: The shape it was cut from.
-        line: ``(lon, lat)`` points (GeoJSON order), in the shape's travel
-            order; at least 2. Bounded like ``StartPoint``'s coordinates
-            (which also rejects NaN and infinity).
+        line: Its points, in the shape's travel order.
     """
 
     shape_id: CleanText
-    line: Annotated[tuple[tuple[Longitude, Latitude], ...], Field(min_length=2)]
+    line: Polyline
 
 
 class RouteMatch(_Frozen):
@@ -354,11 +356,10 @@ class RouteMatch(_Frozen):
         skipped: The route between the start and rejoin points,
             or ``None`` with no issue (either point unknown, or no
             affected shape gives a believable stretch).
-        path: Where the detour goes: the message's streets
-            walked from ``start_point`` to ``rejoin_point``
-            (``match/path.py``), ``(lon, lat)`` points in travel order, at
-            least 2, bounded like ``StartPoint``'s. ``None`` with no issue
-            when any step can't be walked without guessing.
+        path: Where the detour goes: the message's streets walked from
+            ``start_point`` to ``rejoin_point`` (``match/path.py``), in
+            travel order. ``None`` with no issue when any step can't be
+            walked without guessing.
         rejoin_by: How ``rejoin_point`` was found (``RejoinBy``), so the
             page can name it ("at Passyunk & 17th" vs "via Francis St").
             ``None`` without a rejoin (not checked against
@@ -375,9 +376,7 @@ class RouteMatch(_Frozen):
     start_point: StartPoint | None
     rejoin_point: StartPoint | None = None
     skipped: SkippedStretch | None = None
-    path: (
-        Annotated[tuple[tuple[Longitude, Latitude], ...], Field(min_length=2)] | None
-    ) = None
+    path: Polyline | None = None
     rejoin_by: RejoinBy | None = None
 
 
