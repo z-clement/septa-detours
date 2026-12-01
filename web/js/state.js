@@ -81,8 +81,8 @@ export function createState({ modes, now }) {
     // Focus a route (null: back to the overview), optionally selecting one
     // of its detours. No route means no detour: a detour is only ever
     // selected on its focused route. A route raises the mobile sheet to
-    // at least half, so its panel shows (decided); in the same update, so
-    // no listener ever sees the focus without the sheet. Back leaves the
+    // at least half, so its panel shows; in the same update, so no
+    // listener ever sees the focus without the sheet. Back leaves the
     // sheet as it is.
     focus(key, detour = null) {
       if (key === null) {
@@ -183,7 +183,7 @@ export function formatHash({ focus, selectedDetour }) {
  *
  * Route to route replaces the entry (Back still goes to the overview, not
  * through every route looked at), and so does closing a route: a closed
- * route is never an entry Back returns to (mobile plan M2).
+ * route is never an entry Back returns to.
  *
  * @param {string | null} from the focused route before
  * @param {string | null} to the focused route now

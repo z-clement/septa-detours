@@ -91,8 +91,8 @@ export function detouredNow(routes, now) {
  *
  * Groups come in `modeOrder`'s order, then any other mode in order of its
  * first route. With the default (no order given) that's every mode by its
- * first route, so grouping the whole catalog gives the order Python wrote
- * into routes.json (not repeated here). Pass that catalog order when
+ * first route, so grouping the whole catalog gives the order the export
+ * wrote into routes.json (not repeated here). Pass that catalog order when
  * grouping search results: ranking puts route K first for "k", which
  * mustn't move Buses above Metro. Only modes with routes get a group. A
  * mode that appears in two runs is still one group, its routes in order.
@@ -129,11 +129,11 @@ export function groupByMode(routes, modeOrder = []) {
  *
  * Order: routes whose `short_name` starts with the query first, then the
  * other matches, each in catalog order. So "k" puts route K before the
- * 61 routes with a "k" in their names (Frankford, Park, ...). Every
- * number match starts with the query, so numbers stay in catalog order.
+ * routes with a "k" in their names (Frankford, Park, ...). Every number
+ * match starts with the query, so numbers stay in catalog order.
  *
  * @param {object[]} routes routes.json
- * @param {string} query what the user typed
+ * @param {string} query the search box's text
  * @returns {object[]}
  */
 export function searchRoutes(routes, query) {
@@ -157,7 +157,7 @@ export function searchRoutes(routes, query) {
  * order kept. No modes on lists nothing, whatever the search.
  *
  * @param {object[]} routes routes.json
- * @param {string} query what the user typed
+ * @param {string} query the search box's text
  * @param {Set<string>} modes the modes whose chips are on
  * @returns {object[]}
  */
@@ -199,8 +199,8 @@ export function clickChoices(dots, lines) {
 
 /**
  * A copy of a detour feature collection (starts.geojson) whose features
- * also carry `label`: their route's short name ("49", "L1 OWL"), for the
- * map's route-number markers (UI plan B1).
+ * also carry `label`: their route's short name ("49", "L1 OWL"), shown
+ * beside each start dot on the overview.
  *
  * A feature whose route isn't in `routes` (shouldn't happen: export
  * checks) is labelled with its key, so it still shows. The input isn't
@@ -225,8 +225,8 @@ export function withRouteLabels(collection, routes) {
 }
 
 /** Detours of one route starting this close (metres) share one overview
- * marker (render sweep findings 1, 5): at the marker zooms (< 13) that's
- * about a marker's width or less. */
+ * marker: at the marker zooms (< 13) that's about a marker's width or
+ * less. */
 export const MARKER_MERGE_M = 800;
 
 /** Approximate metres between two [lon, lat] points (equirectangular). */
@@ -259,8 +259,8 @@ export function routeMarkers(features, keys, routes, mergeM = MARKER_MERGE_M) {
   const names = new Map(routes.map((route) => [route.key, route.short_name]));
   const markers = [];
   for (const { geometry, properties } of features) {
-    // Stop closures get no marker (mobile plan M8): zoomed out the map
-    // leads with detours; closures show from MARKER_ZOOM, as their own mark.
+    // Stop closures get no marker: zoomed out the map leads with detours;
+    // closures show from MARKER_ZOOM, as their own mark.
     if (!keys.has(properties.source_key) || properties.kind === "stop_closure") {
       continue;
     }

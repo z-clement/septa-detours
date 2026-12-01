@@ -1,5 +1,5 @@
-// Routes near the rider (mobile plan M5): the distance from a point to
-// each route's lines, for the list's "Near you" group.
+// Routes near the rider: the distance from a point to each route's
+// lines, for the list's "Near you" group.
 //
 // PURE: no DOM, no `maplibregl`, no fetch, so `node --test` can run it.
 // Distances are equirectangular, like the pipeline's `geo.py` (the same
@@ -8,7 +8,7 @@
 /** Mean Earth radius (IUGG), as in `geo.py`. */
 export const EARTH_RADIUS_M = 6_371_008.8;
 
-/** "Near": a mile (decided), in metres. */
+/** "Near": within a mile, in metres. */
 export const NEAR_MAX_M = 1609.344;
 
 /**
@@ -107,8 +107,8 @@ export function nearbyRows(near, shown) {
 }
 
 /**
- * Whether the page may ask for the rider's location on load (asked on
- * every load unless it's been refused: decided 2026-11-28).
+ * Whether the page may ask for the rider's location on load: on every
+ * load, unless it's been refused.
  *
  * False only when the Permissions API says "denied": asking again would
  * fail without a prompt. With no Permissions API (older Safari), or a

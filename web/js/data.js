@@ -47,9 +47,6 @@ export function versioned(path, version) {
  * `fresh`: ask the server before using a cached copy (`cache: "no-cache"`;
  * a cheap 304 when unchanged). Only status.json needs it: it's the one
  * file whose URL never changes, and it names the version of the rest.
- * (Seen before versioned URLs: `python -m http.server` sends no
- * Cache-Control, and the browser reused an old route file after a schema
- * bump; even Ctrl+Shift+R didn't clear it.)
  *
  * @param {string} url
  * @param {{fresh?: boolean}} [options]

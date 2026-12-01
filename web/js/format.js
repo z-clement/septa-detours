@@ -1,7 +1,6 @@
 // Text for the page: times, labels, plurals.
 //
-// PURE: no DOM, no `maplibregl`, no fetch. That keeps it runnable under
-// `node --test web/test/*.test.js` (see web/test/format.test.js).
+// PURE: no DOM, no `maplibregl`, no fetch, so `node --test` can run it.
 
 /** Detour times are SEPTA local time; show them that way on any machine. */
 export const SEPTA_TIME_ZONE = "America/New_York";
@@ -73,7 +72,8 @@ const MODE_LABELS = {
  * The sidebar heading for a mode: "Buses", "Regional Rail".
  *
  * A mode this page doesn't know (a newer export) shows as itself rather
- * than breaking the list; Python refuses unknown GTFS route types anyway.
+ * than breaking the list; the export refuses unknown GTFS route types
+ * anyway.
  *
  * @param {string} mode a routes.json `mode`
  * @returns {string}
@@ -115,9 +115,9 @@ export function routeLabel(route) {
 }
 
 /**
- * What the route panel's Share button shares (mobile plan M6): the
- * page's link (with the route, and the detour when one is selected) and
- * a line naming the route. Says whose page it is, not SEPTA's.
+ * What the route panel's Share button shares: the page's link (with the
+ * route, and the detour when one is selected) and a line naming the
+ * route. Says whose page it is, not SEPTA's.
  *
  * @param {object} route a routes.json entry
  * @param {string} url the page's address now
@@ -137,11 +137,10 @@ export function shareData(route, url) {
  * e.g. "127 detours as of Nov 27, 2026, 8:44 AM". A hand-named snapshot
  * has no fetch time, so its file name is shown instead.
  *
- * It used to go on "118 on the map, 28 without a location, 9 not matched
- * to a route" (status.json's `matched` / `placed`): read as internal on
- * the public site, and "on the map" overcounted, since the map draws only
- * the detours in effect (U1). The unmatched ones are still listed ("Not
- * on the map"), the unplaced ones in their route's panel.
+ * status.json's `matched` and `placed` counts aren't shown: the map draws
+ * only the detours in effect, so "on the map" would overcount. The
+ * unmatched detours are listed under "Not on the map", the unplaced ones
+ * in their route's panel.
  *
  * @param {object} status status.json
  * @returns {string}
@@ -176,8 +175,8 @@ export function loadErrorText(err, subject = "Detours") {
 }
 
 /**
- * How old the detours can get before the page warns (hosting plan step 3).
- * The job runs every 15 minutes and GitHub's timer can run 5-15 minutes
+ * How old the detours can get before the page warns. The job runs every
+ * 15 minutes and GitHub's timer can run 5-15 minutes
  * late, so an hour means several runs in a row didn't publish.
  */
 export const STALE_AFTER_MS = 60 * 60_000;
@@ -230,7 +229,7 @@ export function staleNotice(status, now, maxAgeMs = STALE_AFTER_MS) {
   );
 }
 
-/** The sidebar's word for each `detourTiming` result. */
+/** The sidebar's word for each `detourState`. */
 export const TIMING_WORDS = Object.freeze({
   active: "now",
   resting: "off-hours",
@@ -341,7 +340,7 @@ export function directionLabel(detour, directions) {
  * One direction for the route panel's header: "Southbound to 20th-Johnston".
  *
  * Just the name without a destination; "Direction 0" without a name
- * (the contract allows nulls; today's data has none).
+ * (the contract allows a null name).
  *
  * @param {{direction_id: number, name: string | null, destination: string | null}} direction
  * @returns {string}
@@ -366,7 +365,7 @@ export function detourHeadline(detour, directions) {
   return direction === null ? places : `${direction}: ${places}`;
 }
 
-/** The route panel's heading for each `detourTiming` group. */
+/** The route panel's heading for each `detourState` group. */
 const TIMING_HEADINGS = Object.freeze({
   active: "In effect",
   resting: "Not running now",
@@ -389,10 +388,11 @@ export function timingHeading(timing, count) {
 /**
  * A sidebar row's detour count by timing: "3 now, 4 later".
  *
- * Parts come in a fixed order (now, later, ended, unknown) and zero parts
- * are left out, so a route with no detours gets "" (the row shows nothing).
+ * Parts come in a fixed order (now, off-hours, later, ended, unknown) and
+ * zero parts are left out, so a route with no detours gets "" (the row
+ * shows nothing).
  *
- * @param {{active: number, upcoming: number, ended: number, unknown: number}} counts
+ * @param {{active: number, resting: number, upcoming: number, ended: number, unknown: number}} counts
  *   from `timingCounts`
  * @returns {string}
  */
@@ -441,7 +441,7 @@ export function choiceText(choice, route, detail) {
  * `route` is null (back to the overview).
  *
  * @param {object | null} route the focused routes.json entry, or null
- * @param {{active: number, upcoming: number, ended: number, unknown: number}} [counts]
+ * @param {{active: number, resting: number, upcoming: number, ended: number, unknown: number}} [counts]
  *   from `timingCounts`; needed with a route
  * @returns {string}
  */
@@ -454,7 +454,7 @@ export function focusAnnouncement(route, counts) {
 }
 
 /**
- * The map key's rows for what the map draws in a view (UI plan G).
+ * The map key's rows for what the map draws in a view.
  *
  * Overview: the grey detoured routes, then markers below `detailZoom`
  * (route numbers) or, from it, the detour marks (skipped band, path,

@@ -7,18 +7,11 @@ import { SEPTA_TIME_ZONE } from "./format.js";
 /**
  * Whether a detour is in effect at `now`, by its overall start and end.
  *
- * The page's one timing rule (since contract 6 no file carries a timing):
- * "active" from `start` to `end` inclusive, "upcoming" before,
- * "ended" after. "unknown" when a time is missing (`null` from plain JSON,
+ * "active" from `start` to `end` inclusive, "upcoming" before, "ended"
+ * after. "unknown" when a time is missing (`null` from plain JSON,
  * `undefined` from a clicked feature), when `end` is before `start` (bad
- * data: "upcoming" and "ended" could both be wrong), or, unlike Python,
- * when a time doesn't parse. Recurring windows ("7am - 4pm Mon thru Fri")
- * aren't parsed, so "active" means "inside the overall dates", not
- * "running right now".
- *
- * Takes the two times, not a detour, so it serves both `routes.json`
- * windows (`detourTiming(w[0], w[1], now)`) and detour objects
- * (`detourTiming(d.start, d.end, now)`).
+ * data: "upcoming" and "ended" could both be wrong), or when a time
+ * doesn't parse. Daily hours aren't considered: `detourState` adds them.
  *
  * @param {string | null | undefined} start ISO 8601 with an offset
  * @param {string | null | undefined} end ISO 8601 with an offset
@@ -46,7 +39,6 @@ export function detourTiming(start, end, now) {
   }
   return "active";
 }
-
 
 const WEEKDAY_INDEX = Object.freeze({ Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 });
 
@@ -121,8 +113,8 @@ export function inHours(hours, now) {
 }
 
 /**
- * A detour feature's daily hours, from its flat `hours_*` properties
- * (contract 8), in the detour object's shape; null without hours.
+ * A detour feature's daily hours, from its flat `hours_*` properties, in
+ * the detour object's shape; null without hours.
  *
  * @param {object} properties
  * @returns {{days: number[], start: string, end: string} | null}
@@ -141,8 +133,8 @@ export function hoursOf(properties) {
 /**
  * Whether the map draws a detour now: `detourTiming` "active", or
  * "unknown" (shown rather than hidden: a detour with odd dates may well
- * be running), and inside its daily hours if it has any (U8: outside
- * them it's hidden like an upcoming one). Upcoming, ended and off-hours
+ * be running), and inside its daily hours if it has any (outside them
+ * it's hidden like an upcoming one). Upcoming, ended and off-hours
  * detours stay in the route panel.
  *
  * @param {string | null | undefined} start
@@ -160,8 +152,7 @@ export function isInEffect(start, end, now, hours = null) {
  * A detour's state at `now` for the page's lists and groups:
  * `detourTiming`'s, except that a detour within its dates (active, or
  * unknown) but outside its daily hours is "resting": not running now
- * (render sweep finding 7: the map hides it, so "In effect" shouldn't
- * list it).
+ * (the map hides it, so "In effect" doesn't list it).
  *
  * @param {string | null | undefined} start
  * @param {string | null | undefined} end
@@ -199,9 +190,9 @@ export function inEffectKeys(features, now) {
 }
 
 /**
- * Whether the map draws a stop closure (mobile plan M8): one in effect
- * (`keys`), on the focused route if there is one. The map key lists
- * "Stop closed" only then.
+ * Whether the map draws a stop closure: one in effect (`keys`), on the
+ * focused route if there is one. The map key lists "Stop closed" only
+ * then.
  *
  * @param {object[]} features starts.geojson features (`key`,
  *   `source_key`, `kind`)
@@ -218,7 +209,7 @@ export function showsClosure(features, keys, focus) {
   );
 }
 
-/** The route panel's group order: in effect first, ended last (D6). */
+/** The route panel's group order: in effect first, ended last. */
 export const TIMING_ORDER = Object.freeze(["active", "resting", "upcoming", "unknown", "ended"]);
 
 /**
@@ -274,8 +265,8 @@ export function rejoinCollection(detail, color, now) {
 
 /**
  * The box around some detours' drawn geometry: start and rejoin points,
- * skipped stretches, paths. For the camera (UI plan C1): a focused
- * route's detours in effect, or one selected detour.
+ * skipped stretches, paths. For the camera: a focused route's detours in
+ * effect, or one selected detour.
  *
  * @param {object[]} detours detour objects (route detail)
  * @returns {[[number, number], [number, number]] | null}

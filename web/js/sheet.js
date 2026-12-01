@@ -16,7 +16,7 @@
  */
 export const SHEET_STOPS = Object.freeze({ peek: 0, half: 0.5, full: 0.9 });
 
-/** Where the sheet starts (decided: the list shows on first load). */
+/** Where the sheet starts: half, so the list shows on first load. */
 export const SHEET_START = SHEET_STOPS.half;
 
 /** Peek: the handle and the status line (about three lines on a phone). */
