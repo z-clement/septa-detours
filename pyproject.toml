@@ -23,7 +23,7 @@ dependencies = [
 septa-detours = "septa_detours.cli:main"
 
 [project.urls]
-Homepage = "https://z-clement.github.io/septa-detours/"
+Homepage = "https://phldetours.fyi/"
 Repository = "https://github.com/z-clement/septa-detours"
 
 [build-system]

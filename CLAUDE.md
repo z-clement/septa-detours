@@ -1,7 +1,7 @@
 # SEPTA Detours
 
 A live map of SEPTA's bus, trolley and rail detours
-(https://z-clement.github.io/septa-detours/): it fetches SEPTA's detour
+(https://phldetours.fyi/): it fetches SEPTA's detour
 notices, parses their text, matches them to GTFS routes and OpenStreetMap
 streets, and publishes the result as a static site. `README.md` covers
 what it does and how to run it.

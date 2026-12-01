@@ -1,8 +1,15 @@
 # Operating the hosted site
 
-The site, https://z-clement.github.io/septa-detours/, is rebuilt by
-GitHub Actions every 15 minutes and served by GitHub Pages. How it fits
-together, and the data sources' terms: `architecture.md`, "Hosting".
+The site, https://phldetours.fyi/, is rebuilt by GitHub Actions every
+15 minutes and served by GitHub Pages. How it fits together, and the
+data sources' terms: `architecture.md`, "Hosting".
+
+The domain is a repository setting (Settings -> Pages -> Custom
+domain), not a file in the site: Actions deployments ignore `CNAME`.
+Its DNS, at the registrar, is four A records for the bare domain (and
+four AAAA) pointing at GitHub Pages' addresses, plus the TXT record
+that verifies the domain on the account. The old
+`z-clement.github.io/septa-detours/` address redirects to it.
 
 ## What runs
 

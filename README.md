@@ -4,7 +4,7 @@
 [![publish](https://github.com/z-clement/septa-detours/actions/workflows/publish.yml/badge.svg)](https://github.com/z-clement/septa-detours/actions/workflows/publish.yml)
 
 A live map of the detours on SEPTA's buses, trolleys and trains, updated
-every 15 minutes: **https://z-clement.github.io/septa-detours/**
+every 15 minutes: **https://phldetours.fyi/**
 
 SEPTA posts detours as short text notices, like route 2's "SB via 17th,
 Left on Washington, Right on Broad, Right on Passyunk, Left on 17th, Reg
