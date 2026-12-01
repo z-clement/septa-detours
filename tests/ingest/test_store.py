@@ -95,7 +95,7 @@ def test_only_strays_means_nothing_stored() -> None:
     assert newest_stored(ls_tree) is None
 
 
-FIXTURES = Path(__file__).parent / "fixtures" / "alerts"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "alerts"
 ROUTE_2 = (FIXTURES / "2026-11-25T025344Z__bus_route_2.json").read_bytes().strip()
 ROUTE_24 = (FIXTURES / "2026-11-25T025344Z__bus_route_24.json").read_bytes().strip()
 FEED_A = b"[" + ROUTE_2 + b"]"

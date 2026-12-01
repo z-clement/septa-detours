@@ -1,6 +1,6 @@
 """Tests for ``export.__main__``: argument handling, the ``python -m`` entry
 point, and ``find_latest_detours``. ``site`` is tested in
-``test_export_site.py`` and ``deploy`` in ``test_deploy.py``.
+``test_main_site.py`` and ``deploy`` in ``test_deploy.py``.
 """
 
 import subprocess

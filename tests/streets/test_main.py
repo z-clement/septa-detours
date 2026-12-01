@@ -28,7 +28,7 @@ from septa_detours.streets.cache import (
 )
 from septa_detours.streets.load import STREET_WAYS_SCHEMA
 
-FIXTURE = Path(__file__).parent / "fixtures" / "osm" / "broad_washington.osm"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "osm" / "broad_washington.osm"
 
 # Two bus stops near the fixture's Broad & Washington, one rail stop. With
 # the 2 km margin the box covers the fixture's Philly ways but not its

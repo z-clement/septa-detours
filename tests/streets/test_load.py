@@ -11,7 +11,7 @@ import pytest
 
 from septa_detours.streets.load import STREET_WAYS_SCHEMA, read_street_ways
 
-FIXTURE = Path(__file__).parent / "fixtures" / "osm" / "broad_washington.osm"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "osm" / "broad_washington.osm"
 
 # Node coordinates from the fixture, as [lon, lat].
 N1 = [-75.1679, 39.9396]

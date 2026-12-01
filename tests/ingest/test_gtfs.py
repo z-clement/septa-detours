@@ -30,7 +30,7 @@ from septa_detours.ingest.gtfs import (
     raw_gtfs_path,
 )
 
-FIXTURE = Path(__file__).parent / "fixtures" / "gtfs" / "releases-2026-11-27.json"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "gtfs" / "releases-2026-11-27.json"
 REAL = parse_releases(FIXTURE.read_bytes())
 DOWNLOAD = "https://github.com/septadev/GTFS/releases/download"
 # Each real tag's zip size and SHA-256 hex, straight from the fixture.

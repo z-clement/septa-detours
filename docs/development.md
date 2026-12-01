@@ -88,5 +88,7 @@ uvx ty check
 ```
 
 The tests use saved real alerts (`tests/fixtures/`) and never touch the
-network. `node --test` covers the page's pure modules only; the drawn map
-is checked by eye.
+network. They mirror `src/septa_detours/`: `tests/<package>/test_<module>.py`
+(or `test_<module>_<part>.py` where a module's tests are split), and the
+shared modules' tests at the top of `tests/`. `node --test` covers the
+page's pure modules only; the drawn map is checked by eye.

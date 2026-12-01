@@ -38,6 +38,8 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# tests/ mirrors src/, so file names repeat across folders (test_main.py).
+addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 88          # ruff/black default; matches the formatter

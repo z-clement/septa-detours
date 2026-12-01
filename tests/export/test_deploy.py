@@ -12,7 +12,7 @@ from septa_detours.export.deploy import (
     versioned_index,
 )
 
-REAL_INDEX = (Path(__file__).parents[1] / "web" / "index.html").read_text()
+REAL_INDEX = (Path(__file__).parents[2] / "web" / "index.html").read_text()
 """The page's own ``index.html``: the file ``deploy`` really rewrites."""
 
 CODE = {"js/main.js": b"import './data.js';\n", "css/app.css": b"body {}\n"}
