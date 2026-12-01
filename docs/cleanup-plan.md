@@ -21,8 +21,8 @@ R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
 - **Next, in order:** V1 + D5 one package per commit (`parse/`,
-  `match/`, `export/`, `ingest/`, `gtfs/` + `streets/` done; next
-  `model.py`, the shared modules, then `web/js/`, `web/css/`,
+  `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`
+  done; next the shared modules, then `web/js/`, `web/css/`,
   `index.html`), folding in V4's bullets and the docstring parts of R6
   (`match/__init__.py`, `gtfs/__init__.py`, `geo.py`) and C2
   (`ingest/__init__.py`). Then V3, C1 (docs only), C3; R5 + R6, R7; T3,
@@ -346,7 +346,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
   Progress: `parse/`, `match/`, `export/`, `ingest/`, `gtfs/`,
-  `streets/` done.
+  `streets/`, `model.py` done.
 - [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
@@ -384,7 +384,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ### C: consistency
 
-- [ ] **C1 (M, decision 6) `model.py` contradicts itself.** `read_detours`
+- [x] **C1 (M, decision 6) `model.py` contradicts itself.** `read_detours`
   says files from an older model "fail loudly" (`model.py:419-421`), yet
   six fields have defaults so that older files still read: `rejoin_stated`
   (250), `kind` (252), `rejoin_point` (377), `skipped` (378), `path`
@@ -516,3 +516,4 @@ grep -rn '~~' docs
 - V1 + D5, export/: export: no schema changelog or plan IDs in docstrings
 - V1 + D5, ingest/, C2: ingest: says it stores snapshots too
 - V1 + D5, gtfs/ + streets/: gtfs, streets: docstrings say what's true now
+- V1 + D5 + C1, model.py: model: defaults explained, read_detours honest

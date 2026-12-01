@@ -44,20 +44,20 @@ type Direction = Literal["NB", "SB", "EB", "WB"]
 """Compass direction, normalized.
 
 Real messages also write "Eastbound" and "W/B"; ``parse/`` maps those here.
-No other forms (inbound, both directions) were seen on 2026-11-24. An
+No other forms (inbound, both directions) have been seen. An
 unrecognized form becomes ``None`` plus an issue, not a new value.
 """
 
 type NoticeStatus = Literal["complete", "partial", "unknown"]
 
 type NoticeKind = Literal["detour", "stop_closure"]
-"""What a notice announces (mobile plan M8, ``parse/kind.py``).
+"""What a notice announces (``parse/kind.py``).
 
 ``"stop_closure"``: a stop is discontinued and the route is unchanged
 ("Discontinued Transit Stop, at Ogontz and Roselyn"). ``"detour"``:
 everything else, including notices that are unclear or both (a reroute
 that also closes stops): nothing that reroutes is ever shown as just a
-closed stop (decided 2026-11-27).
+closed stop.
 """
 
 type CleanText = Annotated[str, Field(pattern=r"^\S(?:.*\S)?$")]
@@ -140,8 +140,8 @@ type Location = Annotated[Intersection | Segment, Field(discriminator="kind")]
 
 type RejoinBy = Literal["crossing", "walk"]
 """How a rejoin point was found: ``"crossing"``, the message's last two
-streets' crossing (tier B); ``"walk"``, the last street followed back
-onto the route (tier C)."""
+streets' crossing; ``"walk"``, the last street followed back onto the
+route."""
 
 type Turn = Literal["via", "left", "right"]
 """How a detour step joins its street: ``"via"`` for the first street."""
@@ -221,13 +221,12 @@ class DetourNotice(_Frozen):
         rejoin_stated: Whether the message ends the path with ``Reg Rt``
             (``parse/steps.py::states_rejoin``). When ``False``, the last
             street may not be the route, so ``match/`` must not walk it to
-            the route. Defaults to ``True``, so output written before the
-            field (every path then ended at ``Reg Rt``) reads back.
+            the route. Defaults to ``True``, the usual case.
         daily_hours: When it runs within ``start``/``end``, from the
             message ("7am - 4pm Mon - Fri"), or ``None``: all day (no hours
             given, e.g. "24/7"), or hours parse can't read (with an issue).
         kind: A stop closure or a detour (``NoticeKind``). Defaults to
-            ``"detour"``, so output written before the field reads back.
+            ``"detour"``, the usual case.
         issues: Why fields are ``None`` or doubtful, one string each, e.g.
             ``"end: unparseable '12/1/2026  11:5 PM'"``.
 
@@ -266,7 +265,7 @@ class DetourNotice(_Frozen):
         - ``"complete"``: ``start``, ``end``, ``location_start`` and
           ``direction`` are all known, and there are no issues.
           ``location_end`` and ``reason`` are not required: a blank
-          ``location_end`` is normal (19 of 140 real entries), and the map
+          ``location_end`` is normal, and the map
           doesn't need a reason.
         - ``"partial"``: anything in between, including a full set of fields
           with any issue recorded (an issue means doubt).
@@ -315,7 +314,7 @@ type Latitude = Annotated[float, Field(ge=-90, le=90)]
 
 
 class SkippedStretch(_Frozen):
-    """The stretch of regular route a detour skips (tier B).
+    """The stretch of regular route a detour skips.
 
     From where it leaves the route (``start_point``) to where it gets back
     on (``rejoin_point``), cut from one affected shape
@@ -348,26 +347,26 @@ class RouteMatch(_Frozen):
             "not found".
         rejoin_point: Where the detour gets back on the route: the
             crossing of the message's last two streets, on the affected
-            shapes (tier B, ``place.find_rejoin_point``), or else where
-            ``path`` gets back on them (tier C). ``None`` with no issue
+            shapes (``place.find_rejoin_point``), or else where ``path``
+            gets back on them. ``None`` with no issue
             when unknown: best effort, and normal for stop closures and
-            layovers. Defaults to ``None`` (unlike ``start_point``) so
-            detours files written before tier B still read.
-        skipped: The route between the start and rejoin points (tier B),
+            layovers.
+        skipped: The route between the start and rejoin points,
             or ``None`` with no issue (either point unknown, or no
-            affected shape gives a believable stretch). Defaults to
-            ``None`` like ``rejoin_point``.
-        path: Where the detour goes (tier C): the message's streets
+            affected shape gives a believable stretch).
+        path: Where the detour goes: the message's streets
             walked from ``start_point`` to ``rejoin_point``
             (``match/path.py``), ``(lon, lat)`` points in travel order, at
             least 2, bounded like ``StartPoint``'s. ``None`` with no issue
-            when any step can't be walked without guessing. Defaults to
-            ``None`` so older detours files still read.
+            when any step can't be walked without guessing.
         rejoin_by: How ``rejoin_point`` was found (``RejoinBy``), so the
             page can name it ("at Passyunk & 17th" vs "via Francis St").
-            ``None`` without a rejoin, and in files written before this
-            field (not checked against ``rejoin_point``, so those still
-            read).
+            ``None`` without a rejoin (not checked against
+            ``rejoin_point``).
+
+    ``rejoin_point``, ``skipped``, ``path`` and ``rejoin_by`` default to
+    ``None`` (best effort: not found); ``start_point`` has no default, so
+    forgetting to look it up can't pass for "not found".
     """
 
     feed: Feed
@@ -416,9 +415,9 @@ def dump_detours(detours: Sequence[Detour]) -> bytes:
 def read_detours(content: bytes) -> list[Detour]:
     """Read a JSON list of ``Detour``s, as written by ``dump_detours``.
 
-    ``[]`` is valid. Validation is the models' own (strict, unknown fields
-    rejected), so a file written by an older model version fails loudly
-    rather than loading with gaps.
+    ``[]`` is valid. Validation is the models' own (strict): unknown
+    fields are rejected, and a missing field that has a default (e.g.
+    ``RouteMatch.path``) gets it.
 
     Raises:
         pydantic.ValidationError: On invalid JSON, a non-list top level, or
