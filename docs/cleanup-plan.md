@@ -7,26 +7,25 @@ every item is done or moved to `backlog.md`.
 
 ## Where things stand (for a fresh session)
 
-Updated 2026-12-01 at commit `67b60c2`. Done: the decisions, C1, C2,
-D1-D9, O2, O4, R1-R4, R6, R9-R14, T2, V1, V2, V4 (see the "Done log").
+Updated 2026-12-01 at commit `1436c2a`. Done: the decisions, C1-C3,
+D1-D9, O2, O4, R1-R7, R9-R14, T2, V1-V4 (see the "Done log").
 The working rules are in `CLAUDE.md`; the commands in
 `docs/development.md`; how it works in `docs/architecture.md`.
 
-- **Pushed through `8a6563f`** (the user pushes); later commits are
-  local. That push brought T2's `publish.yml` change
-  (`uv run septa-detours ...`): check that the hosted runs since pass,
-  and that `docs/architecture.md`'s Mermaid diagram renders on GitHub.
-- **Checks now:** ruff clean; 1875 pytest, 225 node tests; `uvx ty check`
+- **Pushed** through this plan update, rebased onto Dependabot's httpx
+  0.29.0 bump (the user pushes; `git status` shows what's local). The
+  hosted run after T2 (`uv run septa-detours`) passed. Still to check:
+  `docs/architecture.md`'s Mermaid diagram renders on GitHub.
+- **Checks now:** ruff clean; 1880 pytest, 228 node tests; `uvx ty check`
   31 diagnostics (fewer than the audit's 52: removed tests took most).
 - **Golden baseline:** before touching code, take one at `HEAD` with
   `bash tools/golden.sh <scratchpad>/golden/base` (about 3.5 min; it
   needs the real data in `data/`), then after the change run it again
   and `diff -r` the `match`, `site` and `deploy` folders. Output is
-  deterministic (`generated_at` masked); every refactor so far has been
-  byte-identical to the pre-cleanup output.
-- **Next, in order:** V3 (coordinate type aliases: a model-adjacent
-  change, flag it), C3; R5, R7; T3, T4, T1, T5; O1, O3; R8 last; R15
-  optional. Finally delete this file and the "cleanup in progress" note
+  deterministic (`generated_at` masked). Every refactor has been
+  byte-identical except R5's second commit, whose change in output the
+  user accepted (see its Done log line).
+- **Next, in order:** T3, T4, T1, T5; O1, O3; R8 last; R15 optional. Finally delete this file and the "cleanup in progress" note
   in `CLAUDE.md`. The D5 grep under "Finding things" now finds only
   example dates, route names (M1, D1, D2) and "decided in `site.py`".
 - **How the edits have been made:** small Python scripts in the
@@ -277,14 +276,19 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `CLAUDE.md:157-158`. Watch for: `_encode_json`'s docstring points at
   `write_geojson`'s steps, so move that explanation. `line_feature`,
   `point_feature` and the GeoJSON `TypedDict`s stay (`site.py` uses them).
-- [ ] **R5 (M, decision 5) Four ways to project lon/lat to metres:**
+- [x] **R5 (M, decision 5) Four ways to project lon/lat to metres:**
   `geo.distance_to_line_m`; `export/simplify.py` `_to_metres` (~113) and
   `_x_scale`/`_flat`/`_unflat` (~284-302), two in one file;
   `streets/cache.py:144` with its own constants; and pyproj EPSG:2272 in
   `match/skipped.py`. Fix: one local-projection helper in `geo.py`
   (forward and inverse) for all the equirectangular uses. Watch for:
   pinned float outputs; a different operation order can shift the last
-  digits, so compare whole outputs before and after.
+  digits, so compare whole outputs before and after. (Done:
+  `geo.LocalProjection`, used by `distance_to_line_m` and all of
+  `simplify.py`. `streets/cache.py` keeps its own constants: they are
+  ellipsoid-safe so the bbox margin is never short. `metres_between`
+  keeps its formula. Moving `distinct_pieces`/`cut_along` onto it changed
+  the output; accepted, and the fragility it showed is in `backlog.md`.)
 - [x] **R6 (M) Docs contradict the code on shapely.**
   `match/__init__.py:6` says shapely/pyproj live in `match/` "and nowhere
   else"; `CLAUDE.md` "Stack" says the same; but `export/simplify.py:14-16`
@@ -292,7 +296,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   ever needed", and `skipped.py` already does. Fix with R5: state the rule
   as it really is. (`CLAUDE.md` is fixed, in D7, and `match/__init__.py`
   and `gtfs/__init__.py` and `geo.py` in V1.)
-- [ ] **R7 (M) JS geometry duplication.** `web/js/routes.js:232-238`
+- [x] **R7 (M) JS geometry duplication.** `web/js/routes.js:232-238`
   (`metresBetween`) hardcodes `6371008.8`, while `near.js:9` exports
   `EARTH_RADIUS_M`. `format.js:10` (`METRES_PER_MILE`) and `near.js:12`
   (`NEAR_MAX_M`) are both `1609.344`. Fix: a pure `web/js/geo.js` (the
@@ -358,7 +362,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   machine's date, UTC on the runner, while `ingest gtfs` uses New York's,
   so the end-date warning can come a few hours early or late; harmless.
   The tests' DTZ001 and PT011 are deliberate.)
-- [ ] **V3 (M) Coordinate types are written inline about 45 times**
+- [x] **V3 (M) Coordinate types are written inline about 45 times**
   (`Sequence[Sequence[float]]` 19 times, `Sequence[Sequence[Sequence[float]]]`
   10, `tuple[float, float]` 13, ...). Fix: `Point`/`Line` aliases in
   `geo.py`, related to `export/geojson.Position`. In `model.py`:
@@ -370,7 +374,10 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
     `RoutePoint`).
 
   These are model changes, so flag them. The class name isn't in the JSON;
-  the field names are.
+  the field names are. (Done: `Longitude`, `Latitude`, `Polyline` and
+  `RoutePoint` in `model.py` (and `RoutePointObject` in the contract);
+  `geo.LonLat` and `geo.Line`. `tuple[float, float]` stays: flat-metre
+  pairs or hashable tuples, exact as written.)
 - [x] **V4 (L) Stale or speculative docstrings:**
   - `ingest/__main__.py:17-18` talks about a future `septa-detours fetch`
     CLI. (Done in D2.)
@@ -396,7 +403,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   "fetch only". Fix: move it out of `ingest/`, or reword the rule.
   (Decision 10: reword. `CLAUDE.md` is reworded, in D7; left:
   `ingest/__init__.py`'s docstring, which mentions only `data/raw/`.)
-- [ ] **C3 (L) `.gitignore` doesn't list `.claude/settings.local.json`**
+- [x] **C3 (L) `.gitignore` doesn't list `.claude/settings.local.json`**
   (a global ignore covers it on the author's machine only).
 
 ### O: reproducibility and operations
@@ -458,7 +465,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ## Suggested order
 
-Steps 1-4 are done, and step 5 except V3 (see "Where things stand").
+Steps 1-6 are done (see "Where things stand").
 
 1. Ask the decisions (done; see "Decisions").
 2. **Rules first:** D6 (`backlog.md` becomes the home for status and
@@ -526,3 +533,12 @@ grep -rn '~~' docs
   plan IDs or tutorials
 - V1 + D5, `web/css/`, `index.html`: web: app.css and index.html without
   plan IDs or dates
+- V3: model: one bounded type for lon, lat and lines
+- V3: model: StartPoint becomes RoutePoint
+- V3: geo: LonLat and Line name the coordinate arguments
+- C3: repo: ignore .claude/settings.local.json in the repo itself
+- R5: geo: one local projection, shared by distances and simplify
+- R5: export: distinct_pieces and cut_along use the shared projection
+  (output changed, accepted: route pieces split slightly differently,
+  bus 96's skipped stretch now right by luck; backlog: cut around a loop)
+- R7: web: one geo.js for the page's distances, as geo.py
