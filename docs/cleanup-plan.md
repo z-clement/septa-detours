@@ -124,9 +124,11 @@ counts, the ty diagnostic count).
 
 `tools/golden.sh <out_dir>` copies the working tree (without `.git`,
 `.venv` and data) into `<out_dir>/copy`, links the real inputs
-(`data/raw/`, `data/gtfs/`, the street cache) into it, and runs `match`
-and `export site` on every snapshot in `data/raw/alerts/`, then `export
-deploy`. It collects the outputs in `<out_dir>/{match,site,deploy}`,
+(`data/raw/`, `data/gtfs/`, the street cache) into it, installs it as the
+hosted job does (`uv sync --locked --no-dev`, `UV_NO_SYNC=1`), and runs
+`septa-detours match` and `export site` on every snapshot in
+`data/raw/alerts/`, then `export deploy` (so it needs T2's command: a
+baseline of an older commit needs `python -m` instead). It collects the outputs in `<out_dir>/{match,site,deploy}`,
 with `generated_at` masked, and never touches the real `data/processed/`
 or `web/data/`. `--streets` also rebuilds the street cache from the OSM
 extracts. Take a baseline before a refactor, run it again after, and
@@ -147,7 +149,11 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   of each `__main__.py` (ingest, gtfs, streets, match, export). Fix: one
   reference (D1). `__main__` docstrings keep usage, output and exit codes
   only (`--help` covers the rest); `operating.md` links to the reference
-  rather than repeating it.
+  rather than repeating it. Since T2, the docstrings' usage lines still
+  say `uv run python -m septa_detours.<package>`: write
+  `uv run septa-detours <package>`. Also `publish.yml`'s header comment
+  ("see CLAUDE.md, Commands") and `test.yml`'s ("The same commands as
+  CLAUDE.md") point at the reference's new home.
 - [ ] **D3 (H) `docs/` is mostly history:** about 4,600 lines. The five
   plans are all done (`web-plan.md` 579 lines, `ui-plan.md` 289,
   `hosting-plan.md` 239, `geography-plan.md` 189, `mobile-plan.md` 104),
@@ -376,7 +382,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   Then document how to run it (`uv run ty check`), and that the VS Code
   extension needs `.venv/bin/python` as the interpreter (dropped from
   `CLAUDE.md` in D7), and update `CLAUDE.md`'s "Stack" line.
-- [ ] **T2 (M) A single CLI entry point** (`[project.scripts]`:
+- [x] **T2 (M) A single CLI entry point** (`[project.scripts]`:
   `septa-detours ingest|gtfs|streets|match|export`) would shorten the
   README, the workflow and the docstrings. Do it before D1/D2 if
   possible, so the commands are documented once, in their final form.
@@ -436,3 +442,4 @@ grep -rn '~~' docs
 
 - D6: docs: rewrite the backlog as the one list of open work
 - D7: docs: rewrite CLAUDE.md as working rules and reference
+- T2: cli: one septa-detours command for every package

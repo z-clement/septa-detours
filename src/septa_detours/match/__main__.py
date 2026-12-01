@@ -42,7 +42,7 @@ from septa_detours.streets.cache import read_street_cache
 # Duplicated from ``ingest/alerts.py`` on purpose: one stage never imports
 # another's internals. Both describe the files ``ingest`` writes.
 DEFAULT_ALERTS_DIR = Path("data/raw/alerts")
-INGEST_COMMAND = "uv run python -m septa_detours.ingest"
+INGEST_COMMAND = "uv run septa-detours ingest"
 
 DEFAULT_DETOURS_DIR = Path("data/processed")
 
@@ -129,7 +129,7 @@ def match_snapshot(snapshot: Path) -> str:
 def _build_parser() -> argparse.ArgumentParser:
     """Build the argument parser: one optional ``snapshot`` path."""
     parser = argparse.ArgumentParser(
-        prog="python -m septa_detours.match",
+        prog="septa-detours match",
         description=(
             "Parse and match an alerts snapshot; write "
             "data/processed/detours-<snapshot>.json."

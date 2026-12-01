@@ -19,6 +19,9 @@ dependencies = [
     "shapely>=2.2.0",
 ]
 
+[project.scripts]
+septa-detours = "septa_detours.cli:main"
+
 [project.urls]
 Homepage = "https://z-clement.github.io/septa-detours/"
 Repository = "https://github.com/z-clement/septa-detours"

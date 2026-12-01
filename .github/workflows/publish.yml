@@ -60,7 +60,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }} # lifts the API's per-address limit
         run: |
-          if out=$(uv run python -m septa_detours.ingest gtfs); then
+          if out=$(uv run septa-detours ingest gtfs); then
             echo "$out"
             zip=$(echo "$out" | cut -d' ' -f2)
             if [[ $out == wrote* ]]; then
@@ -68,12 +68,12 @@ jobs:
               find data/raw/gtfs -name 'gtfs_public-*.zip' ! -path "$zip" -delete
               echo "save_key=gtfs-$(basename "$zip" .zip)" >> "$GITHUB_OUTPUT"
             fi
-            uv run python -m septa_detours.gtfs unpack "$zip"
+            uv run septa-detours gtfs unpack "$zip"
           else
             echo "::warning::Couldn't check SEPTA's GTFS releases; using the cached one"
-            uv run python -m septa_detours.gtfs unpack
+            uv run septa-detours gtfs unpack
           fi
-          uv run python -m septa_detours.gtfs check
+          uv run septa-detours gtfs check
 
       - name: Save GTFS cache (new release only)
         if: steps.gtfs.outputs.save_key != ''
@@ -93,12 +93,12 @@ jobs:
       - name: Fetch alerts, match, export
         id: pipeline
         run: |
-          out=$(uv run python -m septa_detours.ingest)
+          out=$(uv run septa-detours ingest)
           echo "$out"
           echo "snapshot=${out#wrote }" >> "$GITHUB_OUTPUT"
-          uv run python -m septa_detours.match
-          uv run python -m septa_detours.export site
-          uv run python -m septa_detours.export deploy _site
+          uv run septa-detours match
+          uv run septa-detours export site
+          uv run septa-detours export deploy _site
 
       - uses: actions/configure-pages@v6
 
@@ -130,4 +130,4 @@ jobs:
         continue-on-error: true
         env:
           SNAPSHOT: ${{ steps.pipeline.outputs.snapshot }}
-        run: uv run python -m septa_detours.ingest store "$SNAPSHOT"
+        run: uv run septa-detours ingest store "$SNAPSHOT"

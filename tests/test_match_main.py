@@ -97,7 +97,7 @@ def test_find_latest_none_names_ingest_command(tmp_path, make_dir):
         find_latest_snapshot(root)
     assert str(root) in str(excinfo.value)
     assert INGEST_COMMAND in str(excinfo.value)
-    assert INGEST_COMMAND == "uv run python -m septa_detours.ingest"
+    assert INGEST_COMMAND == "uv run septa-detours ingest"
 
 
 def test_find_latest_only_strays_is_none(tmp_path):

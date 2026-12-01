@@ -244,7 +244,7 @@ def test_no_release_names_the_ingest_command(tmp_path: Path, make_dir: bool) -> 
         (raw / "gtfs_public-v202611220.zip.tmp").write_bytes(b"")
     with pytest.raises(
         FileNotFoundError,
-        match=re.escape("fetch one with: uv run python -m septa_detours.ingest gtfs"),
+        match=re.escape("fetch one with: uv run septa-detours ingest gtfs"),
     ):
         find_latest_gtfs_zip(raw)
 

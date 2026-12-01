@@ -527,7 +527,7 @@ def test_find_latest_missing_names_the_fetch_command(tmp_path, make_dir):
     with pytest.raises(FileNotFoundError, match="no delaware extract in") as excinfo:
         find_latest_extract("delaware", root)
     assert FETCH_COMMAND in str(excinfo.value)
-    assert FETCH_COMMAND == "uv run python -m septa_detours.ingest osm"
+    assert FETCH_COMMAND == "uv run septa-detours ingest osm"
 
 
 def test_find_latest_default_root(tmp_path, monkeypatch):

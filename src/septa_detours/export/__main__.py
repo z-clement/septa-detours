@@ -76,7 +76,7 @@ from septa_detours.model import Detour, read_detours
 # Duplicated from ``match/__main__.py`` on purpose: one stage never imports
 # another's internals. Both describe the files ``match`` writes.
 DEFAULT_DETOURS_DIR = Path("data/processed")
-MATCH_COMMAND = "uv run python -m septa_detours.match"
+MATCH_COMMAND = "uv run septa-detours match"
 DEFAULT_WEB_DIR = Path("web")
 
 # ``match``'s output name for a stamped snapshot: ``detours-<stamp>.json``.
@@ -91,7 +91,7 @@ def _build_parser() -> argparse.ArgumentParser:
     loads.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m septa_detours.export",
+        prog="septa-detours export",
         description="Write data for the web map to web/data/.",
     )
     commands = parser.add_subparsers(dest="command", required=True)

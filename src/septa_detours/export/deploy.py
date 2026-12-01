@@ -102,7 +102,7 @@ def build_site(web: Path, out: Path) -> str:
     if not (web / "data" / "status.json").is_file():
         msg = (
             f"no {web / 'data' / 'status.json'}; make the data first: "
-            "uv run python -m septa_detours.export site"
+            "uv run septa-detours export site"
         )
         raise FileNotFoundError(msg)
     for name in ASSET_DIRS:

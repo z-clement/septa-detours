@@ -25,7 +25,7 @@ from septa_detours.gtfs.load import ALL_FEEDS, DEFAULT_GTFS_ROOT
 
 DEFAULT_RAW_GTFS_DIR = Path("data/raw/gtfs")
 
-INGEST_COMMAND = "uv run python -m septa_detours.ingest gtfs"
+INGEST_COMMAND = "uv run septa-detours ingest gtfs"
 
 _RELEASE_ZIP = re.compile(r"gtfs_public-v([0-9]{8})([0-9]+)\.zip")
 """``ingest/gtfs.py``'s names: tag = ``v`` + start date + revision."""

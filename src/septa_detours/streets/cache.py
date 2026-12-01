@@ -23,12 +23,12 @@ from septa_detours.streets.load import STREET_WAYS_SCHEMA, BBox
 DEFAULT_STREET_CACHE = Path("data/processed/streets.parquet")
 
 # Named in error messages when the cache is missing or out of date.
-BUILD_COMMAND = "uv run python -m septa_detours.streets"
+BUILD_COMMAND = "uv run septa-detours streets"
 
 # Where ingest saves the raw Geofabrik extracts (relative to the repo root),
 # and the command that fetches them (named when one is missing).
 DEFAULT_OSM_DIR = Path("data/raw/osm")
-FETCH_COMMAND = "uv run python -m septa_detours.ingest osm"
+FETCH_COMMAND = "uv run septa-detours ingest osm"
 
 # Parquet key-value metadata keys (values are JSON strings).
 _SOURCES_KEY = "septa_detours:sources"

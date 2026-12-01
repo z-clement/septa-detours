@@ -353,7 +353,7 @@ def test_find_latest_detours_none_names_match_command(tmp_path, make_dir):
         find_latest_detours(root)
     assert str(root) in str(excinfo.value)
     assert MATCH_COMMAND in str(excinfo.value)
-    assert MATCH_COMMAND == "uv run python -m septa_detours.match"
+    assert MATCH_COMMAND == "uv run septa-detours match"
 
 
 def test_find_latest_detours_default_root(tmp_path, monkeypatch):

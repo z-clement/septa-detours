@@ -71,6 +71,10 @@ Three stages. Each talks to the next only through the shared models in
    of `web/` that is published. The page (`web/`) is plain JS (ES
    modules) with MapLibre GL JS, and no build step.
 
+`cli.py` is the `septa-detours` command: `septa-detours <package> [args]`
+runs that package's `__main__` (the same as `python -m
+septa_detours.<package>`).
+
 Flag any change to `model.py`: every stage depends on it. A change to the
 data contract bumps `SCHEMA_VERSION` in both `export/contract.py` and
 `web/js/data.js`.

@@ -42,7 +42,7 @@ from septa_detours.streets.load import read_street_ways
 def _build_parser() -> argparse.ArgumentParser:
     """Build the argument parser (no arguments yet; gives ``--help``)."""
     return argparse.ArgumentParser(
-        prog="python -m septa_detours.streets",
+        prog="septa-detours streets",
         description=(
             "Build data/processed/streets.parquet from the newest OSM extracts "
             "in data/raw/osm/."

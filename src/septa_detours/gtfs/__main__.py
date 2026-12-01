@@ -68,7 +68,7 @@ def check_feeds(today: date, root: Path = DEFAULT_GTFS_ROOT) -> list[str]:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python -m septa_detours.gtfs",
+        prog="septa-detours gtfs",
         description="Maintenance commands for the GTFS feeds in data/gtfs/.",
     )
     commands = parser.add_subparsers(dest="command", required=True)

@@ -65,7 +65,7 @@ def _build_parser() -> argparse.ArgumentParser:
     ``snapshot`` belongs to ``store`` only; ``main`` checks that.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m septa_detours.ingest",
+        prog="septa-detours ingest",
         description="Fetch raw source data and save it untouched to data/raw/.",
     )
     parser.add_argument(
