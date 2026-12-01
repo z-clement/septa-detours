@@ -3,7 +3,8 @@
 Equirectangular: points are projected to flat metres around a reference
 latitude. Accurate to well under 1% within a few kilometres, which suits
 both matching (crossings near a route) and export (simplifying shapes).
-Use shapely + pyproj (EPSG:2272) if real precision is ever needed.
+``match/skipped.py`` projects to EPSG:2272 instead, where a stretch's
+length along a shape matters.
 """
 
 import math
