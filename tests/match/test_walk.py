@@ -144,6 +144,67 @@ def test_diagonal_length_uses_the_mean_latitude() -> None:
     }
 
 
+# Links: the street (ways 1 and 2) breaks between nodes 11 and 12, which
+# are 0.0004 deg (~34 m) apart, as Tinicum Blvd does at 89th St.
+LINK_GAP = 0.0004
+
+
+def street_with_link(*link: tuple[int, float, float]) -> pl.DataFrame:
+    """Ways 1 (10-11) and 2 (12-13) along LAT, plus way 5 through ``link``."""
+    return make_ways(
+        [
+            (1, [(10, LON, LAT), (11, LON + STEP, LAT)]),
+            (2, [(12, LON + STEP + LINK_GAP, LAT), (13, LON + 3 * STEP, LAT)]),
+            (5, list(link)),
+        ]
+    )
+
+
+ON_11 = (11, LON + STEP, LAT)
+ON_12 = (12, LON + STEP + LINK_GAP, LAT)
+
+
+def test_a_short_way_between_two_nodes_of_the_street_joins_it() -> None:
+    # A loop piece of the cross street, 0.0001 deg (~11 m) north of it.
+    bend = (14, LON + STEP + LINK_GAP / 2, LAT + 0.0001)
+    graph = street_graph(street_with_link(ON_11, bend, ON_12), selected(1, 2))
+    assert walk_street(graph, {10}, {13}) == (10, 11, 14, 12, 13)
+    assert graph.nodes[14] == {"lon": bend[1], "lat": bend[2]}
+
+
+def test_a_link_over_the_limit_is_left_out() -> None:
+    # Out and back 0.0001 deg further north: ~56 m in all, over 50 m.
+    bend = (14, LON + STEP + LINK_GAP / 2, LAT + 0.0002)
+    graph = street_graph(street_with_link(ON_11, bend, ON_12), selected(1, 2))
+    assert 14 not in graph
+    assert walk_street(graph, {10}, {13}) is None
+
+
+def test_a_link_needs_both_ends_on_the_street() -> None:
+    # A stub 0.00005 deg (~6 m) off one end, ~40 m in all: short enough,
+    # but one end isn't on the street, whichever end that is.
+    stub_12 = (14, LON + STEP + LINK_GAP, LAT + 0.00005)
+    graph = street_graph(street_with_link(ON_11, ON_12, stub_12), selected(1, 2))
+    assert 14 not in graph
+    stub_11 = (14, LON + STEP, LAT + 0.00005)
+    graph = street_graph(street_with_link(stub_11, ON_11, ON_12), selected(1, 2))
+    assert 14 not in graph
+
+
+def test_the_street_can_join_a_link_at_its_middle() -> None:
+    # Way 7, more of the street (the other carriageway), ends at the
+    # link's middle node, as Tinicum's does on the 89th St loop.
+    bend = (14, LON + STEP + LINK_GAP / 2, LAT + 0.0001)
+    ways = pl.concat(
+        [
+            street_with_link(ON_11, bend, ON_12),
+            make_ways([(7, [(16, bend[1], LAT + STEP), bend])]),
+        ]
+    )
+    graph = street_graph(ways, selected(1, 2, 7))
+    assert walk_street(graph, {16}, {13}) == (16, 14, 12, 13)
+
+
 # walk_street: the street is ways 1 + 2 (10-11-12-13, east along LAT).
 STREET = street_graph(WAYS, selected(1, 2))
 

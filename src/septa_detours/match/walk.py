@@ -3,7 +3,8 @@
 The message says which streets to take (``"Left on Washington, Right on
 Broad"``); each leg follows one street's OSM ways from where the bus
 turned onto it to where it turns off. So each leg's graph is that street
-alone, a few dozen nodes: never a routing engine choosing its own streets.
+alone (plus the short links that join it to itself at a junction), a few
+dozen nodes: never a routing engine choosing its own streets.
 
 Graphs are networkx ``Graph`` objects: nodes are OSM node IDs with
 ``lon``/``lat`` attributes, edges join consecutive nodes of a way and
@@ -19,6 +20,15 @@ import polars as pl
 
 from septa_detours.geo import Line, LonLat, metres_between
 
+JUNCTION_LINK_M = 50.0
+"""Longest way of another name that can join a street to itself.
+
+At Tinicum Blvd & 89th St, Tinicum's ways meet only through a loop about
+30 m across whose pieces OSM names 89th St. A link starts and ends on
+the street, so it can't take the bus anywhere new; the cap keeps it to
+a junction, not a side street that happens to come back.
+"""
+
 
 def street_graph(ways: pl.DataFrame, selected: pl.DataFrame) -> nx.Graph:
     """Build the graph of the selected ways: one street, as the bus can walk it.
@@ -26,7 +36,9 @@ def street_graph(ways: pl.DataFrame, selected: pl.DataFrame) -> nx.Graph:
     Undirected: the cache has no one-way tags, and the message already says
     which streets the bus takes. A node shared by two ways (where one way
     ends and the next begins, or a crossing of two selected ways) is one
-    graph node, which is what joins the ways into a street.
+    graph node, which is what joins the ways into a street. Also joined
+    in: links, the ways of other names whose two ends are both on the
+    street and that are at most ``JUNCTION_LINK_M`` long.
 
     Args:
         ways: The street cache (``streets.cache.read_street_cache``).
@@ -40,15 +52,29 @@ def street_graph(ways: pl.DataFrame, selected: pl.DataFrame) -> nx.Graph:
     graph = nx.Graph()
     rows = ways.join(selected.select("way_id"), on="way_id", how="semi")
     for node_ids, coordinates in rows.select("node_ids", "coordinates").iter_rows():
-        for node_id, (lon, lat) in zip(node_ids, coordinates, strict=True):
-            graph.add_node(node_id, lon=lon, lat=lat)
-        for (a, a_point), (b, b_point) in zip(
-            zip(node_ids, coordinates, strict=True),
-            zip(node_ids[1:], coordinates[1:], strict=True),
-            strict=False,
-        ):
-            graph.add_edge(a, b, length_m=metres_between(a_point, b_point))
+        _add_way(graph, node_ids, coordinates)
+    ends = pl.Series(list(graph.nodes), dtype=pl.Int64).implode()
+    candidates = ways.join(rows, on="way_id", how="anti").filter(
+        pl.col("node_ids").list.first().is_in(ends)
+        & pl.col("node_ids").list.last().is_in(ends)
+    )
+    for node_ids, coordinates in candidates.select(
+        "node_ids", "coordinates"
+    ).iter_rows():
+        lengths = map(metres_between, coordinates, coordinates[1:])
+        if sum(lengths) <= JUNCTION_LINK_M:
+            _add_way(graph, node_ids, coordinates)
     return graph
+
+
+def _add_way(graph: nx.Graph, node_ids: list[int], coordinates: Line) -> None:
+    """Add one way's nodes and the edges between consecutive ones."""
+    for node_id, (lon, lat) in zip(node_ids, coordinates, strict=True):
+        graph.add_node(node_id, lon=lon, lat=lat)
+    for (a, a_point), (b, b_point) in itertools.pairwise(
+        zip(node_ids, coordinates, strict=True)
+    ):
+        graph.add_edge(a, b, length_m=metres_between(a_point, b_point))
 
 
 def walk_street(

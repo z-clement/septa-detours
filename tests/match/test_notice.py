@@ -1013,7 +1013,7 @@ REAL_STREETS = {
         314394823,
         9165388929,
         "crossing",
-        False,
+        True,
     ),
     ("tinicum", f"{NEW}__bus_route_37.json", 3): (
         314394823,
@@ -1081,3 +1081,21 @@ def test_real_u_turn_around_vine(street_excerpt, real_notice):
     assert path[-1] == node_point(reference, 110353283)  # 16th & Vine
     south, north = (node_point(reference, n) for n in (110352809, 110353218))
     assert path.index(south) < path.index(north)
+
+
+def test_real_u_turn_and_loop_on_tinicum(street_excerpt, real_notice):
+    # Route 37 WB: down Tinicum's western carriageway from where the bus
+    # leaves the route, across 90th St, up the eastern one through the
+    # 89th St loop (its pieces named 89th St), left on 88th, left on
+    # Bartram: back on the route.
+    reference = street_excerpt("tinicum")
+    detour = match_notice(real_notice(f"{NEW}__bus_route_37.json", 2), reference)
+    assert detour.match is not None
+    path = detour.match.path
+    assert path is not None
+    assert path[0] == node_point(reference, 2866603928)  # the lead-in
+    start = path.index(node_point(reference, 314394823))  # Tinicum & 90th
+    assert path[start + 1] == node_point(reference, 5654042632)  # across 90th
+    loop, after = (node_point(reference, n) for n in (596942973, 10039445810))
+    assert start < path.index(loop) < path.index(after)
+    assert path[-1] == node_point(reference, 9165388929)  # 88th & Bartram

@@ -103,8 +103,9 @@ the same detour can be followed across snapshots; it isn't an identity
      (shapely, projected to EPSG:2272), and dropped as doubtful when it
      is over 3 times the distance between its ends plus 100 m.
   3. **Detour path**: each street of the message walked (networkx
-     shortest path along that street's OSM ways) to its crossing with the
-     next one. Turns are read about 100 m from each corner and must
+     shortest path along that street's OSM ways, plus the ways of other
+     names up to 50 m long that join it to itself at a junction) to its
+     crossing with the next one. Turns are read about 100 m from each corner and must
      agree with the message's left/right (two kinds of turn aren't
      checked yet: see the backlog). A street that leads back onto the
      one before it ("Left on 90th, Left on Tinicum") is a U-turn across
