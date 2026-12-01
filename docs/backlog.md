@@ -48,10 +48,32 @@ snapshots`).
   first turn, off the route, when the start is on the route; and the
   turn onto a one-node last leg. (The first turn is checked when the
   start is off the route and the path has a lead-in.)
-- **The skipped stretch begins at an off-route start.** When the path
-  gets a lead-in (walked from an off-route start back to the route), the
-  stretch still starts at the start itself, up to ~390 m off the route
-  (route 79). Option: cut it from the lead-in's first point.
+- **The skipped stretch begins at the start, not where the path
+  leaves the route.** When the path gets a lead-in (walked from an
+  off-route start back to the route), the stretch still starts at the
+  start itself, up to ~390 m off the route (route 79). When the path
+  begins at the turn-off instead (the start isn't on the first street
+  turned onto), the stretch starts at the start, up to ~600 m along the
+  route from it (route 5 NB, route 8 EB in `2026-11-27T160311Z`).
+  Option: cut it from the path's first point.
+- **Streets that don't meet in OSM**: a leg whose street never shares a
+  node with the next one gets no path (16 notices in the stored
+  snapshots). Not looked into one by one. Examples: `S Penn Sq` and
+  `JFK Blvd` (routes 2, 49 and MFO parade detours); `31st St` and
+  `34th St` (routes 38, 43: parallel streets, likely a missing step);
+  `Ben Franklinn Pkwy` (a typo); `Mall Blvd` then `Into The Mall`
+  (routes 92, 124).
+- **The last street fails after a working walk**: route 7, 27, 32 and
+  48's parade detours (`2026-11-25T121123Z`) walk every street but the
+  last (`Right on Pennsylvania Ave` or `Right on Hunting Park Ave`) and
+  find no rejoin. Not looked into yet; their twins with a shorter
+  message are drawn.
+- **PNC Center trips (routes 108, 115) draw no path.** SB "Via
+  Tinicum, Right on 89th, Left on Tinicum": the turn-off and the rejoin
+  are the same crossing (Tinicum's loop at 89th St), so nothing says
+  how far the bus goes. NB "Right on 90th": Tinicum & 90th isn't within
+  30 m of the NB shapes, so no turn-off. Fixture: route 108 #2 and #3,
+  with the `tinicum` street excerpt.
 - **Untested: last two streets that cross twice**, one crossing off the
   route, in a path whose message doesn't end in `Reg Rt`.
 - **Bus Revolution renames (H, L, R, XH)** stay "not matched to a
