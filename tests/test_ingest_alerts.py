@@ -14,9 +14,7 @@ import pytest
 from septa_detours.ingest import __main__ as ingest_main
 from septa_detours.ingest.alerts import (
     ALERTS_URL,
-    USER_AGENT,
     fetch_alerts,
-    make_client,
     save_alerts_snapshot,
     snapshot_path,
 )
@@ -138,16 +136,6 @@ def unreachable(request: httpx.Request) -> httpx.Response:
 def test_fetch_propagates_network_errors():
     with pytest.raises(httpx.ConnectError):
         fetch_alerts(mock_client(unreachable))
-
-
-# --- make_client ----------------------------------------------------------
-
-
-def test_make_client_settings():
-    with make_client() as client:
-        assert client.headers["User-Agent"] == USER_AGENT
-        assert client.timeout.read == 30.0
-        assert client.follow_redirects is True
 
 
 # --- snapshot_path --------------------------------------------------------

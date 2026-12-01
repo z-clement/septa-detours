@@ -27,28 +27,6 @@ from septa_detours.paths import RAW_ALERTS_DIR, snapshot_name
 
 ALERTS_URL = "https://www3.septa.org/api/Alerts/index.php"
 
-# Generic client name: identifies the tool without personal details.
-USER_AGENT = "septa-detours/0.1"
-
-# Seconds. The API usually answers in well under a second; 30 s allows a
-# slow day without letting a hung connection block forever (httpx's own
-# default is 5 s, which is tight for a ~200 KB body over a bad link).
-TIMEOUT_SECONDS = 30.0
-
-
-def make_client() -> httpx.Client:
-    """Return an ``httpx.Client`` configured for the SEPTA API.
-
-    Callers should use it as a context manager so the connection pool is
-    closed. Tests don't call this; they build a client around an
-    ``httpx.MockTransport`` instead, so no test touches the network.
-    """
-    return httpx.Client(
-        headers={"User-Agent": USER_AGENT},
-        timeout=TIMEOUT_SECONDS,
-        follow_redirects=True,
-    )
-
 
 def fetch_alerts(client: httpx.Client) -> bytes:
     """GET the alerts API and return the response body, unmodified.
@@ -62,7 +40,7 @@ def fetch_alerts(client: httpx.Client) -> bytes:
         - **Empty body** -> ``ValueError``.
 
     Args:
-        client: An open client, usually from ``make_client``.
+        client: An open client, usually from ``client.make_client``.
 
     Returns:
         The raw response bytes.
@@ -114,7 +92,7 @@ def save_alerts_snapshot(
     fetch fails, nothing is written (and the directory isn't created).
 
     Args:
-        client: An open client, usually from ``make_client``.
+        client: An open client, usually from ``client.make_client``.
         root: Snapshot directory. Defaults to ``data/raw/alerts``.
         clock: Returns the current time; tests pass a fixed one.
 

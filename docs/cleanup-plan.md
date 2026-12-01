@@ -286,9 +286,10 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 - [x] **R13 (L) `skipped_collection(shapes=None)`**
   (`export/site.py:599-628`): only tests call it without `shapes`. Fix:
   make `shapes` required.
-- [ ] **R14 (L) `ingest/alerts.make_client` is also used for OSM and GTFS
+- [x] **R14 (L) `ingest/alerts.make_client` is also used for OSM and GTFS
   downloads**, and its docstring says "SEPTA API". Fix: move it to
-  `ingest/http.py`.
+  `ingest/http.py`. (Done as `ingest/client.py`: a module named `http`
+  shadows the standard library's when its folder is first on the path.)
 - [ ] **R15 (L, optional) `simplify_line` is a hand-written
   Douglas-Peucker** in a module that already imports shapely. Shapely's
   `simplify(preserve_topology=False)` is the same algorithm, but the
@@ -458,3 +459,4 @@ grep -rn '~~' docs
 - R3: export: one rule for route keys, route files follow it
 - R9, R13: export: one unknown-route check; skipped_collection needs shapes
 - R11: io: write_bytes_atomic is write_chunks_atomic with one chunk
+- R14: ingest: make_client moves to ingest/client.py

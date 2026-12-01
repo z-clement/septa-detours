@@ -46,7 +46,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from septa_detours.ingest.alerts import make_client, save_alerts_snapshot
+from septa_detours.ingest.alerts import save_alerts_snapshot
+from septa_detours.ingest.client import make_client
 from septa_detours.ingest.gtfs import fetch_gtfs
 from septa_detours.ingest.osm import extract_url, fetch_extract
 from septa_detours.ingest.store import STORE_BRANCH, store_snapshot
