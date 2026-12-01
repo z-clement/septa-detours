@@ -585,6 +585,8 @@ NOT_COMPLETE = {
     (f"{OLD}__bus_route_64.json", 2): ("unknown", ()),
     (f"{OLD}__bus_route_68.json", 0): ("partial", (PNC_CENTER,)),
     (f"{OLD}__bus_route_68.json", 1): ("partial", (PNC_CENTER,)),
+    (f"{NEW}__bus_route_108.json", 2): ("partial", (PNC_CENTER,)),
+    (f"{NEW}__bus_route_108.json", 3): ("partial", (PNC_CENTER,)),
     (f"{NEW}__bus_route_31.json", 6): (
         "partial",
         ("location_start: unrecognized location 'Broad &'",),
@@ -607,6 +609,8 @@ HOURS = {
     (f"{OLD}__bus_route_32.json", 2): ((0, 1, 2), "19:00", "05:00"),
     (f"{OLD}__bus_route_61.json", 0): ((0, 1, 2, 3, 4), "07:00", "17:30"),
     (f"{OLD}__bus_route_61.json", 1): ((0, 1, 2, 3, 4), "07:00", "17:30"),
+    (f"{NEW}__bus_route_108.json", 0): ((0, 1, 2, 3, 4), "08:00", "16:00"),
+    (f"{NEW}__bus_route_108.json", 1): ((0, 1, 2, 3, 4), "08:00", "16:00"),
 }
 """Every fixture item with daily hours (the rest: ``None``)."""
 
@@ -663,7 +667,7 @@ def test_parse_detour_fixture_summary_is_pinned(
     """A parser change that alters any item's quality shows up here. Adding a
     fixture changes the count on purpose: review its items, then update."""
     notices = parse_all_fixtures(read_alert_fixture, alert_fixture_names)
-    assert len(notices) == 65
+    assert len(notices) == 75
     not_complete = {
         key: (notice.status, notice.issues)
         for key, notice in notices.items()

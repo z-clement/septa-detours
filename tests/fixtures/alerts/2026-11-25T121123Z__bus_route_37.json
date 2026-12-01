@@ -1,0 +1,58 @@
+{
+  "route": "37",
+  "route_id": "bus_route_37",
+  "route_name": "37",
+  "sequence": "1037",
+  "mode": "Bus",
+  "isadvisory": "Yes",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "May 30 2023 11:46AM",
+  "isSnow": "N",
+  "description": "Chester Transportation Center to Broad-Snyder",
+  "alert": "",
+  "advisory": "<h3 class=\"separated\">Sunday Schedule in Effect for Thanksgiving Day</h3><p>Bus, Metro and Regional Rail routes operate on a Sunday schedule on <a href=\"https://wwww.septa.org/news/thanksgiving/\">Thanksgiving Day</a>. Routes that do not have Sunday schedules do not operate. All modes resume regular weekday schedule at the start of service day, Friday, November 27.</p>",
+  "detour": [
+    {
+      "location_start": "Tinicum Blvd & 90th St",
+      "location_end": "PNC Center",
+      "start": "9/8/2026  10:10 AM",
+      "end": "12/30/2026   4:00 PM",
+      "message": "24/7 until 4pm 12/30/26, (PNC Trips), WB via Tinicum Blvd, Left on 90th St, Left on Tinicum Blvd, (Layover on Tinicum Blvd, Btwn 89th St & 90th St )",
+      "reason": "Construction "
+    },
+    {
+      "location_start": "Tinicum Blvd & Batrum Ave",
+      "location_end": "PNC Center",
+      "start": "9/8/2026  10:15 AM",
+      "end": "12/30/2026   4:00 PM",
+      "message": "24/7 until 4pm 12/30/26, (PNC Trips), EB via Tinicum Blvd, Right on Batrum Ave, Reg Rt",
+      "reason": "Construction "
+    },
+    {
+      "location_start": "Tinicum Blvd & 90th St",
+      "location_end": "PNC Center",
+      "start": "9/8/2026  10:17 AM",
+      "end": "12/30/2026   4:00 PM",
+      "message": "24/7 until 4pm 12/30/26, (CTC Trips ), WB via Tinicum Blvd, Left on 90th St, Left on Tinicum Blvd, Left on 88th St, Left on Batrum Ave, Reg Rt",
+      "reason": "Construction "
+    },
+    {
+      "location_start": "Tinicum Blvd & 90th St",
+      "location_end": "PNC Center",
+      "start": "9/8/2026  10:19 AM",
+      "end": "12/30/2026   4:00 PM",
+      "message": "24/7 until 4pm 12/30/26, (CTC Trips ), EB via Batrum Ave, Right on 89th St, Left on Tinicum Blvd, Reg Rt",
+      "reason": "Construction "
+    }
+  ],
+  "elevator": []
+}

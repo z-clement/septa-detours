@@ -1,0 +1,58 @@
+{
+  "route": "108",
+  "route_id": "bus_route_108",
+  "route_name": "108",
+  "sequence": "1108",
+  "mode": "Bus",
+  "isadvisory": "Yes",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "May 27 2023  3:30AM",
+  "isSnow": "N",
+  "description": "Airport and Airport Business Center to 69th Street Transportation Center",
+  "alert": "",
+  "advisory": "<h3 class=\"separated\">Sunday Schedule in Effect for Thanksgiving Day</h3><p>Bus, Metro and Regional Rail routes operate on a Sunday schedule on <a href=\"https://wwww.septa.org/news/thanksgiving/\">Thanksgiving Day</a>. Routes that do not have Sunday schedules do not operate. All modes resume regular weekday schedule at the start of service day, Friday, November 27.</p>",
+  "detour": [
+    {
+      "location_start": "66th & Greenway",
+      "location_end": "",
+      "start": "8/5/2026   9:05 AM",
+      "end": "12/1/2026   4:00 PM",
+      "message": "8am - 4pm Mon - Fri until, 12-1-2026, SB via Greenway, Right on 66th, Left on Woodland, Right on 65th, Reg rte",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "65th & Woodland",
+      "location_end": "",
+      "start": "8/5/2026   9:09 AM",
+      "end": "12/1/2026   4:00 PM",
+      "message": "8am - 4pm Mon - Fri until, 12-1-2026, NB via 65th, Left on Woodland, Right on 66th, Left on Greenway, Reg rte",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "PNC Center",
+      "location_end": "PNC Center",
+      "start": "9/5/2026   6:00 PM",
+      "end": "12/30/2026  12:00 PM",
+      "message": "Until 12-30-26 PNC, SB Via Tinicum, Right on 89th, Left on Tinicum, RegRt",
+      "reason": "Sidewalk Repair"
+    },
+    {
+      "location_start": "PNC Center",
+      "location_end": "PNC Center",
+      "start": "9/5/2026   6:01 PM",
+      "end": "12/30/2026  12:00 PM",
+      "message": "Until 12-30-26 PNC, NB Via Tinicum, Right on 90th, Left on Tinicum, RegRt",
+      "reason": "Sidewalk Repair"
+    }
+  ],
+  "elevator": []
+}

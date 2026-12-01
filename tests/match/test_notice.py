@@ -49,8 +49,10 @@ DIRECTION_NAMES = {
     "7": ("Southbound", "Northbound"),
     "9": ("Southbound", "Northbound"),
     "24": ("Northbound", "Southbound"),
+    "27": ("Southbound", "Northbound"),
     "31": ("Eastbound", "Westbound"),
     "32": ("Southbound", "Northbound"),
+    "37": ("Westbound", "Eastbound"),
     "44": ("Eastbound", "Westbound"),
     "49": ("Southbound", "Northbound"),
     "55": ("Northbound", "Southbound"),
@@ -58,6 +60,7 @@ DIRECTION_NAMES = {
     "64": ("Westbound", "Eastbound"),
     "68": ("Northbound", "Southbound"),
     "103": ("Northbound", "Southbound"),
+    "108": ("Southbound", "Northbound"),
     "124": ("Westbound", "Eastbound"),
     "L1_OWL": ("Eastbound", "Westbound"),
     "B1_OWL": ("Southbound", "Northbound"),
@@ -74,8 +77,10 @@ SHAPES = {
         ("317352", "317355", "317353", "317354"),
         ("317356", "317359", "317358", "317357"),
     ),
+    "27": (("317390",), ("317401",)),
     "31": (("319923",), ("319925",)),
     "32": (("317429",), ("317437",)),
+    "37": (("317446",), ("317456",)),
     "44": (("320000",), ("319837",)),
     "49": (("319921",), ("319922",)),
     "55": (
@@ -86,6 +91,7 @@ SHAPES = {
     "64": (("317767",), ("317769",)),
     "68": (("317809",), ("317820",)),
     "103": (("319434",), ("319439",)),
+    "108": (("319483",), ("319488",)),
     "124": (("319702",), ("319699",)),
     "L1_OWL": (("320009", "320010"), ("320011",)),
     "B1_OWL": (("317925",), ("317929",)),
@@ -844,9 +850,9 @@ NOT_NEAR_ROUTE = {
 START_OUTCOMES = {
     "placed": 3,
     "not near route": 4,
-    "not in OSM": 47,
+    "not in OSM": 55,
     "segment": 2,
-    "no start place": 9,
+    "no start place": 11,
 }
 
 
@@ -868,7 +874,7 @@ def expected_start(key: tuple[str, int], notice: DetourNotice) -> tuple[str, str
 def test_fixture_sweep(
     alert_fixture_names: list[str], fixture_notices, reference: MatchReference
 ):
-    """All 65 fixture items: route matched; shapes or a pinned reason; the
+    """All 75 fixture items: route matched; shapes or a pinned reason; the
     start point placed, or the issue its pinned outcome predicts.
 
     Shapes must all carry the direction_id whose real name is the notice's
@@ -909,7 +915,7 @@ def test_fixture_sweep(
                 SHAPES[detour.match.route_id][direction_id], direction_id
             )
             assert expected == detour.match.shapes
-    assert count == 65
+    assert count == 75
     assert no_shapes == NO_SHAPES
     assert outcomes == START_OUTCOMES
 

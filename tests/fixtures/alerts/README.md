@@ -85,3 +85,9 @@ parade reroutes (11/26), posted ~14 hours before they start.
 | `bus_route_31` | 4, 6 | #6 LS is `"Broad &"` (cross street missing); LE "JFK btwn 20th & 15th/ Art Museum 16th" is an area, not an endpoint | WB; LS kept as `"Broad &"` (incomplete, but not blank) |
 | `bus_route_124` | 0, 1 | Date split by a comma ("2am on, 11/26/26"); LS "30th & Chestnut Sts" vs "30th & Chestnut" in #3 (same place, different spelling) | EB / WB |
 | `bus_route_124` | 2, 3 | Doubled-dash date "11-26--26" (pasted onto 7 routes); "S PEnn Sq" | WB / EB; times from API fields |
+| `bus_route_37` | 0 | Ends in a layover aside, no "Reg Rt" ("(Layover on Tinicum Blvd, Btwn 89th St & 90th St )") | WB; no route steps |
+| `bus_route_37` | 1 | Two steps that start and rejoin at one corner; "Batrum" typo for Bartram | EB; no path |
+| `bus_route_37` | 2 | U-turn around Tinicum Blvd's median ("Left on 90th St, Left on Tinicum Blvd"); Tinicum's ways meet at 89th St only through a loop OSM names 89th St | WB; a path |
+| `bus_route_37` | 3 | LS (Tinicum & 90th) isn't on the path, which begins where the `via` street (Bartram) meets 89th | EB; a path from Bartram & 89th |
+| `bus_route_27` | 0, 1 | U-turn around Vine St's median ("Right on Vine, Left on 13th, Left on Vine"): both Vine carriageways are one crossing with 13th | NB; a path |
+| `bus_route_108` | 2, 3 | LS and LE are a place name ("PNC Center"), not a crossing | SB / NB; no start place |
