@@ -11,6 +11,7 @@ Layout:
         input can't be parsed.
     ``location``: location text split into street names.
     ``steps``: the turn-by-turn steps of a detour message.
+    ``kind``: whether a notice is a stop closure or a detour.
     ``notice``: assembles a ``DetourNotice``, turning each ``ValueError``
         into ``None`` plus an entry in ``issues``.
 

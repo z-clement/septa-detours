@@ -12,7 +12,7 @@ API_DATETIME_FORMAT = "%m/%d/%Y %I:%M %p"
 """The API format after spacing is collapsed: ``"11/25/2026 3:00 PM"``.
 
 ``strptime`` accepts ``%m``/``%d``/``%I`` with or without a leading zero,
-and ``%p`` in any case. Every fixture value (108) has this shape.
+and ``%p`` in any case. Every value seen so far has this shape.
 """
 
 

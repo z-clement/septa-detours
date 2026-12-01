@@ -20,8 +20,8 @@ R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
   and `diff -r` the `match`, `site` and `deploy` folders. Output is
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
-- **Next, in order:** V2 (the `T201` noqas), then V1 + D5 one package per
-  commit (`parse/`, `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`,
+- **Next, in order:** V1 + D5 one package per commit (`parse/` done;
+  next `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`,
   `model.py`, the shared modules, then `web/js/`, `web/css/`,
   `index.html`), folding in V4's bullets and the docstring parts of R6
   (`match/__init__.py`, `gtfs/__init__.py`, `geo.py`) and C2
@@ -345,6 +345,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`, the
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
+  Progress: `parse/` done.
 - [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
@@ -372,9 +373,9 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   - `ingest/__main__.py:17-18` talks about a future `septa-detours fetch`
     CLI. (Done in D2.)
   - `parse/notice.py:73-74` gives an issue order that leaves out the
-    `hours:` issue.
+    `hours:` issue. (Done in V1, `parse/`.)
   - `parse/notice.py:103-105` says route steps are used by tier B, but
-    the detour path (tier C) uses them too.
+    the detour path (tier C) uses them too. (Done in V1, `parse/`.)
   - `gtfs/shapes.py` `shape_coordinates`: "and return in order" (a
     typo), and it doesn't say that duplicate `shape_pt_sequence` values
     (invalid GTFS) keep an arbitrary order (from `notes/gtfs.md`).
@@ -508,3 +509,4 @@ grep -rn '~~' docs
 - D3 part 3: docs: delete the finished plans and the notes
 - D8, D9: docs: README layout, CLAUDE.md without it, Worker not deployed
 - V2: lint: the commands may print; no noqa for it
+- V1 + D5, parse/: parse: docstrings say what, not how they came to be

@@ -59,7 +59,9 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
     """Parse one API detour item into a ``DetourNotice``.
 
     Never raises for messy text: every problem becomes ``None`` plus an
-    issue. (A bug, e.g. a ``CleanText`` violation, should still raise.)
+    issue prefixed with its field (a bug, such as a ``CleanText``
+    violation, still raises). Issues come in this order: start, end, the
+    end-before-start check, location_start, direction, hours.
 
     Args:
         route: The route entry the item belongs to (gives ``route_id``,
@@ -68,43 +70,26 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
         snapshot: Snapshot file name, e.g. ``"2026-11-25T025344Z.json"``.
 
     Returns:
-        The notice, with ``source`` holding the raw strings verbatim.
+        The notice, with ``source`` holding the raw strings verbatim:
 
-    Issues come in field order: start, end, the end-before-start check,
-    location_start, then direction. Each is prefixed with its field name.
-
-    Decisions this function owns (each needs a test):
-        - Locations: ``parse_location`` result -> ``start_place`` /
-          ``end_place``. Blank text -> ``None`` with no issue. Start text
-          in an unrecognized form -> ``None`` + issue, e.g.
-          ``"location_start: unrecognized location 'Dickinson'"``, so the
-          notice is ``partial``. End text in an unrecognized form ->
-          ``None`` with no issue: the end can be inferred by walking the
-          detour, so it shouldn't cost ``complete`` (42 of 166 real
-          notices would otherwise be ``partial`` for this alone).
-        - Directions: exactly one found -> it; none -> ``None`` + issue;
-          two or more different -> ``None`` + issue (never pick one).
-        - ``end`` earlier than ``start`` (as real instants) -> keep both,
-          add an issue. Equal times are not flagged.
-        - Blank ``location_start``/``location_end``/``reason`` -> ``None``
-          with no issue: a ``None`` location_start already makes the
-          status ``unknown``, and blank LE/reason are normal.
-        - Message text vs API fields (route 44 #3 says "until 11/23", API
-          end is 11/24): API fields win. Whether to flag the mismatch is
-          open; detecting it means parsing message dates, which is out of
-          scope for now.
-        - Daily hours ("7am - 4pm Mon thru Fri", ``parse_daily_hours``):
-          ``daily_hours``, or ``None`` with no issue when the message gives
-          none; hours it can't read without guessing add an ``hours:``
-          issue (decided 2026-11-26: unclear beats wrong).
-        - Stop closures vs reroutes (``notice_kind``, decided
-          2026-11-27): ``kind``, from the message; unclear is
-          ``"detour"``. Never an issue.
-        - Route steps (``parse_route_steps``): the message's path, or
-          ``()`` with no issue when it has none or it isn't recognized
-          (tier B uses it when present; a missing path costs nothing).
-          ``rejoin_stated`` (``states_rejoin``): whether it ends at
-          ``Reg Rt``.
+        - Blank ``location_start``, ``location_end`` or ``reason``:
+          ``None`` with no issue (a missing start already makes the
+          notice ``unknown``; a blank end or reason is normal).
+        - A location in an unrecognized form: ``None``, with an issue for
+          the start only (the end can be found by walking the path).
+        - Direction: the one distinct direction in the message, else
+          ``None`` and an issue (never one of two).
+        - ``end`` before ``start`` (as instants): both kept, plus an
+          issue.
+        - Times in the message never override the API's ``start`` and
+          ``end``; a mismatch isn't flagged (``docs/backlog.md``).
+        - Daily hours: ``None`` when the message gives none; hours it
+          can't read add an ``hours:`` issue.
+        - ``kind``: from the message; unclear is ``"detour"``. Never an
+          issue.
+        - Route steps: ``()`` with no issue when the message has none or
+          they can't be read (match then places less).
+          ``rejoin_stated``: whether the path ends with ``Reg Rt``.
     """
     source = SourceText(
         snapshot=snapshot,
@@ -126,8 +111,8 @@ def parse_detour(route: ApiRoute, detour: ApiDetour, snapshot: str) -> DetourNot
         "location_start", detour.location_start
     )
     issues.extend(start_place_issues)
-    # Unrecognized end text is not an issue (decided): the end can be
-    # inferred by walking the detour, so it shouldn't cost ``complete``.
+    # Unrecognized end text isn't an issue: the end can be found by
+    # walking the path, so it shouldn't cost ``complete``.
     end_place, _ = _parse_place("location_end", detour.location_end)
     direction, direction_issues = _pick_direction(detour.message)
     issues.extend(direction_issues)

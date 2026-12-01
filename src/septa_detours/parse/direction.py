@@ -29,8 +29,8 @@ _SPELLINGS: dict[str, Direction] = {
     "westbound": "WB",
 }
 """Accepted spellings, casefolded. Each pattern covers all four directions,
-though real data (2026-11-25) only shows ``NB SB EB WB``, ``W/B``,
-``Eastbound`` and ``Westbound``."""
+though real messages only use ``NB SB EB WB``, ``W/B``, ``Eastbound`` and
+``Westbound``."""
 
 
 def normalize_direction(token: str) -> Direction | None:

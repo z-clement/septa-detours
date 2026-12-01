@@ -3,7 +3,7 @@
 Only the fields parse needs are declared; the API's other keys (``isdetour``,
 ``advisory``, ``last_updated``, ...) are ignored, so new API keys don't break
 parsing. Fields stay raw strings: interpreting them is the job of the pure
-functions in this package, never of validators here (see CLAUDE.md).
+functions in this package, never of validators here.
 
 Not part of ``model.py`` on purpose: no other stage may depend on this shape.
 """

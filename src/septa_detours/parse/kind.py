@@ -1,4 +1,4 @@
-"""Whether a notice is a stop closure or a detour (mobile plan M8).
+"""Whether a notice is a stop closure or a detour.
 
 Real stop closures say a stop is discontinued and give no route:
 "Discontinued Transit Stop, at Ogontz and Roselyn", "24/7 SB 5th St &
@@ -7,8 +7,8 @@ Transit Stop at, Schuylkill and JFK and is, disontiuned until further,
 notice"). Anything with a route (parsed steps, or a ``via`` parse
 couldn't follow) is a detour, even if it also closes stops; so is
 anything else unclear, like a stop relocation ("please use the,
-designated Clothespin stop"). Decided 2026-11-27: nothing that reroutes
-is shown as just a closed stop.
+designated Clothespin stop"): nothing that reroutes is shown as just a
+closed stop.
 """
 
 import re

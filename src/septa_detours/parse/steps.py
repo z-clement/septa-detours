@@ -1,4 +1,4 @@
-"""Read a detour's path from its message (tier B/C of the geography plan).
+"""Read a detour's path from its message.
 
 ``"SB via 17th, Left on Washington, Right on Broad, Reg Rt"`` -> the
 streets the bus takes, in order, until it rejoins its regular route.
