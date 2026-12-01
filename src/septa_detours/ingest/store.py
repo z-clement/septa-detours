@@ -14,20 +14,18 @@ file.
 """
 
 import os
-import re
 import subprocess
 import tempfile
 from pathlib import Path
 from typing import NamedTuple
+
+from septa_detours.paths import is_snapshot_name
 
 STORE_BRANCH = "snapshots"
 """The orphan branch that holds the snapshots."""
 
 STORE_DIR = "alerts"
 """The directory on the ``snapshots`` branch that holds the snapshots."""
-
-_SNAPSHOT_NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
-"""``ingest/alerts.py``'s names, e.g. ``2026-11-27T134432Z.json``."""
 
 
 BOT_NAME = "github-actions[bot]"
@@ -60,7 +58,7 @@ def newest_stored(ls_tree: str) -> StoredSnapshot | None:
         meta, path = entry.split("\t", 1)
         _mode, kind, blob = meta.split(" ")
         directory, _, name = path.partition("/")
-        if kind == "blob" and directory == STORE_DIR and _SNAPSHOT_NAME.fullmatch(name):
+        if kind == "blob" and directory == STORE_DIR and is_snapshot_name(name):
             stored.append(StoredSnapshot(name, blob))
     return max(stored, key=lambda snapshot: snapshot.name, default=None)
 
@@ -93,7 +91,7 @@ def commit_snapshot(
         subprocess.CalledProcessError: A git command failed.
     """
     name = snapshot.name
-    if not _SNAPSHOT_NAME.fullmatch(name):
+    if not is_snapshot_name(name):
         msg = f"not an alerts snapshot name: {name!r}"
         raise ValueError(msg)
     path = f"{STORE_DIR}/{name}"

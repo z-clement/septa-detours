@@ -26,7 +26,7 @@ from pathlib import Path
 import httpx
 
 from septa_detours.io import write_chunks_atomic
-from septa_detours.paths import RAW_OSM_DIR
+from septa_detours.paths import RAW_OSM_DIR, extract_name
 
 GEOFABRIK_US_URL = "https://download.geofabrik.de/north-america/us"
 
@@ -113,7 +113,7 @@ def dated_extract_name(region: str, final_url: str) -> str:
     except ValueError:
         msg = f"{region!r} extract has an impossible date {stamp!r} in {final_url!r}"
         raise ValueError(msg) from None
-    return f"{region}-{stamp}.osm.pbf"
+    return extract_name(region, stamp)
 
 
 def _check_region(region: str) -> None:

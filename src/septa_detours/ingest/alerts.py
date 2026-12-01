@@ -23,7 +23,7 @@ from pathlib import Path
 import httpx
 
 from septa_detours.io import write_bytes_atomic
-from septa_detours.paths import RAW_ALERTS_DIR
+from septa_detours.paths import RAW_ALERTS_DIR, snapshot_name
 
 ALERTS_URL = "https://www3.septa.org/api/Alerts/index.php"
 
@@ -34,10 +34,6 @@ USER_AGENT = "septa-detours/0.1"
 # slow day without letting a hung connection block forever (httpx's own
 # default is 5 s, which is tight for a ~200 KB body over a bad link).
 TIMEOUT_SECONDS = 30.0
-
-# Filename timestamp: UTC, no colons (illegal on Windows, awkward in
-# shells), sorts lexically in time order.
-_SNAPSHOT_FORMAT = "%Y-%m-%dT%H%M%SZ"
 
 
 def make_client() -> httpx.Client:
@@ -93,32 +89,12 @@ def fetch_alerts(client: httpx.Client) -> bytes:
 
 
 def snapshot_path(fetched_at: datetime, root: Path = RAW_ALERTS_DIR) -> Path:
-    """Return the snapshot filename for a fetch time, e.g. ``2026-11-24T153000Z.json``.
-
-    Pure: builds a path, touches nothing on disk.
-
-    Decisions:
-        - **UTC, always.** Local time is ambiguous for an hour every
-          November (DST fall-back), so two snapshots could get the same
-          name or sort out of order.
-        - **Naive datetimes are rejected**, not assumed to be UTC or local:
-          guessing the zone is exactly the bug this avoids.
-        - **Second resolution.** Two fetches in the same second share a
-          name and the later one replaces the earlier. They'd hold the
-          same data, so that's acceptable.
-
-    Args:
-        fetched_at: When the response was received. Must be timezone-aware.
-        root: Snapshot directory. Defaults to ``data/raw/alerts``.
+    """Where a snapshot fetched at ``fetched_at`` goes (``snapshot_name``).
 
     Raises:
-        ValueError: If ``fetched_at`` has no timezone.
+        ValueError: ``fetched_at`` is naive.
     """
-    if fetched_at.tzinfo is None or fetched_at.utcoffset() is None:
-        msg = f"fetched_at must be timezone-aware, got naive {fetched_at!r}"
-        raise ValueError(msg)
-    stamp = fetched_at.astimezone(UTC).strftime(_SNAPSHOT_FORMAT)
-    return root / f"{stamp}.json"
+    return root / snapshot_name(fetched_at)
 
 
 def _utc_now() -> datetime:

@@ -8,7 +8,6 @@ cache is rebuilt by hand when the extracts are refreshed, not on every run.
 import io
 import json
 import math
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +15,12 @@ from pathlib import Path
 import polars as pl
 
 from septa_detours.io import write_bytes_atomic
-from septa_detours.paths import RAW_OSM_DIR, STREET_CACHE
+from septa_detours.paths import (
+    RAW_OSM_DIR,
+    STREET_CACHE,
+    is_extract_name,
+    newest,
+)
 from septa_detours.streets.load import STREET_WAYS_SCHEMA, BBox
 
 # Named in error messages when the cache is missing or out of date.
@@ -252,31 +256,17 @@ def read_street_cache_info(path: Path = STREET_CACHE) -> StreetCacheInfo:
 
 
 def find_latest_extract(region: str, root: Path = RAW_OSM_DIR) -> Path:
-    """Return the newest saved extract for ``region``, by the date in its name.
+    """The newest extract for ``region`` in ``root``, by the date in its name.
 
-    Extracts are saved as ``<region>-<YYMMDD>.osm.pbf`` (Geofabrik's dated
-    name). Names are matched exactly, so ``"new"`` would not pick up
-    ``new-jersey-261124.osm.pbf``, and leftovers like ``*.osm.pbf.tmp`` or
-    ``*-latest.osm.pbf`` are ignored. ``YYMMDD`` strings sort in date order
-    (within one century).
-
-    Only lists ``root``; doesn't open any file.
-
-    Args:
-        region: Geofabrik's region name, e.g. ``"new-jersey"``.
-        root: Directory holding the extracts. Defaults to ``data/raw/osm``.
+    Other files (another region's, leftovers like ``*.osm.pbf.tmp`` or
+    ``*-latest.osm.pbf``) are ignored.
 
     Raises:
-        FileNotFoundError: If ``root`` doesn't exist or has no extract for
+        FileNotFoundError: ``root`` doesn't exist or has no extract for
             ``region``; the message names the fetch command.
     """
-    pattern = re.compile(re.escape(region) + r"-([0-9]{6})\.osm\.pbf")
-    candidates = (
-        [path for path in root.iterdir() if pattern.fullmatch(path.name)]
-        if root.is_dir()
-        else []
-    )
-    if not candidates:
+    extract = newest(root, lambda name: is_extract_name(name, region))
+    if extract is None:
         msg = f"no {region} extract in {root}; fetch it with: {FETCH_COMMAND}"
         raise FileNotFoundError(msg)
-    return max(candidates, key=lambda path: path.name)
+    return extract

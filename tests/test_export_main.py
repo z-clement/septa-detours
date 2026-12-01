@@ -361,13 +361,3 @@ def test_find_latest_detours_default_root(tmp_path, monkeypatch):
     touch_all(PROCESSED_DIR, "detours-2026-11-25T025344Z.json")
     expected = PROCESSED_DIR / "detours-2026-11-25T025344Z.json"
     assert find_latest_detours() == expected
-
-
-def test_detours_constants_match_the_match_command(tmp_path):
-    # Duplicated on purpose (stages don't import each other); this test is
-    # the only place that knows both.
-    from septa_detours.match import __main__ as match_main
-
-    written = match_main.detours_path(Path("2027-03-04T050607Z.json"), tmp_path)
-    touch_all(tmp_path, written.name)
-    assert find_latest_detours(tmp_path) == written

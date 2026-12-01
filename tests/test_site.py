@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import polars as pl
@@ -38,7 +38,6 @@ from septa_detours.export.site import (
 )
 from septa_detours.export.write import route_geojson_path
 from septa_detours.gtfs.load import Feed
-from septa_detours.ingest.alerts import snapshot_path
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -1525,21 +1524,6 @@ def test_status_no_detours() -> None:
 def test_status_hand_named_snapshot_has_no_fetch_time(snapshot: str) -> None:
     result = status([], snapshot, VERSIONS, GENERATED_AT)
     assert (result["snapshot"], result["snapshot_fetched_at"]) == (snapshot, None)
-
-
-@pytest.mark.parametrize(
-    "fetched_at",
-    [
-        datetime(2026, 11, 25, 12, 11, 23, tzinfo=UTC),
-        datetime(2026, 7, 4, 8, 5, 9, tzinfo=PHILLY),  # summer, not UTC
-    ],
-)
-def test_status_reads_names_that_ingest_writes(fetched_at: datetime) -> None:
-    # The name pattern is duplicated from ingest on purpose; they must agree.
-    name = snapshot_path(fetched_at).name
-    result = status([], name, VERSIONS, GENERATED_AT)
-    expected = fetched_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    assert result["snapshot_fetched_at"] == expected
 
 
 def test_status_does_not_share_versions() -> None:

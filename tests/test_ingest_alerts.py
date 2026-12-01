@@ -5,7 +5,7 @@ No test touches the network: every client is built around an
 """
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -159,37 +159,6 @@ def test_snapshot_path_format():
 
 def test_snapshot_path_default_root():
     assert snapshot_path(FIXED_TIME).parent == RAW_ALERTS_DIR
-
-
-def test_snapshot_path_converts_to_utc():
-    """10:30 in UTC-5 (Philadelphia in winter) is 15:30Z."""
-    eastern_winter = timezone(timedelta(hours=-5))
-    local = datetime(2026, 11, 24, 10, 30, 0, tzinfo=eastern_winter)
-    assert snapshot_path(local, Path()).name == "2026-11-24T153000Z.json"
-
-
-def test_snapshot_path_drops_microseconds():
-    assert (
-        snapshot_path(FIXED_TIME.replace(microsecond=999_999), Path()).name
-        == "2026-11-24T153000Z.json"
-    )
-
-
-def test_snapshot_path_rejects_naive_datetime():
-    naive = datetime(2026, 11, 24, 15, 30, 0)  # noqa: DTZ001 - naive on purpose
-    with pytest.raises(ValueError, match="timezone-aware"):
-        snapshot_path(naive, Path())
-
-
-def test_snapshot_names_sort_in_time_order():
-    times = [
-        datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
-        datetime(2026, 1, 2, 10, 0, 0, tzinfo=UTC),
-        datetime(2026, 11, 2, 9, 0, 0, tzinfo=UTC),
-        datetime(2026, 11, 20, 0, 0, 0, tzinfo=UTC),
-    ]
-    names = [snapshot_path(t, Path()).name for t in reversed(times)]
-    assert sorted(names) == [snapshot_path(t, Path()).name for t in times]
 
 
 # --- save_alerts_snapshot -------------------------------------------------

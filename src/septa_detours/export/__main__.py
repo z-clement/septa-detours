@@ -28,7 +28,6 @@ Exit codes:
 """
 
 import argparse
-import re
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -71,12 +70,16 @@ from septa_detours.gtfs.load import (
 from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.model import Detour, read_detours
-from septa_detours.paths import PROCESSED_DIR, WEB_DATA_DIR, WEB_DIR
+from septa_detours.paths import (
+    PROCESSED_DIR,
+    WEB_DATA_DIR,
+    WEB_DIR,
+    detours_snapshot,
+    is_detours_name,
+    newest,
+)
 
 MATCH_COMMAND = "uv run septa-detours match"
-
-# ``match``'s output name for a stamped snapshot: ``detours-<stamp>.json``.
-_DETOURS_NAME = re.compile(r"detours-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -157,25 +160,21 @@ def export_route(feed: Feed, route_id: str) -> Path:
 
 
 def find_latest_detours(root: Path = PROCESSED_DIR) -> Path:
-    """Return the newest ``detours-<stamp>.json`` in ``root``, by its stamp.
+    """The newest ``match`` output in ``root``, by the snapshot time in its name.
 
-    Names are matched exactly, so leftovers (``*.tmp``), the street cache,
-    and outputs of hand-named snapshots (``detours-mine.json``) are
-    ignored; pass those explicitly. Only lists ``root``.
+    Other files (leftovers, the street cache, the output of a hand-named
+    snapshot such as ``detours-mine.json``) are ignored; pass those
+    explicitly.
 
     Raises:
-        FileNotFoundError: If ``root`` doesn't exist or holds no detours
+        FileNotFoundError: ``root`` doesn't exist or holds no detours
             file; the message names the match command.
     """
-    candidates = (
-        [path for path in root.iterdir() if _DETOURS_NAME.fullmatch(path.name)]
-        if root.is_dir()
-        else []
-    )
-    if not candidates:
+    detours_file = newest(root, is_detours_name)
+    if detours_file is None:
         msg = f"no detours file in {root}; make one with: {MATCH_COMMAND}"
         raise FileNotFoundError(msg)
-    return max(candidates, key=lambda path: path.name)
+    return detours_file
 
 
 def export_site(
@@ -251,8 +250,8 @@ def _snapshot_name(detours: Sequence[Detour], detours_file: Path) -> str:
     """The alerts snapshot the detours came from, e.g. ``2026-11-25T121123Z.json``.
 
     Taken from the detours themselves (each notice records its snapshot),
-    not from the detours file's name. With no detours to ask, the file
-    name with ``match``'s ``detours-`` prefix removed.
+    not from the detours file's name. With no detours to ask, from the
+    file's name (``paths.detours_snapshot``).
 
     Raises:
         ValueError: The detours come from more than one snapshot.
@@ -262,7 +261,7 @@ def _snapshot_name(detours: Sequence[Detour], detours_file: Path) -> str:
         raise ValueError(f"detours from more than one snapshot: {names}")
     if names:
         return names[0]
-    return detours_file.name.removeprefix("detours-")
+    return detours_snapshot(detours_file.name)
 
 
 def _feed_versions() -> dict[Feed, str | None]:

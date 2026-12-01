@@ -3,7 +3,6 @@
 import shutil
 import subprocess
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
@@ -109,16 +108,6 @@ def test_find_latest_default_root(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     touch_all(RAW_ALERTS_DIR, "2026-11-25T025344Z.json")
     assert find_latest_snapshot() == RAW_ALERTS_DIR / "2026-11-25T025344Z.json"
-
-
-def test_finds_names_ingest_writes(tmp_path):
-    # The stamp pattern is duplicated too: whatever ``snapshot_path``
-    # produces must be found.
-    from septa_detours.ingest.alerts import snapshot_path
-
-    written = snapshot_path(datetime(2027, 3, 4, 5, 6, 7, tzinfo=UTC), tmp_path)
-    touch_all(tmp_path, written.name)
-    assert find_latest_snapshot(tmp_path) == written
 
 
 # --- the command ---------------------------------------------------------------

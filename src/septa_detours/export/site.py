@@ -39,6 +39,7 @@ from septa_detours.export.simplify import (
 )
 from septa_detours.gtfs.load import Feed
 from septa_detours.model import DailyHours, Detour, StartPoint
+from septa_detours.paths import snapshot_time
 
 MODE_ORDER: Final[tuple[Mode, ...]] = ("metro", "trolley", "trackless", "bus", "rail")
 """The sidebar's mode order (decided: the user's), fewest routes first."""
@@ -55,10 +56,6 @@ _NUMBER = re.compile(r"[0-9]+")
 
 _SAFE_ROUTE_ID = re.compile(r"[A-Za-z0-9_-]+")
 """Same rule as ``write.py``'s (a test checks they agree)."""
-
-_SNAPSHOT_NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
-_SNAPSHOT_FORMAT = "%Y-%m-%dT%H%M%SZ.json"
-"""How ``ingest`` names snapshots (a test checks they agree)."""
 
 DETAIL_TOLERANCE_M: Final = 2.0
 """``simplify_line`` tolerance for a focused route's shapes (plan D2)."""
@@ -746,11 +743,8 @@ def status(
 
 def _snapshot_fetched_at(snapshot: str) -> str | None:
     """``2026-11-25T121123Z.json`` -> ``2026-11-25T12:11:23Z``; else ``None``."""
-    if not _SNAPSHOT_NAME.fullmatch(snapshot):
-        return None
-    try:
-        fetched_at = datetime.strptime(snapshot, _SNAPSHOT_FORMAT)  # noqa: DTZ007
-    except ValueError:
+    fetched_at = snapshot_time(snapshot)
+    if fetched_at is None:
         return None
     return fetched_at.strftime("%Y-%m-%dT%H:%M:%SZ")
 

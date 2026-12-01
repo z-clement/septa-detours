@@ -216,13 +216,16 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   Also: `streets/__main__.py:30` imports `GEOFABRIK_REGIONS` from
   `ingest/osm.py`, so a shared module imports a stage. The region names
   decide the extract file names, so they belong in `paths.py` too.
-- [ ] **R2 (H) The snapshot name is defined four times.** The regex is at
+- [x] **R2 (H) The snapshot name is defined four times.** The regex is at
   `export/site.py:59`, `match/__main__.py:50` and `ingest/store.py:29`;
   the `detours-` variant at `export/__main__.py:83`. The `strftime`
   format is at `ingest/alerts.py:42` and `export/site.py:60`. Tests exist
   only to check that copies agree (`tests/test_site.py:151` and `:1538`).
   Fix: one definition in `paths.py` (the format, the regex, and
-  name <-> time helpers); delete the agreement tests.
+  name <-> time helpers); delete the agreement tests. (Done, with the
+  extract and GTFS release names, which had the same writer/reader
+  copies. `test_site.py:151` is R3's `_SAFE_ROUTE_ID` check, not a
+  snapshot one: it stays for R3.)
 - [ ] **R3 (H) `_SAFE_ROUTE_ID` appears twice within one stage**
   (`export/site.py:56` and `export/write.py:33`). The `write.py` copy is
   used only by `route_geojson_path`, so R4 removes it; otherwise import
@@ -270,7 +273,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 - [ ] **R9 (L) The "detour ... is on unknown route" check appears three
   times** in `export/site.py` (`route_catalog` ~199, `starts_collection`
   ~589, `_detour_lines` ~655). Fix: one helper.
-- [ ] **R10 (L) `find_latest_snapshot` (`match/__main__.py`) and
+- [x] **R10 (L) `find_latest_snapshot` (`match/__main__.py`) and
   `find_latest_detours` (`export/__main__.py`) are the same function**
   with a different pattern. Fix: one helper in `paths.py`.
 - [ ] **R11 (L) `io.write_bytes_atomic` repeats `write_chunks_atomic`'s
@@ -447,3 +450,4 @@ grep -rn '~~' docs
 - D7: docs: rewrite CLAUDE.md as working rules and reference
 - T2: cli: one septa-detours command for every package
 - R1: paths: one home for every default path
+- R2, R10: paths: one definition of each file name, and newest()

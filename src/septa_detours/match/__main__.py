@@ -21,7 +21,6 @@ Exit codes:
 """
 
 import argparse
-import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -37,52 +36,38 @@ from septa_detours.io import write_bytes_atomic
 from septa_detours.match.notice import build_match_reference, match_notices
 from septa_detours.model import dump_detours
 from septa_detours.parse.notice import parse_snapshot
-from septa_detours.paths import PROCESSED_DIR, RAW_ALERTS_DIR
+from septa_detours.paths import (
+    PROCESSED_DIR,
+    RAW_ALERTS_DIR,
+    detours_name,
+    is_snapshot_name,
+    newest,
+)
 from septa_detours.streets.cache import read_street_cache
 
 INGEST_COMMAND = "uv run septa-detours ingest"
 
-# ``ingest``'s snapshot name: a UTC stamp, ``%Y-%m-%dT%H%M%SZ.json``.
-_SNAPSHOT_NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
-
 
 def find_latest_snapshot(root: Path = RAW_ALERTS_DIR) -> Path:
-    """Return the newest saved alerts snapshot, by the UTC stamp in its name.
+    """The newest alerts snapshot in ``root``, by the time in its name.
 
-    Snapshots are saved as ``<YYYY-MM-DDTHHMMSSZ>.json``. Names are matched
-    exactly, so leftovers like ``*.json.tmp`` and stray files are ignored.
-    Fixed-width UTC stamps sort in time order, so the largest name is the
-    newest. The stamp's digits aren't checked as a real date: ``ingest``
-    only writes real ones.
-
-    Only lists ``root``; doesn't open any file.
-
-    Args:
-        root: Directory holding the snapshots. Defaults to
-            ``data/raw/alerts``.
+    Other files (leftovers like ``*.json.tmp``, hand-named snapshots) are
+    ignored.
 
     Raises:
-        FileNotFoundError: If ``root`` doesn't exist or holds no snapshot;
+        FileNotFoundError: ``root`` doesn't exist or holds no snapshot;
             the message names the ingest command.
     """
-    candidates = (
-        [path for path in root.iterdir() if _SNAPSHOT_NAME.fullmatch(path.name)]
-        if root.is_dir()
-        else []
-    )
-    if not candidates:
+    snapshot = newest(root, is_snapshot_name)
+    if snapshot is None:
         msg = f"no alerts snapshot in {root}; fetch one with: {INGEST_COMMAND}"
         raise FileNotFoundError(msg)
-    return max(candidates, key=lambda path: path.name)
+    return snapshot
 
 
 def detours_path(snapshot: Path, root: Path = PROCESSED_DIR) -> Path:
-    """Return where the detours for ``snapshot`` go: ``detours-<stem>.json``.
-
-    Pure. Any snapshot name is accepted (a hand-made one too); ``stem``
-    never contains a ``/``, so the result is always directly in ``root``.
-    """
-    return root / f"detours-{snapshot.stem}.json"
+    """Where the detours for ``snapshot`` go: ``root`` / ``detours_name``."""
+    return root / detours_name(snapshot.name)
 
 
 def match_snapshot(snapshot: Path) -> str:

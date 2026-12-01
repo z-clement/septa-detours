@@ -24,7 +24,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from septa_detours.io import write_chunks_atomic
-from septa_detours.paths import RAW_GTFS_DIR
+from septa_detours.paths import RAW_GTFS_DIR, gtfs_release_name
 
 RELEASES_URL = "https://api.github.com/repos/septadev/GTFS/releases"
 
@@ -163,7 +163,7 @@ def fetch_releases(client: httpx.Client, token: str | None = None) -> list[Relea
 
 def raw_gtfs_path(tag: str, root: Path = RAW_GTFS_DIR) -> Path:
     """Where a release's zip is saved: ``root/gtfs_public-<tag>.zip``."""
-    return root / f"gtfs_public-{tag}.zip"
+    return root / gtfs_release_name(tag)
 
 
 def fetch_gtfs(

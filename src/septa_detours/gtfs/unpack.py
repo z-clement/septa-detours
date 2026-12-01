@@ -22,12 +22,9 @@ import zipfile
 from pathlib import Path
 
 from septa_detours.gtfs.load import ALL_FEEDS
-from septa_detours.paths import GTFS_DIR, RAW_GTFS_DIR
+from septa_detours.paths import GTFS_DIR, RAW_GTFS_DIR, gtfs_release_order
 
 INGEST_COMMAND = "uv run septa-detours ingest gtfs"
-
-_RELEASE_ZIP = re.compile(r"gtfs_public-v([0-9]{8})([0-9]+)\.zip")
-"""``ingest/gtfs.py``'s names: tag = ``v`` + start date + revision."""
 
 _TABLE_NAME = re.compile(r"[A-Za-z0-9_]+\.txt")
 """A flat table name: no directories, no ``..``, no leading dot."""
@@ -36,8 +33,8 @@ _TABLE_NAME = re.compile(r"[A-Za-z0-9_]+\.txt")
 def find_latest_gtfs_zip(raw_root: Path = RAW_GTFS_DIR) -> Path:
     """The saved release with the newest ``(start date, revision)``.
 
-    Revisions compare as numbers (``...10`` after ``...9``). Other files
-    (``*.zip.tmp`` leftovers, anything else) are ignored.
+    Ordered by ``paths.gtfs_release_order``. Other files (``*.zip.tmp``
+    leftovers, anything else) are ignored.
 
     Raises:
         FileNotFoundError: ``raw_root`` is missing or holds no release;
@@ -46,9 +43,9 @@ def find_latest_gtfs_zip(raw_root: Path = RAW_GTFS_DIR) -> Path:
     releases = []
     if raw_root.is_dir():
         for path in raw_root.iterdir():
-            match = _RELEASE_ZIP.fullmatch(path.name)
-            if match is not None:
-                releases.append(((match.group(1), int(match.group(2))), path))
+            order = gtfs_release_order(path.name)
+            if order is not None:
+                releases.append((order, path))
     if not releases:
         msg = f"no GTFS release in {raw_root}; fetch one with: {INGEST_COMMAND}"
         raise FileNotFoundError(msg)
