@@ -34,6 +34,10 @@ type _Box = tuple[float, float, float, float]
 def simplify_line(line: Line, tolerance_m: float) -> list[Position]:
     """Drop points that barely change a line's shape (Douglas-Peucker).
 
+    Not shapely's ``simplify``: it agrees on real shapes at the export's
+    tolerances, but at ``0`` GEOS drops points this keeps, and its rules
+    could change with a GEOS release.
+
     Args:
         line: ``[lon, lat]`` pairs in order, at least two.
         tolerance_m: How far (metres) a point may lie from the simplified
