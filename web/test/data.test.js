@@ -122,7 +122,7 @@ test("loadSite: stale data (an older schema_version) fails before the other file
       `data/status.json has schema_version ${SCHEMA_VERSION - 1}; ` +
       `this page reads ${SCHEMA_VERSION}.\n` +
       "Re-export the data (or reload the page):\n" +
-      "uv run python -m septa_detours.export site",
+      "uv run septa-detours export site",
   });
   assert.deepEqual(requested, ["data/status.json"]);
 });
@@ -144,8 +144,8 @@ test("loadSite: a missing file names the URL, the status and the commands", asyn
     reason: "missing",
     message:
       `Could not load data/network.geojson${V} (HTTP 404).\nMake it first:\n` +
-      "uv run python -m septa_detours.match\n" +
-      "uv run python -m septa_detours.export site",
+      "uv run septa-detours match\n" +
+      "uv run septa-detours export site",
   });
 });
 

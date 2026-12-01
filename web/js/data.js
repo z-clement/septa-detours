@@ -5,9 +5,7 @@
 export const SCHEMA_VERSION = 11;
 
 /** The commands that make the contract's files, named when one is missing. */
-const MAKE_SITE_COMMANDS =
-  "uv run python -m septa_detours.match\n" +
-  "uv run python -m septa_detours.export site";
+const MAKE_SITE_COMMANDS = "uv run septa-detours match\nuv run septa-detours export site";
 
 /**
  * A data file the page refused, with why: `reason` is "missing" (an HTTP
@@ -81,7 +79,7 @@ function checkSchema(url, file) {
     throw new DataError(
       `${url} has schema_version ${file.schema_version}; this page reads ` +
         `${SCHEMA_VERSION}.\nRe-export the data (or reload the page):\n` +
-        "uv run python -m septa_detours.export site",
+        "uv run septa-detours export site",
       "schema",
     );
   }
