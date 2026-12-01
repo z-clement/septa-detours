@@ -184,7 +184,7 @@ def distinct_pieces(
 
     Shapes of one direction overlap: branches share a trunk, and copies of
     a street are digitized a metre or so apart, which shows as doubled
-    lines when zoomed in (UI plan U5b). The first line is kept whole; of
+    lines when zoomed in. The first line is kept whole; of
     each later one, only its parts farther than ``tolerance_m`` from every
     earlier line are kept (shapely: the line minus a buffer around the
     earlier ones, in local metres), and each part that stops at that

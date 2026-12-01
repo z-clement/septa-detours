@@ -40,7 +40,7 @@ def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[P
     3. Write each atomically: route files, then the rest, ``status.json``
        last (the page reads it first, so it should describe a finished
        export). A failure part-way leaves some files new and some old:
-       accepted (plain overwrite, decided), and the next export fixes it.
+       accepted (plain overwrite), and the next export fixes it.
     4. Delete stale route files: ``routes/*.json`` with a route-file name
        that wasn't written now (a route gone from GTFS). Other files are
        left alone.

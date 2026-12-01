@@ -24,22 +24,6 @@ any change a page already in use couldn't read (renamed or removed field,
 changed meaning), or when the page starts relying on a new field (old
 data would then read silently wrong: refuse it instead). Adding a file or
 an optional field the page can ignore doesn't need a bump.
-
-Versions: 1, the first contract; 2, ``routes.json`` gains
-``detours.windows``; 3, tier B: the detour object gains ``rejoin_point``
-and ``skipped``, and ``skipped.geojson`` is new (the page draws them);
-4, tier C: the detour object gains ``path``, and ``paths.geojson`` is
-new; 5, the detour object gains ``rejoin_streets`` (the card names the
-rejoin); 6, detour features (starts, skipped, paths) trade ``timing``
-for ``start``/``end``: the page times them with its own clock; 7, the
-detour object gains ``route_steps`` (the card lists the turns); 8, daily
-hours: the detour object's ``hours``, the features' ``hours_*`` (the page
-hides a detour outside them); 9, each direction drawn once: network lines
-and route detail ``shapes`` are pieces (``export/simplify.distinct_pieces``),
-and route detail shapes lose ``covering``; 10, ``routes.json`` windows
-gain the detour's daily hours (the list counts what's running now); 11,
-the detour object and detour features gain ``kind`` (the page draws stop
-closures apart from detours: mobile plan M8).
 """
 
 from typing import Final, Literal, TypedDict
@@ -114,7 +98,7 @@ class DetourObject(TypedDict):
     """Parse issues, then match issues."""
     start_point: StartPointObject | None
     rejoin_point: StartPointObject | None
-    """Where the detour gets back on its route (tier B), or ``None``."""
+    """Where the detour gets back on its route, or ``None``."""
     rejoin_streets: list[str] | None
     """How to name the rejoin, streets as written in the message: two
     (``["Passyunk", "17th"]``: their crossing, "at Passyunk & 17th") or
@@ -125,7 +109,7 @@ class DetourObject(TypedDict):
     travel order (simplified at ``DETAIL_TOLERANCE_M``, rounded), or
     ``None`` when unknown."""
     path: list[Position] | None
-    """Where the detour goes (tier C), start to rejoin, ``[lon, lat]`` in
+    """Where the detour goes, start to rejoin, ``[lon, lat]`` in
     travel order (simplified and rounded as ``skipped``), or ``None``
     when unknown."""
     hours: HoursObject | None

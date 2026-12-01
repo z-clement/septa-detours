@@ -21,7 +21,7 @@ R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
 - **Next, in order:** V1 + D5 one package per commit (`parse/`,
-  `match/` done; next `export/`, `ingest/`, `gtfs/` + `streets/`,
+  `match/`, `export/` done; next `ingest/`, `gtfs/` + `streets/`,
   `model.py`, the shared modules, then `web/js/`, `web/css/`,
   `index.html`), folding in V4's bullets and the docstring parts of R6
   (`match/__init__.py`, `gtfs/__init__.py`, `geo.py`) and C2
@@ -345,7 +345,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`, the
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
-  Progress: `parse/`, `match/` done.
+  Progress: `parse/`, `match/`, `export/` done.
 - [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
@@ -511,3 +511,4 @@ grep -rn '~~' docs
 - V2: lint: the commands may print; no noqa for it
 - V1 + D5, parse/: parse: docstrings say what, not how they came to be
 - V1 + D5, match/: match: docstrings without tiers, dates or counts
+- V1 + D5, export/: export: no schema changelog or plan IDs in docstrings

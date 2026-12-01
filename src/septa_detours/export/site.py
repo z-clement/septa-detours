@@ -232,7 +232,7 @@ class RouteShape(NamedTuple):
 
     A piece is part (or all) of one covering shape: the part no earlier
     shape of its direction already draws (``distinct_pieces``), so each
-    direction is drawn once (UI plan U5b). A shape used in both
+    direction is drawn once. A shape used in both
     directions gives pieces in each.
     """
 
