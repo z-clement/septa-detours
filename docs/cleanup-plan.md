@@ -156,7 +156,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `uv run septa-detours <package>`. Also `publish.yml`'s header comment
   ("see CLAUDE.md, Commands") and `test.yml`'s ("The same commands as
   CLAUDE.md") point at the reference's new home.
-- [ ] **D3 (H) `docs/` is mostly history:** about 4,600 lines. The five
+- [x] **D3 (H) `docs/` is mostly history:** about 4,600 lines. The five
   plans are all done (`web-plan.md` 579 lines, `ui-plan.md` 289,
   `hosting-plan.md` 239, `geography-plan.md` 189, `mobile-plan.md` 104),
   and `notes/` is about 2,450 (`export-and-web.md` alone is 1,186). Notes
@@ -271,7 +271,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   (`checkForUpdate`), URL hash syncing (`readHash`, `writeHash`,
   `hashFocus`) and sharing (`shareRoute`). Pure parts get node tests; DOM
   parts are checked by eye or with the headless tools (`tools/`,
-  gitignored; see `docs/notes/export-and-web.md`). This is the riskiest
+  gitignored; usage in each script's header). This is the riskiest
   item: do it last, in steps.
 - [x] **R9 (L) The "detour ... is on unknown route" check appears three
   times** in `export/site.py` (`route_catalog` ~199, `starts_collection`
@@ -462,3 +462,5 @@ grep -rn '~~' docs
 - R14: ingest: make_client moves to ingest/client.py
 - D1, D2, O2, O4: docs: one command reference, docs/development.md
 - D4 (D3 part 1): docs: architecture.md, how it works and why
+- D3 part 2: docs: reasons beside the export constants, not in the plans
+- D3 part 3: docs: delete the finished plans and the notes

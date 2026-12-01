@@ -111,8 +111,7 @@ web/                 the map page (index.html, js/, css/) and its tests
 tests/               pytest, with real alerts in tests/fixtures/
 docs/                architecture.md (how it works), development.md
                      (every command), operating.md (running the hosted
-                     site), backlog.md (open work), the plans, and
-                     notes/ (what was built and why, area by area)
+                     site), backlog.md (open work)
 .github/workflows/   publish.yml (the 15-minute job), test.yml (CI)
 ```
 
@@ -121,8 +120,7 @@ docs/                architecture.md (how it works), development.md
 This is a learning project, written step by step with Claude (Anthropic's
 AI assistant) under review: small increments, tests from real data, and
 mutation checks. [`CLAUDE.md`](CLAUDE.md) holds the working rules, and
-`docs/` holds the plans and notes from the process, written from the
-author's point of view.
+the git log the history.
 
 ## Data and credits
 

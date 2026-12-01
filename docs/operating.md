@@ -1,8 +1,8 @@
 # Operating the hosted site
 
 The site, https://z-clement.github.io/septa-detours/, is rebuilt by
-GitHub Actions every 15 minutes and served by GitHub Pages. How it came
-to be (decisions, terms checked, the first runs): `hosting-plan.md`.
+GitHub Actions every 15 minutes and served by GitHub Pages. How it fits
+together, and the data sources' terms: `architecture.md`, "Hosting".
 
 ## What runs
 

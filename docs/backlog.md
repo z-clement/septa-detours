@@ -60,6 +60,11 @@ snapshots`).
   a trustworthy source of the mapping. Evidence so far: L -> 51 is
   strong (51 serves both ends of L's detour), R -> K weak (one shared
   stop), H unknown.
+- **Detours on some trips only**: route 24 #0 ("Gloria Dei Tower/Manor,
+  Trips Only") and route 68 #2 ("Express Trips Only") are matched as if
+  every trip in that direction were detoured, and the page doesn't say
+  otherwise. Needs: parsing the scope, then naming it on the card (or
+  matching the trips).
 - **Closed stops at their stops.** A stop closure is marked at the
   intersection SEPTA names. Placing each closed stop itself (from
   `stops.txt`) may not be needed: closures are signed at the stop, while
@@ -107,7 +112,8 @@ snapshots`).
 - **New layers**: stops, live vehicles, rail status, each fed by a new
   contract file. Live vehicles need data every 15-30 s, which a static
   build can't give: a live endpoint or proxy outside the static files
-  (check first whether SEPTA's API sends CORS headers).
+  (check first whether SEPTA's API sends CORS headers). For stops, the
+  bus feed's `stop_times.txt` is about 133 MB: read it lazily.
 - **TypeScript + Vite**, when plain modules no longer fit. Likely
   triggers: live vehicles (frequent re-renders), or MapLibre 6 (ESM
   only, so it needs bundling). Each module becomes a `.ts` file, the

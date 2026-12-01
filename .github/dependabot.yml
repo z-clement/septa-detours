@@ -1,7 +1,7 @@
 # Pull requests when something this repo depends on has a newer release.
-# The first deploy failed on action pins 1-4 majors old
-# (docs/hosting-plan.md); the test workflow checks each update before it's
-# merged. Grouped, so each ecosystem opens at most one pull request a time.
+# Old action pins once broke the deploy; the test workflow checks each
+# update before it's merged. Grouped, so each ecosystem opens at most one
+# pull request a time.
 
 version: 2
 updates:

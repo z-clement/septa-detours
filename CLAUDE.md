@@ -219,10 +219,8 @@ web/             map frontend: index.html, favicon.svg,
                  gitignored)
 tests/fixtures/  saved real alerts, including ugly/ambiguous ones;
                  alerts/ holds API route entries + an annotated README
-docs/            operating.md (running the hosted site), backlog.md,
-                 cleanup-plan.md, plans (all done: web-plan.md,
-                 geography-plan.md, ui-plan.md, hosting-plan.md,
-                 mobile-plan.md) and notes/ (per-area history)
+docs/            architecture.md, development.md, operating.md,
+                 backlog.md, cleanup-plan.md
 .github/         workflows/publish.yml (the hosted job), test.yml (CI),
                  dependabot.yml
 cloudflare/      trigger/worker.js: the Cloudflare Worker that starts
