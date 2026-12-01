@@ -42,7 +42,7 @@ from septa_detours.model import DailyHours, Detour, RouteMatch, StartPoint
 from septa_detours.paths import snapshot_time
 
 MODE_ORDER: Final[tuple[Mode, ...]] = ("metro", "trolley", "trackless", "bus", "rail")
-"""The sidebar's mode order (decided: the user's), fewest routes first."""
+"""The sidebar's mode order: fewest routes first."""
 
 _MODES_BY_ROUTE_TYPE: Final[dict[int, Mode]] = {
     0: "trolley",
@@ -59,13 +59,17 @@ _SAFE_ROUTE_ID = re.compile(r"[A-Za-z0-9_-]+")
 URL). Every SEPTA ``route_id`` fits: this guards against future data."""
 
 DETAIL_TOLERANCE_M: Final = 2.0
-"""``simplify_line`` tolerance for a focused route's shapes (plan D2)."""
+"""``simplify_line`` tolerance for a focused route's lines and its detours':
+too small to see at street zoom."""
 
 COVERING_TOLERANCE_M: Final = 20.0
-"""``covering_shapes`` tolerance: which shapes the overview draws (D1)."""
+"""``covering_shapes`` tolerance: a shape this close to longer ones of its
+route and direction adds nothing to the overview. Longest first, since
+the shape most trips use is often a short-turn."""
 
 COORDINATE_DECIMALS: Final = 5
-"""``round_line`` places for every exported line: ~1 m (D2)."""
+"""``round_line`` places for every exported line: about 1 m, finer than
+the simplification."""
 
 CUT_DECIMALS: Final = 6
 """``round_line`` places for a skipped stretch cut from a drawn line
@@ -73,7 +77,9 @@ CUT_DECIMALS: Final = 6
 far in (at 5 places, 0.37 m off on route 64: a visible sliver)."""
 
 OVERVIEW_TOLERANCE_M: Final = 5.0
-"""``simplify_line`` tolerance for ``network.geojson``'s lines (D2)."""
+"""``simplify_line`` tolerance for ``network.geojson``'s lines: coarser
+than ``DETAIL_TOLERANCE_M``, since the overview is loaded up front and
+seen zoomed out."""
 
 
 def route_mode(route_type: int) -> Mode:

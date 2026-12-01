@@ -1,7 +1,7 @@
 """The data contract: every file the web page reads, as Python types.
 
-The page reads only these files, all under ``web/data/``; nothing else.
-``docs/web-plan.md`` ("Part 1: the data contract") explains each one.
+The page reads only these files, all under ``web/data/``; nothing else
+(overview: ``docs/architecture.md``, "Export and the data contract").
 Layout::
 
     status.json             Status (read first: its schema_version)
@@ -12,8 +12,8 @@ Layout::
     paths.geojson           FeatureCollection (PATH_PROPERTIES)
     routes/<key>.json       RouteDetail
 
-Each export overwrites these in place (decided: no history), one file at
-a time; a page loading mid-export may rarely mix old and new files.
+Each export overwrites these in place (no history), one file at a time;
+a page loading mid-export may rarely mix old and new files.
 
 Plain JSON files (not GeoJSON) keep lists as lists and missing values as
 explicit ``null``. In GeoJSON files, MapLibre drops null properties and

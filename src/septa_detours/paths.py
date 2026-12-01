@@ -35,9 +35,10 @@ WEB_DATA_DIR = WEB_DIR / "data"
 """The data contract ``export site`` writes for the page."""
 
 GEOFABRIK_REGIONS = ("pennsylvania", "new-jersey", "delaware")
-"""The Geofabrik extracts (US states) that SEPTA's routes touch. ``ingest
-osm`` downloads them in this order, biggest first, so a failure on the one
-that matters most shows up first."""
+"""The Geofabrik extracts (US states) that SEPTA's routes touch: buses run
+to Trenton and Claymont. ``ingest osm`` downloads them in this order,
+biggest first, so a failure on the one that matters most shows up
+first."""
 
 # A snapshot's name is its fetch time in UTC: no colons (awkward in shells,
 # illegal on Windows), and fixed width, so names sort in time order.
@@ -64,10 +65,11 @@ def snapshot_name(fetched_at: datetime) -> str:
 
 
 def is_snapshot_name(name: str) -> bool:
-    """Whether ``name`` has ``snapshot_name``'s form (ASCII digits only).
+    """Whether ``name`` has ``snapshot_name``'s form.
 
-    The digits aren't checked as a real date: ``ingest`` only writes real
-    ones.
+    ASCII digits only: other digits (Arabic-Indic, say) sort after them,
+    so such a name would look newest. The digits aren't checked as a real
+    date: ``ingest`` only writes real ones.
     """
     return _SNAPSHOT_NAME.fullmatch(name) is not None
 

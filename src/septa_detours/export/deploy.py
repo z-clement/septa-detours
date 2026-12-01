@@ -1,7 +1,7 @@
 """Build the site to publish: ``web/`` with versioned code URLs.
 
-Hosting plan step 2b (``docs/hosting-plan.md``). GitHub Pages caches every
-file for 10 minutes and can't be told otherwise, so a returning visitor
+GitHub Pages caches every file for 10 minutes and can't be told
+otherwise, so a returning visitor
 could run old page code against new data. The published copy moves
 ``js/`` and ``css/`` into folders named after their contents
 (``js-<version>/``) and points ``index.html`` at them. The modules import

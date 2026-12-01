@@ -1,4 +1,4 @@
-"""Read a detour's daily hours from its message (UI plan U8).
+"""Read a detour's daily hours from its message.
 
 ``"7am - 4pm, Mon - Fri until 11/30/26, SB via Wister, ..."`` -> it runs
 7:00 to 16:00 on weekdays, within its overall dates. Only the text
@@ -9,8 +9,7 @@ caller can flag it.
 Daily means a time range plus either days ("Mon - Fri", "Weekdays",
 "Mon & Tues") or ``until`` a date (every day). A range on one date
 ("2am - 10pm on 11-26-26") isn't daily: parse's start and end already
-cover it. Measured on the 2026-11-25/26 snapshots: 44 of 163 distinct
-messages give daily hours (``docs/ui-plan.md``, U8 plan).
+cover it. About a quarter of messages give daily hours.
 """
 
 import re
