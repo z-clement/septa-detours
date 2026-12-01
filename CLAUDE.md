@@ -174,9 +174,8 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
 - `docs/operating.md`: running the hosted site (the publish job, the
   trigger Worker, refreshing reference data).
 - `docs/backlog.md`: open work.
-- `docs/notes/`: per-area history and real-data findings. Read the one
-  for the area you're about to touch. (The cleanup condenses these into
-  `docs/architecture.md`, item D3.)
+- `docs/architecture.md`: how the pipeline and the page work, and why.
+  Read the part you're about to touch.
 - `tests/fixtures/alerts/README.md`: what each saved alert shows.
 
 ## Until the cleanup moves it: repo layout

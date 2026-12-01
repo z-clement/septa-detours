@@ -168,7 +168,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   the plans and notes. Real-data facts that justify a threshold (e.g. the
   500 m crossing radius) become a one-line reason beside the constant.
   This includes `docs/notes/README.md`'s "Progress before..." section.
-- [ ] **D4 (M) No architecture overview** beyond three bullets in the
+- [x] **D4 (M) No architecture overview** beyond three bullets in the
   README. Fix: a small Mermaid diagram (GitHub renders it) in the README
   or `architecture.md`: ingest -> `data/raw/` -> match (parse + match) ->
   `data/processed/detours-*.json` -> export site -> `web/data/` -> `web/`
@@ -461,3 +461,4 @@ grep -rn '~~' docs
 - R11: io: write_bytes_atomic is write_chunks_atomic with one chunk
 - R14: ingest: make_client moves to ingest/client.py
 - D1, D2, O2, O4: docs: one command reference, docs/development.md
+- D4 (D3 part 1): docs: architecture.md, how it works and why

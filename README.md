@@ -41,7 +41,8 @@ result to GitHub Pages:
 
 The page is plain JavaScript with [MapLibre GL JS](https://maplibre.org/)
 and no build step. It shows only the detours in effect at the moment you
-look, by their dates and daily hours.
+look, by their dates and daily hours. How it all works, and why:
+[`docs/architecture.md`](docs/architecture.md).
 
 **Your location** is asked for when the page opens (unless you've
 refused it before) and when you tap the locate button, to list the
@@ -108,9 +109,10 @@ src/septa_detours/   the pipeline: ingest/, parse/, match/, export/,
                      streets/) and the shared types (model.py)
 web/                 the map page (index.html, js/, css/) and its tests
 tests/               pytest, with real alerts in tests/fixtures/
-docs/                development.md (every command), operating.md
-                     (running the hosted site), the plans, and notes/
-                     (what was built and why, area by area)
+docs/                architecture.md (how it works), development.md
+                     (every command), operating.md (running the hosted
+                     site), backlog.md (open work), the plans, and
+                     notes/ (what was built and why, area by area)
 .github/workflows/   publish.yml (the 15-minute job), test.yml (CI)
 ```
 
