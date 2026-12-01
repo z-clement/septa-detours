@@ -11,6 +11,14 @@ snapshots`).
 
 ## Next
 
+- **Check the `streets` workflow's first run** (2026-12-01): it was
+  still in "Build the street cache" after 16 minutes, against a 30-minute
+  timeout, while reading Pennsylvania takes 26 s locally. The log's last
+  line tells which part is slow: `fetching pennsylvania` (the download,
+  which prints nothing until a file is done) or `reading
+  data/raw/osm/pennsylvania-...` (the build). If it's the download from
+  a runner, raise `timeout-minutes` and add the progress line below
+  ("Tooling"). A timed-out run uploads nothing.
 - **Detours that end at a terminus or layover.** The bus never rejoins
   its route, so the message has no `Reg Rt`. Examples from the
   `2026-11-30` snapshots: route 47 SB `"..., Right on Oregon Ave Into,
