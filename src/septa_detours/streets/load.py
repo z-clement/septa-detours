@@ -7,6 +7,8 @@ real use, small hand-written ``.osm`` XML files in tests.
 from pathlib import Path
 
 import osmium
+import osmium.filter
+import osmium.osm
 import polars as pl
 
 # OSM highway=* values a bus can drive on (and that alerts name). Left out:
@@ -84,6 +86,8 @@ def read_street_ways(path: Path, bbox: BBox | None = None) -> pl.DataFrame:
 
     columns: dict[str, list] = {name: [] for name in STREET_WAYS_SCHEMA}
     for way in processor:
+        # The EntityFilter passes ways only; this tells the type checker so.
+        assert isinstance(way, osmium.osm.Way)
         highway = way.tags.get("highway")
         name = way.tags.get("name")
         if highway not in ROAD_TYPES or name is None:
