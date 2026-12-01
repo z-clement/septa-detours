@@ -365,18 +365,18 @@ def test_write_rejects_repeated_way_id_and_keeps_old_cache(tmp_path):
     assert read_street_cache(path).rows() == [BROAD]
 
 
-def test_interrupted_write_keeps_old_cache(tmp_path, monkeypatch):
-    """Half a file then a failure: the old cache is intact (atomic write)."""
+def test_failed_write_keeps_old_cache(tmp_path, monkeypatch):
+    """The write's last step fails: the old cache is intact (atomic write).
+
+    A write straight to the target would already have replaced it.
+    """
     path = tmp_path / "streets.parquet"
     write_street_cache(ways(BROAD), INFO, path)
 
-    real_write_bytes = Path.write_bytes
-
-    def write_half_then_fail(self: Path, data: bytes) -> int:
-        real_write_bytes(self, data[: len(data) // 2])
+    def fail(self: Path, target: Path) -> Path:
         raise OSError("simulated disk full")
 
-    monkeypatch.setattr(Path, "write_bytes", write_half_then_fail)
+    monkeypatch.setattr(Path, "replace", fail)
     with pytest.raises(OSError, match="simulated disk full"):
         write_street_cache(ways(STATION, TURNPIKE), INFO, path)
     monkeypatch.undo()

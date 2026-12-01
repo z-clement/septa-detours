@@ -279,7 +279,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 - [x] **R10 (L) `find_latest_snapshot` (`match/__main__.py`) and
   `find_latest_detours` (`export/__main__.py`) are the same function**
   with a different pattern. Fix: one helper in `paths.py`.
-- [ ] **R11 (L) `io.write_bytes_atomic` repeats `write_chunks_atomic`'s
+- [x] **R11 (L) `io.write_bytes_atomic` repeats `write_chunks_atomic`'s
   body.** Fix: `write_chunks_atomic([content], path)`.
 - [x] **R12 (L) `export/site.py:29` imports the private
   `geojson._css_color`.** Fix: make it public (`css_color`).
@@ -457,3 +457,4 @@ grep -rn '~~' docs
 - R4, R12: export: remove the export route debugging command
 - R3: export: one rule for route keys, route files follow it
 - R9, R13: export: one unknown-route check; skipped_collection needs shapes
+- R11: io: write_bytes_atomic is write_chunks_atomic with one chunk

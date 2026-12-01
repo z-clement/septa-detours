@@ -51,20 +51,24 @@ def test_failed_replace_removes_temp_file(tmp_path):
 @pytest.mark.parametrize(
     "error", [OSError("simulated disk full"), KeyboardInterrupt()], ids=["os", "ctrl-c"]
 )
-def test_interrupted_write_leaves_existing_file_unchanged(tmp_path, monkeypatch, error):
-    """Half a write then a failure (incl. Ctrl+C): old file intact, no temp left."""
+def test_failure_before_replace_leaves_existing_file_unchanged(
+    tmp_path, monkeypatch, error
+):
+    """The new bytes are written, then the last step fails (incl. Ctrl+C).
+
+    The old file is intact and no temp file is left: a write straight to
+    the target would already have replaced it.
+    """
     path = tmp_path / "out.json"
     write_bytes_atomic(b"old complete file", path)
 
-    real_write_bytes = Path.write_bytes
-
-    def write_half_then_fail(self: Path, data: bytes) -> int:
-        real_write_bytes(self, data[: len(data) // 2])
+    def fail(self: Path, target: Path) -> Path:
         raise error
 
-    monkeypatch.setattr(Path, "write_bytes", write_half_then_fail)
+    monkeypatch.setattr(Path, "replace", fail)
     with pytest.raises(type(error)):
-        write_bytes_atomic(b"new content that never fully lands", path)
+        write_bytes_atomic(b"new content that never lands", path)
+    monkeypatch.undo()
 
     assert path.read_bytes() == b"old complete file"
     assert [p.name for p in tmp_path.iterdir()] == ["out.json"]
