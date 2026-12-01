@@ -54,6 +54,7 @@ import {
   renderRouteList,
   renderRoutePanel,
 } from "./sidebar.js";
+import { share } from "./share.js";
 import { createState, formatHash, historyStep, parseHash, toggledDetour } from "./state.js";
 
 /** How often `now` moves on, so detours become active/ended on screen. */
@@ -372,28 +373,8 @@ async function main() {
       });
     }
   };
-  // The Share button: the phone's share sheet where there is one;
-  // otherwise, or when it fails, the link copied. A closed share sheet
-  // (AbortError) is the rider's choice: nothing to say.
-  const shareRoute = async () => {
-    const data = shareData(routesByKey.get(store.get().focus), window.location.href);
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share(data);
-        return null;
-      } catch (err) {
-        if (err.name === "AbortError") {
-          return null;
-        }
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(data.url);
-      return "Link copied";
-    } catch {
-      return "Couldn't copy the link";
-    }
-  };
+  const shareRoute = () =>
+    share(shareData(routesByKey.get(store.get().focus), window.location.href), navigator);
   const startLoading = (key) => {
     loaded = { key, detail: null, error: null };
     loadDetail(key)
