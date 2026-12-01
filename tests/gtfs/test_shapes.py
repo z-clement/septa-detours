@@ -2,18 +2,8 @@
 
 import polars as pl
 
+from septa_detours.gtfs.load import SHAPES_SCHEMA
 from septa_detours.gtfs.shapes import shape_coordinates
-
-# Must match what ``load.load_shapes`` returns. If the hand-built frames use
-# different dtypes (e.g. Int64 instead of Int32), the tests check a frame
-# that the real pipeline never produces.
-SHAPES_SCHEMA = {
-    "shape_id": pl.String,
-    "shape_pt_lat": pl.Float64,
-    "shape_pt_lon": pl.Float64,
-    "shape_pt_sequence": pl.Int32,
-    "feed": pl.String,
-}
 
 
 def make_shapes(rows: list[tuple]) -> pl.DataFrame:

@@ -6,7 +6,7 @@ arguments).
 
 - Saved real alerts in ``fixtures/alerts/``.
 - Hand-built GTFS ``routes``, ``trips`` and ``directions`` frames (real
-  GTFS is not committed), with the same columns and dtypes as the loaders.
+  GTFS is not committed), on the loaders' own schemas.
 """
 
 from collections.abc import Callable
@@ -15,18 +15,9 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-ALERT_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "alerts"
+from septa_detours.gtfs.load import DIRECTIONS_SCHEMA, ROUTES_SCHEMA, TRIPS_SCHEMA
 
-# Must match what ``load.load_routes`` returns (column order and dtypes).
-ROUTES_SCHEMA = {
-    "route_id": pl.String,
-    "route_short_name": pl.String,
-    "route_long_name": pl.String,
-    "route_type": pl.Int16,
-    "route_color": pl.String,
-    "route_text_color": pl.String,
-    "feed": pl.String,
-}
+ALERT_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "alerts"
 
 
 @pytest.fixture
@@ -48,18 +39,6 @@ def routes_from_ids() -> Callable[[list[tuple[str, str]]], pl.DataFrame]:
     return build
 
 
-# Must match what ``load.load_trips`` returns (column order and dtypes).
-TRIPS_SCHEMA = {
-    "route_id": pl.String,
-    "service_id": pl.String,
-    "trip_id": pl.String,
-    "trip_headsign": pl.String,
-    "direction_id": pl.Int8,
-    "shape_id": pl.String,
-    "feed": pl.String,
-}
-
-
 @pytest.fixture
 def trips_from_rows() -> Callable[[list[tuple[str, str, int, str]]], pl.DataFrame]:
     """Return a builder: ``(feed, route_id, direction_id, shape_id)`` -> trips.
@@ -76,16 +55,6 @@ def trips_from_rows() -> Callable[[list[tuple[str, str, int, str]]], pl.DataFram
         return pl.DataFrame(full_rows, schema=TRIPS_SCHEMA, orient="row")
 
     return build
-
-
-# Must match what ``load.load_directions`` returns (column order and dtypes).
-DIRECTIONS_SCHEMA = {
-    "route_id": pl.String,
-    "direction_id": pl.Int8,
-    "direction": pl.String,
-    "direction_destination": pl.String,
-    "feed": pl.String,
-}
 
 
 @pytest.fixture

@@ -37,7 +37,7 @@ from septa_detours.export.site import (
     starts_collection,
     status,
 )
-from septa_detours.gtfs.load import Feed
+from septa_detours.gtfs.load import DIRECTIONS_SCHEMA, ROUTES_SCHEMA, TRIPS_SCHEMA, Feed
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -194,17 +194,6 @@ def test_lines_bounds_rejects_no_points(lines: list[list[list[float]]]) -> None:
 
 
 # --- route_catalog ---------------------------------------------------------------
-
-# Must match what ``load.load_routes`` returns (column order and dtypes).
-ROUTES_SCHEMA = {
-    "route_id": pl.String,
-    "route_short_name": pl.String,
-    "route_long_name": pl.String,
-    "route_type": pl.Int16,
-    "route_color": pl.String,
-    "route_text_color": pl.String,
-    "feed": pl.String,
-}
 
 type RouteRow = tuple[str, str | None, str | None, int, str | None, str | None, str]
 
@@ -724,16 +713,7 @@ def test_route_detail_rejects_a_one_point_shape() -> None:
 
 # --- route_shapes ----------------------------------------------------------------
 
-# Must match ``load.load_trips`` and ``shapes.shape_coordinates`` output.
-TRIPS_SCHEMA = {
-    "route_id": pl.String,
-    "service_id": pl.String,
-    "trip_id": pl.String,
-    "trip_headsign": pl.String,
-    "direction_id": pl.Int8,
-    "shape_id": pl.String,
-    "feed": pl.String,
-}
+# ``shapes.shape_coordinates``' output.
 COORDINATES_SCHEMA = {
     "feed": pl.String,
     "shape_id": pl.String,
@@ -875,15 +855,6 @@ def test_route_shapes_rejects_a_shape_without_coordinates() -> None:
 
 
 # --- route_directions --------------------------------------------------------------
-
-# Must match ``load.load_directions`` output.
-DIRECTIONS_SCHEMA = {
-    "route_id": pl.String,
-    "direction_id": pl.Int8,
-    "direction": pl.String,
-    "direction_destination": pl.String,
-    "feed": pl.String,
-}
 
 
 def make_directions(

@@ -2,18 +2,8 @@
 
 import polars as pl
 
+from septa_detours.gtfs.load import TRIPS_SCHEMA
 from septa_detours.gtfs.routes import route_shape_ids
-
-# Must match what ``load.load_trips`` returns (column order and dtypes).
-TRIPS_SCHEMA = {
-    "route_id": pl.String,
-    "service_id": pl.String,
-    "trip_id": pl.String,
-    "trip_headsign": pl.String,
-    "direction_id": pl.Int8,
-    "shape_id": pl.String,
-    "feed": pl.String,
-}
 
 OUTPUT_SCHEMA = {
     "feed": pl.String,

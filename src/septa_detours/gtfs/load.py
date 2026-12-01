@@ -1,8 +1,9 @@
 """Read SEPTA GTFS tables from disk into Polars DataFrames.
 
 Every table is read with all columns as strings, then only known-numeric
-columns are cast. This protects IDs such as ``route_id`` ("124" vs "L1")
-and ``shape_id`` ("001005") from type inference.
+columns are cast (each loader's ``*_SCHEMA``). This protects IDs such as
+``route_id`` ("124" vs "L1") and ``shape_id`` ("001005") from type
+inference.
 
 Every returned frame has a ``feed`` column ("bus" or "rail"), because IDs
 are only unique within a single feed.
@@ -21,47 +22,67 @@ type Feed = Literal["bus", "rail"]
 
 ALL_FEEDS: tuple[Feed, ...] = ("bus", "rail")
 
-# Columns kept from each table. Only columns present in BOTH feeds belong
-# here, so the per-feed frames can be stacked with pl.concat.
-ROUTE_COLUMNS = [
-    "route_id",
-    "route_short_name",
-    "route_long_name",
-    "route_type",
-    "route_color",
-    "route_text_color",
-]
-TRIP_COLUMNS = [
-    "route_id",
-    "service_id",
-    "trip_id",
-    "trip_headsign",
-    "direction_id",
-    "shape_id",
-]
-DIRECTION_COLUMNS = [
-    "route_id",
-    "direction_id",
-    "direction",
-    "direction_destination",
-]
-STOP_COLUMNS = [
-    "stop_id",
-    "stop_name",
-    "stop_lat",
-    "stop_lon",
-]
-SHAPE_COLUMNS = [
-    "shape_id",
-    "shape_pt_lat",
-    "shape_pt_lon",
-    "shape_pt_sequence",
-]
-FEED_INFO_COLUMNS = [
-    "feed_version",
-    "feed_start_date",
-    "feed_end_date",
-]
+# What each loader returns: the columns kept from its table, with their
+# dtypes once loaded, then ``feed``. Only columns present in BOTH feeds
+# belong here, so the per-feed frames can be stacked with pl.concat.
+# Integer widths fit the GTFS spec's legal range, not today's data.
+ROUTES_SCHEMA = pl.Schema(
+    {
+        "route_id": pl.String,
+        "route_short_name": pl.String,
+        "route_long_name": pl.String,
+        "route_type": pl.Int16,
+        "route_color": pl.String,
+        "route_text_color": pl.String,
+        "feed": pl.String,
+    }
+)
+TRIPS_SCHEMA = pl.Schema(
+    {
+        "route_id": pl.String,
+        "service_id": pl.String,
+        "trip_id": pl.String,
+        "trip_headsign": pl.String,
+        "direction_id": pl.Int8,
+        "shape_id": pl.String,
+        "feed": pl.String,
+    }
+)
+DIRECTIONS_SCHEMA = pl.Schema(
+    {
+        "route_id": pl.String,
+        "direction_id": pl.Int8,
+        "direction": pl.String,
+        "direction_destination": pl.String,
+        "feed": pl.String,
+    }
+)
+STOPS_SCHEMA = pl.Schema(
+    {
+        "stop_id": pl.String,
+        "stop_name": pl.String,
+        "stop_lat": pl.Float64,
+        "stop_lon": pl.Float64,
+        "feed": pl.String,
+    }
+)
+SHAPES_SCHEMA = pl.Schema(
+    {
+        "shape_id": pl.String,
+        "shape_pt_lat": pl.Float64,
+        "shape_pt_lon": pl.Float64,
+        "shape_pt_sequence": pl.Int32,
+        "feed": pl.String,
+    }
+)
+FEED_INFO_SCHEMA = pl.Schema(
+    {
+        "feed_version": pl.String,
+        "feed_start_date": pl.String,
+        "feed_end_date": pl.String,
+        "feed": pl.String,
+    }
+)
 
 
 def feed_dir(feed: Feed, root: Path = GTFS_DIR) -> Path:
@@ -106,16 +127,16 @@ def read_table(
     return df.with_columns(pl.lit(feed).alias("feed"))
 
 
-def _concat_feeds(
+def _load(
     feeds: Sequence[Feed],
     table: str,
-    columns: Sequence[str],
+    schema: pl.Schema,
     root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
-    """Load given table for the given feeds, stacked into one frame."""
-    return pl.concat(
-        [read_table(feed, table, columns, root) for feed in feeds], how="vertical"
-    )
+    """Load ``table`` for ``feeds``, stacked into one frame and cast to ``schema``."""
+    columns = [name for name in schema if name != "feed"]
+    frames = [read_table(feed, table, columns, root) for feed in feeds]
+    return pl.concat(frames, how="vertical").cast(schema)
 
 
 def load_routes(
@@ -124,12 +145,11 @@ def load_routes(
 ) -> pl.DataFrame:
     """Load ``routes`` for the given feeds, stacked into one frame.
 
-    Casts ``route_type`` to an integer. Note that the bus feed includes
-    metro lines (L1, B1, route_type 1), so filter by ``route_type``, not
-    by ``feed``, when you mean a mode.
+    Columns and dtypes: ``ROUTES_SCHEMA``. The bus feed includes metro
+    lines (L1, B1, route_type 1), so filter by ``route_type``, not by
+    ``feed``, when you mean a mode.
     """
-    df = _concat_feeds(feeds, "routes", ROUTE_COLUMNS, root)
-    return df.with_columns(pl.col("route_type").cast(pl.Int16))
+    return _load(feeds, "routes", ROUTES_SCHEMA, root)
 
 
 def load_trips(
@@ -138,10 +158,9 @@ def load_trips(
 ) -> pl.DataFrame:
     """Load ``trips`` for the given feeds, stacked into one frame.
 
-    Casts ``direction_id`` to an integer. ``shape_id`` stays a string.
+    Columns and dtypes: ``TRIPS_SCHEMA`` (``shape_id`` stays a string).
     """
-    df = _concat_feeds(feeds, "trips", TRIP_COLUMNS, root)
-    return df.with_columns(pl.col("direction_id").cast(pl.Int8))
+    return _load(feeds, "trips", TRIPS_SCHEMA, root)
 
 
 def load_directions(
@@ -157,12 +176,12 @@ def load_directions(
     /``"Loop"``; rail uses only ``"Inbound"``/``"Outbound"``. Some routes
     have only one row.
 
-    Casts ``direction_id`` to an integer (the same dtype as ``load_trips``,
-    so the two join without a cast). A feed without the file raises
-    ``FileNotFoundError``: if SEPTA drops the extension, we should notice.
+    Columns and dtypes: ``DIRECTIONS_SCHEMA``; ``direction_id`` has
+    ``load_trips``' dtype, so the two join without a cast. A feed without
+    the file raises ``FileNotFoundError``: if SEPTA drops the extension,
+    we should notice.
     """
-    df = _concat_feeds(feeds, "directions", DIRECTION_COLUMNS, root)
-    return df.with_columns(pl.col("direction_id").cast(pl.Int8))
+    return _load(feeds, "directions", DIRECTIONS_SCHEMA, root)
 
 
 def load_stops(
@@ -171,20 +190,16 @@ def load_stops(
 ) -> pl.DataFrame:
     """Load ``stops`` for the given feeds, stacked into one frame.
 
-    Casts ``stop_lat`` / ``stop_lon`` to floats. ``stop_id`` stays a string.
+    Columns and dtypes: ``STOPS_SCHEMA`` (``stop_id`` stays a string).
 
     Rows without coordinates are kept (null lat/lon), not dropped: GTFS
     allows them for ``location_type`` 3 (generic node) and 4 (boarding
-    area), and the bus feed has 478 such rows inside stations (e.g.
-    "Track 1 Boarding - South Side"). Callers needing points must drop
+    area), and the bus feed has such rows inside stations (e.g. "Track 1
+    Boarding - South Side"). Callers needing points must drop
     nulls themselves. ``location_type`` isn't loaded: the rail feed lacks
     the column, and only shared columns are loaded.
     """
-    df = _concat_feeds(feeds, "stops", STOP_COLUMNS, root)
-    return df.with_columns(
-        pl.col("stop_lat").cast(pl.Float64),
-        pl.col("stop_lon").cast(pl.Float64),
-    )
+    return _load(feeds, "stops", STOPS_SCHEMA, root)
 
 
 def load_shapes(
@@ -193,16 +208,10 @@ def load_shapes(
 ) -> pl.DataFrame:
     """Load ``shapes`` for the given feeds, stacked into one frame.
 
-    Casts ``shape_pt_lat`` / ``shape_pt_lon`` to floats and
-    ``shape_pt_sequence`` to an integer. Does not sort; ordering is the
+    Columns and dtypes: ``SHAPES_SCHEMA``. Does not sort; ordering is the
     caller's job (see ``shapes.shape_coordinates``).
     """
-    df = _concat_feeds(feeds, "shapes", SHAPE_COLUMNS, root)
-    return df.with_columns(
-        pl.col("shape_pt_lat").cast(pl.Float64),
-        pl.col("shape_pt_lon").cast(pl.Float64),
-        pl.col("shape_pt_sequence").cast(pl.Int32),
-    )
+    return _load(feeds, "shapes", SHAPES_SCHEMA, root)
 
 
 def load_feed_info(
@@ -212,11 +221,11 @@ def load_feed_info(
     """Load ``feed_info`` for the given feeds: which GTFS release this is.
 
     SEPTA publishes one row per feed, e.g. ``feed_version`` ``v202611220``,
-    valid ``20261122`` to ``20270220``. Everything stays a string (the
-    dates are ``YYYYMMDD``; nothing needs them as dates yet). Both real
-    files have CRLF line endings.
+    valid ``20261122`` to ``20270220``. Columns: ``FEED_INFO_SCHEMA``,
+    all strings (the dates are ``YYYYMMDD``; nothing needs them as dates).
+    Both real files have CRLF line endings.
 
     ``feed_info.txt`` is optional in GTFS: a feed without it raises
     ``FileNotFoundError``, and the caller decides what that means.
     """
-    return _concat_feeds(feeds, "feed_info", FEED_INFO_COLUMNS, root)
+    return _load(feeds, "feed_info", FEED_INFO_SCHEMA, root)

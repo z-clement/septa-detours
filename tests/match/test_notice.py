@@ -20,6 +20,7 @@ import polars as pl
 import pytest
 from polars.exceptions import ColumnNotFoundError
 
+from septa_detours.gtfs.load import SHAPES_SCHEMA
 from septa_detours.match.notice import (
     MatchReference,
     build_match_reference,
@@ -91,14 +92,6 @@ SHAPES = {
 }
 
 
-SHAPE_POINTS_SCHEMA = {
-    "shape_id": pl.String,
-    "shape_pt_lat": pl.Float64,
-    "shape_pt_lon": pl.Float64,
-    "shape_pt_sequence": pl.Int32,
-    "feed": pl.String,
-}
-
 # Approximate real crossings. 0.001 deg is ~111 m north-south, ~85 m east-west.
 WASHINGTON_17TH = (-75.1716, 39.9385)
 BROAD_CHESTNUT = (-75.1636, 39.9508)
@@ -155,7 +148,7 @@ def shape_points() -> pl.DataFrame:
         for shape_id in shape_ids
         for seq, (lon, lat) in enumerate(line_points(route_id), start=1)
     ]
-    return pl.DataFrame(rows, schema=SHAPE_POINTS_SCHEMA, orient="row")
+    return pl.DataFrame(rows, schema=SHAPES_SCHEMA, orient="row")
 
 
 @pytest.fixture
@@ -754,7 +747,7 @@ def build_with(reference: MatchReference, **overrides) -> MatchReference:
         "routes": reference.routes,
         "trips": reference.trips,
         "directions": reference.directions,
-        "shapes": pl.DataFrame(schema=SHAPE_POINTS_SCHEMA),
+        "shapes": pl.DataFrame(schema=SHAPES_SCHEMA),
         "ways": reference.ways,
     }
     return build_match_reference(**(inputs | overrides))
@@ -776,7 +769,7 @@ def test_reference_shape_lines_are_ordered_lon_lat_per_feed():
             ("1", 39.94, -75.17, 1, "bus"),
             ("1", 40.01, -75.30, 1, "rail"),
         ],
-        schema=SHAPE_POINTS_SCHEMA,
+        schema=SHAPES_SCHEMA,
         orient="row",
     )
     reference = build_match_reference(
