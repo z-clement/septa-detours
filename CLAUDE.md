@@ -1,46 +1,177 @@
 # SEPTA Detours
 
-A tool that maps SEPTA service detours: it collects detour notices, turns them
-into structured data, matches them to the transit network, and shows them on a map.
+A live map of SEPTA's bus, trolley and rail detours
+(https://z-clement.github.io/septa-detours/): it fetches SEPTA's detour
+notices, parses their text, matches them to GTFS routes and OpenStreetMap
+streets, and publishes the result as a static site. `README.md` covers
+what it does and how to run it.
 
-## How I want to work (read this first)
+**A cleanup is in progress**: `docs/cleanup-plan.md` holds its items,
+decisions and order. Until it's done, "Commands" and "Repo layout" stay at
+the end of this file; they move to the README (items D1, D8).
 
-This is a learning project. Claude may write the implementation, but
-slowly and methodically, so I can follow and review every step.
+## Working rules
 
-- Work in small increments: one function (or one small group of tests) at
-  a time. Don't write a whole module in one go.
-- Before writing, say briefly what you're about to write and why, including
-  any design decision it settles. If a decision is genuinely mine to make,
-  ask first.
-- After each increment: run the tests and lint, show me what changed,
-  explain the reasoning and edge cases, then **stop for me to check before
-  moving on**.
-- Write tests alongside the code, driven by real fixtures, and
-  mutation-check them (break the code, see the test fail).
-- When I show you code I wrote, review it: point out bugs, edge cases, and
-  design problems, and explain *why*.
-- Don't make changes outside the file or function we're working on. If you
-  think something elsewhere should change, tell me instead.
-- Ask before adding a new dependency.
+- **Small, reviewable steps.** Before writing, say briefly what you're
+  about to change and why, including any design decision it settles; if a
+  decision is the user's to make, ask first. After each commit: show what
+  changed, explain the reasoning and edge cases, then stop for review.
+- **Commits**: Claude may commit each tested step; never push. Check
+  `git log` first (the user sometimes commits first). One focused change
+  per commit, subject `area: summary` with a lowercase area (a package
+  name, or `docs`, `web`, `ci`, `deps`).
+- **Before every commit**:
+  `uv run ruff check . && uv run ruff format --check .`,
+  `uv run pytest`, and
+  `node --test web/test/*.test.js cloudflare/trigger/*.test.js`.
+- **Stay in scope.** Say so before changing anything outside the item at
+  hand. Ask before adding a dependency.
+- **Review the user's code** when they share it: bugs, edge cases and
+  design problems, and why.
+- **Never guess.** Unparseable or ambiguous input becomes `None` plus an
+  issue, so the notice reads `partial` or `unknown`. A wrong map is worse
+  than an incomplete one.
+- **Real fixtures drive tests** (`tests/fixtures/`). Never edit a fixture
+  to make a test pass.
+
+## Writing code and docs
+
+- **No history in code**: no dates, "decided", "my call", plan step IDs
+  (`U5b`, `M7`) or "tier A/B/C". State a reason that isn't obvious in the
+  present tense. The geometry tiers are the *start point* (A), the
+  *rejoin and skipped stretch* (B) and the *detour path* (C).
+- **Docstrings**: a one-line summary, then only what a caller needs:
+  arguments that aren't self-explanatory, the return shape, raised errors,
+  and edge cases that change behaviour. No tutorials, real-data counts or
+  open questions (those go in `docs/backlog.md`). Keep a short reason when
+  a choice looks wrong without it.
+- **Comments** say why, not what. Remove duplication instead of
+  commenting on it.
+- **Code**: type hints on all public functions; small, pure functions
+  where possible (especially in `parse/` and `match/`), so they're easy
+  to test against fixtures; clear names over comments.
+- **Docs**: a neutral voice, present tense. One home for each fact:
+  commands in the README, the data contract in `export/contract.py`,
+  open work in `docs/backlog.md`, history in `git log`.
 
 ## Architecture
 
-Three stages. Each stage only talks to the next through the shared models
-in `model.py`: parse -> match through `DetourNotice`, stage 2 -> export
-through `Detour`. Never let one stage reach into another's internals.
+Three stages. Each talks to the next only through the shared models in
+`src/septa_detours/model.py`; never reach into another stage's internals.
 
-1. **Ingest** (`src/septa_detours/ingest/`): fetch only. Save raw responses
-   untouched to `data/raw/`. No parsing or interpretation here.
-2. **Parse + match** (`parse/`, `match/`): turn raw text/alerts into structured
-   fields (parse), then tie those to GTFS routes, stops, and shapes (match).
-3. **Export + present** (`export/`, `web/`): write GeoJSON for the frontend and
-   render it on a map.
+1. **Ingest** (`ingest/`): fetch raw data and store it untouched, in
+   `data/raw/` and (for alert snapshots, hosted only) on the `snapshots`
+   branch. No parsing or interpretation.
+2. **Parse + match**: `parse/` turns an alerts snapshot into
+   `DetourNotice`s, with no GTFS knowledge; `match/` ties each to GTFS
+   routes and shapes and to OSM streets, giving a `Detour`.
+   `match/__main__` runs both.
+3. **Export** (`export/`): writes the data contract the page reads
+   (`export/contract.py`; JSON and GeoJSON in `web/data/`) and the copy
+   of `web/` that is published. The page (`web/`) is plain JS (ES
+   modules) with MapLibre GL JS, and no build step.
 
-The shared data types live in `src/septa_detours/model.py`. If any model
-there changes, flag it, since every stage depends on them.
+Flag any change to `model.py`: every stage depends on it. A change to the
+data contract bumps `SCHEMA_VERSION` in both `export/contract.py` and
+`web/js/data.js`.
 
-## Repo layout
+Shared modules, not stages: `gtfs/` (GTFS tables), `streets/` (OSM
+streets and their Parquet cache), `io.py` (atomic writes) and `geo.py`
+(equirectangular distances). Any stage may import them; they never import
+a stage, and they return plain data (Polars frames, `[lon, lat]` lists).
+
+Geometry: equirectangular metres (`geo.py`) for distances; shapely in
+`match/skipped.py` (with pyproj, EPSG:2272, US survey feet) and
+`export/simplify.py`; networkx in `match/walk.py` and `match/path.py`
+(shortest paths along one street's OSM ways).
+
+## Stack
+
+- Python 3.13 (`.python-version`), managed with uv.
+- pydantic v2 for the models. It validates structure only: interpreting
+  messy text belongs in pure functions in `parse/`, never in validators.
+- polars for GTFS tables; pyosmium (`osmium`) reads OSM extracts.
+- httpx, in `ingest/` only. Tests use `httpx.MockTransport`; no test
+  touches the network.
+- pytest; ruff (lint and format); ty (`uvx ty check`; don't add
+  diagnostics).
+- The page: MapLibre GL JS 5 from unpkg (with SRI hashes), an OpenFreeMap
+  basemap, `node --test` for the pure modules. No npm, no JS linter.
+
+## Data notes
+
+- Static GTFS joins: `routes` -> `trips` -> `shapes` (via `shape_id`),
+  and `stop_times` -> `stops`.
+- Two feeds, stored flat: `data/gtfs/bus/*.txt` and `data/gtfs/rail/*.txt`.
+  IDs are only unique within a feed, so every loaded frame carries a
+  `feed` column; group and join on `(feed, id)`. The feeds have different
+  column sets; only shared columns are loaded.
+- Read GTFS as strings (`infer_schema=False`), then cast known-numeric
+  columns. Traps: bus `route_id` mixes `124` and `L1`; rail `shape_id`s
+  have leading zeros (`001005`) and appear as `538_406` deep in the file.
+- The "bus" feed also holds trolleys (route_type 0), metro (1: L1, B1)
+  and trackless trolleys (11). Filter modes by `route_type`, not `feed`.
+- Integer widths come from the GTFS spec's legal range, not today's data
+  (`shape_pt_sequence` is Int32). Lat/lon are Float64.
+- GeoJSON coordinates are `[lon, lat]`; GTFS columns are lat, lon.
+- Direction names come from SEPTA's `directions.txt` (a non-standard GTFS
+  extension, both feeds): `(route_id, direction_id)` -> `"Northbound"`
+  etc. `direction_id` 0 means a different compass direction per route
+  (route 2: SB, 24: NB, 64: WB). A few bus routes say Inbound, Outbound or
+  Loop; rail only Inbound and Outbound. The rail copy has CRLF line
+  endings.
+- The alerts API still uses pre-2025 route names in places (MFO/BSO,
+  trolleys 10/11/13/15/34/36/101/102, MFL/BSL/NHSL; Bus Revolution H, L,
+  R); GTFS uses the new ones. See `match/routes.py`.
+- Detour text is messy and inconsistent. Real examples go in
+  `tests/fixtures/` and drive parser design.
+- OSM spells names out, with Philadelphia's direction prefixes: alerts
+  say `17th & Washington`, OSM has `South 17th Street` and `Washington
+  Avenue`; `JFK Blvd` is `John F. Kennedy Boulevard`. The same name
+  repeats across towns (`North Broad Street` exists in NJ and DE too), so
+  a name pair alone isn't a location: check it against the route. OSM's
+  `tiger:name_base` tag isn't read or needed: `osm_street_keys` drops the
+  prefix itself.
+- Never commit raw downloads or full GTFS files.
+
+## Testing habits
+
+- Compare whole outputs. Use realistic Philadelphia coordinates (lon
+  ~ -75, lat ~ 40) and unequal counts, so swaps show; a "tie" in a float
+  test must be binary-exact.
+- Mutation-check new logic: break the code, see a test fail. The runner
+  is a scratch script (not committed): copy the target, apply
+  `(old, new)` pairs that each match exactly once, run pytest with
+  `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX` per
+  mutant (a stale `.pyc` silently tests the wrong code), and restore in
+  `finally`. Check a survivor before calling it equivalent.
+- A pure refactor passes the existing tests unchanged, and the real
+  pipeline output stays byte-identical (`tools/golden.sh`, see
+  `docs/cleanup-plan.md`, "Checking a refactor").
+- Pins break on purpose: adding a fixture changes parse's `NOT_COMPLETE`
+  and `STOP_CLOSURES`, match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`,
+  `NOT_NEAR_ROUTE` and `START_OUTCOMES`, and the fixture sweeps. Review
+  the new items, then update the pins.
+- Ruff: SIM300 wants a module constant on the right of `==`; RUF001
+  flags literal en dashes and NBSPs, so write `"\u2013"` and `"\u00a0"`
+  (`sed -i 's/\xc2\xa0/\\u00a0/g' <file>` fixes typed NBSPs).
+- JS tests of time logic set `process.env.TZ = "Asia/Tokyo"`, so a
+  missing `timeZone` fails even on a machine in New York time. The drawn
+  map can't be tested with `node --test`: check it by eye, or headless
+  with the local scripts in `tools/`.
+
+## More docs
+
+- `README.md`: what the site does, running it locally, credits.
+- `docs/operating.md`: running the hosted site (the publish job, the
+  trigger Worker, refreshing reference data).
+- `docs/backlog.md`: open work.
+- `docs/notes/`: per-area history and real-data findings. Read the one
+  for the area you're about to touch. (The cleanup condenses these into
+  `docs/architecture.md`, item D3.)
+- `tests/fixtures/alerts/README.md`: what each saved alert shows.
+
+## Until the cleanup moves them: repo layout and commands
 
 ```
 data/raw/        untouched downloads (gitignored); alerts/ holds API snapshots,
@@ -58,30 +189,28 @@ src/septa_detours/gtfs/   shared GTFS reference data (not a stage): load.py
                           warns before a feed ends
 src/septa_detours/streets/  shared OSM street reference data (not a stage):
                           load.py reads extracts, cache.py builds/reads the
-                          Parquet cache; never imports from a stage
+                          Parquet cache
 src/septa_detours/io.py   shared helper (not a stage): write_bytes_atomic,
                           write_chunks_atomic
 src/septa_detours/geo.py  shared helper (not a stage): EARTH_RADIUS_M,
                           metres_between, distance_to_line_m
                           (equirectangular metres)
 src/septa_detours/model.py
-web/             map frontend (the detours map): index.html, favicon.svg,
+web/             map frontend: index.html, favicon.svg,
                  manifest.webmanifest + icons/ (add to home screen; PNGs
                  rendered from icons/icon.svg), css/app.css (design
-                 tokens in :root),
-                 js/ (ES modules: main, data, mapview = the only
-                 maplibregl user, sidebar = the sidebar DOM; format,
-                 routes, detours, state, sheet, near = pure),
-                 dom = shared DOM helpers, test/
-                 (node --test); web/data/ holds the data contract
-                 (`export site`; gitignored)
+                 tokens in :root), js/ (ES modules: main, data, mapview =
+                 the only maplibregl user, sidebar = the sidebar DOM;
+                 format, routes, detours, state, sheet, near = pure;
+                 dom = shared DOM helpers), test/ (node --test);
+                 web/data/ holds the data contract (`export site`;
+                 gitignored)
 tests/fixtures/  saved real alerts, including ugly/ambiguous ones;
                  alerts/ holds API route entries + an annotated README
 docs/            operating.md (running the hosted site), backlog.md,
-                 plans (all done: web-plan.md, geography-plan.md,
-                 ui-plan.md, hosting-plan.md, mobile-plan.md) and
-                 notes/ (detailed
-                 per-area history)
+                 cleanup-plan.md, plans (all done: web-plan.md,
+                 geography-plan.md, ui-plan.md, hosting-plan.md,
+                 mobile-plan.md) and notes/ (per-area history)
 .github/         workflows/publish.yml (the hosted job), test.yml (CI),
                  dependabot.yml
 cloudflare/      trigger/worker.js: the Cloudflare Worker that starts
@@ -90,34 +219,9 @@ cloudflare/      trigger/worker.js: the Cloudflare Worker that starts
 tools/           local helper scripts (gitignored): shot.mjs, headless
                  screenshots; steps.mjs, scripted headless checks (CDP:
                  touch, insets, location; renders the icons); shots.sh,
-                 a before/after screenshot set
+                 a before/after screenshot set; golden.sh, the pipeline's
+                 output for diffing a refactor
 ```
-
-## Stack
-
-- Backend: Python 3.13 (pinned in `.python-version`), managed with uv
-- Frontend: MapLibre GL JS 5 (from unpkg, with SRI hashes), plain JS ES
-  modules, no build step. Keyless basemap: OpenFreeMap. May move to
-  TypeScript + Vite later (triggers in `docs/web-plan.md`)
-- Tests: pytest
-- Formatting/linting: ruff (Python). No JS linter for now
-- Type checking: ty (Astral), via the VS Code extension; editor interpreter
-  must be `.venv/bin/python`. From the shell: `uvx ty check`
-- GTFS tables: polars (added). Shapely/geometry stays out of polars; build
-  it from plain coordinate lists in `match/`
-- Models: pydantic v2 (added). Validates structure only; messy-text
-  interpretation lives in pure functions in `parse/`, never in validators
-- HTTP: httpx (added, ingest only). Tests use `httpx.MockTransport`; no
-  test touches the network
-- OSM: pyosmium (`osmium`, added; reads `.osm.pbf` and `.osm` XML). It
-  pulls in `requests`/`urllib3` (unused by us)
-- Geometry: shapely + pyproj (added for tier B, `match/skipped.py`;
-  project to EPSG:2272, US survey feet). Tier A's geometry stays
-  hand-written (`match/crossings.py`, equirectangular metres).
-- Graphs: networkx (added for tier C, `match/walk.py`): one street's
-  ways per leg, shortest paths along it.
-
-## Commands
 
 - Run tests: `uv run pytest`; JS (pure modules only, no npm):
   `node --test web/test/*.test.js cloudflare/trigger/*.test.js`
@@ -168,141 +272,3 @@ tools/           local helper scripts (gitignored): shot.mjs, headless
   `docs/operating.md`
 - Serve the map: `python -m http.server -d web`, then open
   http://localhost:8000 (it reads the files `export site` writes)
-
-## Data notes
-
-- Static GTFS joins: `routes` -> `trips` -> `shapes` (via `shape_id`) and
-  `stop_times` -> `stops`. Remind me of this if I get tangled.
-- Two feeds, stored flat: `data/gtfs/bus/*.txt` and `data/gtfs/rail/*.txt`.
-  IDs are only unique within a feed, so every loaded frame carries a `feed`
-  column; group/join on `(feed, id)`.
-- Always read GTFS as strings (`infer_schema=False`), then cast known-numeric
-  columns. Real traps: bus `route_id` mixes `124`/`L1`; rail `shape_id`s
-  have leading zeros (`001005`) and appear as `538_406` deep in the file.
-- The two feeds have different column sets; only shared columns are loaded.
-- The "bus" feed also holds trolleys (route_type 0), metro (1, L1/B1), and
-  trackless trolleys (11). Filter modes by `route_type`, not `feed`.
-- Choose integer widths from the GTFS spec's legal range, not today's data
-  (e.g. `shape_pt_sequence` is Int32). Lat/lon are Float64.
-- GeoJSON coordinates are `[lon, lat]`; GTFS columns are lat, lon.
-- Direction names come from SEPTA's `directions.txt` (a non-standard GTFS
-  extension, both feeds): `(route_id, direction_id)` -> `"Northbound"` etc.
-  `direction_id` 0 means a different compass direction per route (route
-  2: SB, 24: NB, 64: WB). A few bus routes say Inbound/Outbound/Loop; rail
-  only Inbound/Outbound. The rail copy has CRLF line endings.
-- The alerts API still uses pre-2025 route names in places (MFO/BSO,
-  trolleys 10/11/13/15/34/36/101/102, MFL/BSL/NHSL; Bus Revolution H, L,
-  R); GTFS uses the new ones. See `match/routes.py`.
-- Detour text is messy and inconsistent. Real examples go in `tests/fixtures/`
-  and should drive parser design. Never "fix" a fixture to make a test pass.
-- Treat unparseable or ambiguous detours as `unknown` rather than guessing.
-  A wrong map is worse than an incomplete one.
-- Never commit raw downloads or full GTFS files.
-- OSM names are spelled out with Philly's direction prefixes: alerts say
-  `17th & Washington`, OSM has `South 17th Street` / `Washington Avenue`;
-  `JFK Blvd` is `John F. Kennedy Boulevard`. The same name repeats across
-  towns (`North Broad Street` exists in NJ/DE too), so a name pair alone
-  isn't a location: check it against the route. OSM's `tiger:name_base`
-  tag (bare name, e.g. `Broad`) isn't read and isn't needed:
-  `osm_street_keys` drops the prefix itself.
-
-## Conventions
-
-- Type hints on all public functions.
-- Small, pure functions where possible, especially in `parse/` and `match/`,
-  so they're easy to test against fixtures.
-- Prefer clear names over comments; use docstrings for intent and edge cases.
-- Commit small and often. I review diffs, so keep changes focused.
-
-## Current state
-
-Live at https://z-clement.github.io/septa-detours/ since 2026-11-27
-(history in `docs/notes/`, plans in `docs/`):
-
-- **The pipeline**: `ingest` -> `match` (parse + match: route, shapes,
-  start point, rejoin, skipped stretch, the detour's own path walked
-  along OSM streets, daily hours) -> `export site` (the data contract,
-  `export/contract.py`, **schema 11**) -> `web/`.
-- **The page** (web plan W1-W6, UI plan U1-U8): sidebar / bottom sheet
-  with search, mode chips, route list and a route panel of detour cards;
-  focus via URL hash; only detours in effect, by the page's clock and
-  their daily hours; a legend; keyboard and screen-reader pass; a
-  stale-data banner and a reload offer when newer detours are out.
-- **Mobile** (`docs/mobile-plan.md`, M1-M9): a draggable sheet, Back
-  that never reopens a closed route, notches and landscape, locate me
-  (also asked on load) and "Near you" (routes within a mile), Share,
-  add to home screen,
-  stop closures told apart from detours (`DetourNotice.kind`, parse to
-  page), and a UI pass (design tokens, chips, buttons, 44 px rows).
-- **Geography** (geography plan tiers A-C): start points, rejoins,
-  skipped stretches (cut from the drawn line), detour paths with turn
-  checks, and a lead-in from the route when the start sits off it.
-- **Hosting** (`docs/hosting-plan.md`): GitHub Actions every 15 min ->
-  GitHub Pages; snapshots on the `snapshots` branch; CI and Dependabot.
-  Then a whole-project check and cleanup, a README and an MIT LICENSE.
-- Tests: ~1880 Python, ~225 JS. The map can be rendered headless
-  (Brave + CDP, `tools/shot.mjs`, see `docs/notes/export-and-web.md`).
-
-## Next
-
-**Cleanup first**: read `docs/cleanup-plan.md` (the 2026-11-30 audit:
-findings, decisions to ask, how to work now that the repo is public).
-
-Detours that end at a terminus or layover (no `Reg Rt`, never rejoin;
-route 47 SB "Into, Whitman Plaza"): next up, `docs/backlog.md`. Paths
-without `Reg Rt` that end back on the route are done (2026-11-30,
-`DetourNotice.rejoin_stated`). Also in the backlog: route 103's starts
-aren't placed (its steps parse now). Deploy the trigger Worker (`docs/operating.md`, "Setting up the
-trigger"; my Cloudflare account) and check it keeps the site fresh;
-then, with more snapshots stored, the parse-failure report
-(`docs/backlog.md`). Testers'
-feedback on the mobile pass (live since 2026-11-28). Left for later:
-the two unchecked turns and cutting the skipped stretch from an
-off-route start's lead-in (`docs/geography-plan.md`, tier C
-follow-ups), two-street detours,
-`source_key` twins, message-vs-API questions, routes H/L/R/XH (left
-unmatched, decided) and using the stored snapshots (`docs/backlog.md`).
-Closed stops are now marked where SEPTA names them (M8); placing each
-skipped stop along a detour (tier A step 4) may still not be needed:
-closures are well signed in person; detours aren't.
-
-## Testing habits (cross-cutting)
-
-Details and their origins are in `docs/notes/`; the short version:
-
-- Mutation-check every increment: break the code, see a test fail. The
-  runner is a scratch script (not committed): copy the target, apply
-  `[(old, new), ...]` pairs that must each match exactly once, run pytest
-  with `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX`
-  temp dir per mutant (a stale `.pyc` silently tests the
-  wrong code), restore in `finally`. Before calling a survivor
-  "equivalent", check it (e.g. `strict=False` is *not* equivalent for
-  `read_detours`).
-- Compare whole outputs; use realistic Philly coordinates (lon ~ -75, lat
-  ~ 40) so lat/lon swaps show; make counts unequal so swaps show; a "tie"
-  in float tests must be binary-exact.
-- Pins break on purpose: adding a fixture breaks parse's `NOT_COMPLETE`,
-  `STOP_CLOSURES`, match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`, `NOT_NEAR_ROUTE`,
-  `START_OUTCOMES` and the sweep counts. Review the new items, then
-  update the pins.
-- Ruff gotchas: SIM300 wants a module constant on the *right* of `==`;
-  RUF001 flags literal en dashes / NBSPs (write `"\u2013"`, `"\u00a0"`;
-  Claude has typed literal NBSPs before: `sed -i
-  's/\xc2\xa0/\\u00a0/g' <file>`).
-- ty: 52 pre-existing diagnostics (`uvx ty check`, ty 0.0.112,
-  2026-11-30; one more per new `DetourNotice` field from `test_model.py`'s
-  untyped `make_notice` helper), mostly `**dict` test helpers and `dict`
-  invariance vs `Properties`; don't add more.
-- JS: `node --test web/test/*.test.js` for pure modules (no DOM, no
-  `maplibregl`). Tests set `process.env.TZ = "Asia/Tokyo"`: this machine
-  is on New York time, so a missing `timeZone` would otherwise pass. The
-  drawn map can't be checked headless; check it by eye.
-
-## Detailed notes
-
-`docs/notes/README.md` indexes one file per area (gtfs, ingest, streets,
-model, fixtures, parse, match, export and web): what was built, why
-(mostly my decisions), real-data numbers and test findings. Read the one
-for the area you're about to touch before changing it, and add to it
-(not to this file) when an increment lands. Keep this file short:
-working rules, architecture, commands, data notes, current state.

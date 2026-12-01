@@ -27,8 +27,8 @@ duplication and structure, not behaviour.
 
 ## How agents should work on this project
 
-The rules below replace `CLAUDE.md`'s working rules for the cleanup
-(the decisions below are settled); item D7 moves them into `CLAUDE.md`.
+The rules below are now in `CLAUDE.md` (item D7), with the decisions
+below applied.
 
 ### Keep
 
@@ -175,9 +175,13 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   "Moved verbatim from CLAUDE.md ... from the user's point of view". Fix:
   remove finished items, use a neutral voice, and keep one short entry per
   open item. Absorb `CLAUDE.md`'s "Next" here.
-- [ ] **D7 (M) `CLAUDE.md` is a status log** ("Current state", "Next",
+- [x] **D7 (M) `CLAUDE.md` is a status log** ("Current state", "Next",
   test and ty counts); 16 commits are titled "Update(d) CLAUDE.md". Fix:
   rewrite it to the target shape above, after decisions 1 and 2.
+  Left for later items: its temporary "repo layout and commands" section
+  goes when D1 and D8 move them to the README; its `docs/notes/` pointer
+  becomes `docs/architecture.md` in D3, and then its "Architecture" and
+  "Stack" sections can shrink to the rules and point there.
 - [ ] **D8 (L) Gaps in the README.** "Layout" leaves out `cloudflare/`, and
   the test commands (`README.md:88`) skip
   `node --test cloudflare/trigger/*.test.js`, which CI runs.
@@ -200,6 +204,10 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   Fix: a shared, non-stage `src/septa_detours/paths.py` (like `io.py`)
   holding every default path; add it to the shared-modules list in
   `CLAUDE.md`. Also see O4.
+
+  Also: `streets/__main__.py:30` imports `GEOFABRIK_REGIONS` from
+  `ingest/osm.py`, so a shared module imports a stage. The region names
+  decide the extract file names, so they belong in `paths.py` too.
 - [ ] **R2 (H) The snapshot name is defined four times.** The regex is at
   `export/site.py:59`, `match/__main__.py:50` and `ingest/store.py:29`;
   the `detours-` variant at `export/__main__.py:83`. The `strftime`
@@ -234,7 +242,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   else"; `CLAUDE.md` "Stack" says the same; but `export/simplify.py:14-16`
   imports shapely. `geo.py:6` says to use EPSG:2272 "if real precision is
   ever needed", and `skipped.py` already does. Fix with R5: state the rule
-  as it really is.
+  as it really is. (`CLAUDE.md` is fixed, in D7; the docstrings in
+  `match/__init__.py`, `gtfs/__init__.py` and `geo.py` are left.)
 - [ ] **R7 (M) JS geometry duplication.** `web/js/routes.js:232-238`
   (`metresBetween`) hardcodes `6371008.8`, while `near.js:9` exports
   `EARTH_RADIUS_M`. `format.js:10` (`METRES_PER_MILE`) and `near.js:12`
@@ -327,6 +336,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   many test helpers rely on them), or fix the docstring.
 - [ ] **C2 (L) `ingest store` pushes to git**, but ingest is documented as
   "fetch only". Fix: move it out of `ingest/`, or reword the rule.
+  (Decision 10: reword. `CLAUDE.md` is reworded, in D7; left:
+  `ingest/__init__.py`'s docstring, which mentions only `data/raw/`.)
 - [ ] **C3 (L) `.gitignore` doesn't list `.claude/settings.local.json`**
   (a global ignore covers it on the author's machine only).
 
@@ -362,6 +373,9 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   (`test_model.py` 18, `test_write.py` 13, `test_geojson.py` 9, ...).
   Fix: add it to the dev group with a `[tool.ty]` config, fix the `src/`
   ones, and add a CI step (non-blocking at first). Or stop mentioning it.
+  Then document how to run it (`uv run ty check`), and that the VS Code
+  extension needs `.venv/bin/python` as the interpreter (dropped from
+  `CLAUDE.md` in D7), and update `CLAUDE.md`'s "Stack" line.
 - [ ] **T2 (M) A single CLI entry point** (`[project.scripts]`:
   `septa-detours ingest|gtfs|streets|match|export`) would shorten the
   README, the workflow and the docstrings. Do it before D1/D2 if
@@ -421,3 +435,4 @@ grep -rn '~~' docs
 (Add `ID: commit subject` as items land; `git log --grep` finds it.)
 
 - D6: docs: rewrite the backlog as the one list of open work
+- D7: docs: rewrite CLAUDE.md as working rules and reference
