@@ -1,0 +1,32 @@
+# Street excerpts
+
+Real streets and route shapes around places where the path walk is hard,
+so tests can match real notices on real geometry in milliseconds
+(`street_excerpt` in `tests/conftest.py`; tests in
+`tests/match/test_notice.py`, "Real streets").
+
+## Rules
+
+- One file = one box. `ways`: every street-cache way with a node in the
+  box, whole. `shapes`: each shape of the listed routes, clipped to its
+  run in the box plus one point either side; `trips` and `directions`:
+  their real rows. Street data © OpenStreetMap contributors (ODbL);
+  shapes from SEPTA's GTFS.
+- Made by `extract.py` from the real data in `data/`, never edited by
+  hand. Pick a box each shape enters only once (the script refuses
+  others), with every crossing the notices name inside it.
+- Matching a notice against an excerpt must give what it gives against
+  the full data: check that when adding one.
+
+Command (from the repo root):
+
+```bash
+uv run python tests/fixtures/streets/extract.py NAME WEST SOUTH EAST NORTH ROUTES
+```
+
+## Index
+
+| Name | Box | Routes | What makes it hard |
+| ---- | --- | ------ | ------------------ |
+| `tinicum` | `-75.2515 39.8830 -75.2440 39.8910` | 37, 108 | Tinicum Blvd is divided (U-turns via 90th St); at 89th St its ways meet only through a small loop OSM names 89th St |
+| `vine` | `-75.1675 39.9525 -75.1598 39.9600` | 27 | Vine St's two carriageways are one crossing with 13th St (a U-turn across the expressway) |

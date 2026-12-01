@@ -992,3 +992,92 @@ def test_batch_propagates_non_value_errors(mini_notices, reference: MatchReferen
     broken = replace(reference, trips=reference.trips.drop("shape_id"))
     with pytest.raises(ColumnNotFoundError):
         match_notices(mini_notices, broken)
+
+
+# --- Real streets ------------------------------------------------------------
+
+NEW = "2026-11-25T121123Z"
+
+# Each fixture item matched against a real street excerpt: (excerpt, file,
+# index) -> (start node, rejoin node, rejoin_by, path drawn). A change to
+# how paths are walked shows up here: review it, then update.
+REAL_STREETS = {
+    ("tinicum", f"{NEW}__bus_route_37.json", 0): (314394823, None, None, False),
+    ("tinicum", f"{NEW}__bus_route_37.json", 1): (
+        9165388932,
+        9165388932,
+        "crossing",
+        False,
+    ),
+    ("tinicum", f"{NEW}__bus_route_37.json", 2): (
+        314394823,
+        9165388929,
+        "crossing",
+        False,
+    ),
+    ("tinicum", f"{NEW}__bus_route_37.json", 3): (
+        314394823,
+        10039445810,
+        "crossing",
+        False,
+    ),
+    ("tinicum", f"{NEW}__bus_route_108.json", 2): (
+        None,
+        10039445810,
+        "crossing",
+        False,
+    ),
+    ("tinicum", f"{NEW}__bus_route_108.json", 3): (None, None, None, False),
+    ("vine", f"{NEW}__bus_route_27.json", 0): (110402230, None, None, False),
+    ("vine", f"{NEW}__bus_route_27.json", 1): (110402230, 110353283, "crossing", True),
+}
+
+
+@pytest.fixture
+def real_notice(read_alert_fixture: Callable[[str], bytes]):
+    """Return a loader: (file, index) -> that fixture item's notice."""
+
+    def load(name: str, index: int) -> DetourNotice:
+        return parse_snapshot(b"[" + read_alert_fixture(name) + b"]", f"{NEW}.json")[
+            index
+        ]
+
+    return load
+
+
+@pytest.mark.parametrize(("key", "expected"), REAL_STREETS.items())
+def test_real_streets(street_excerpt, real_notice, key, expected):
+    excerpt, name, index = key
+    detour = match_notice(real_notice(name, index), street_excerpt(excerpt))
+    assert detour.match is not None
+    match = detour.match
+    start = None if match.start_point is None else match.start_point.node_id
+    rejoin = None if match.rejoin_point is None else match.rejoin_point.node_id
+    assert (start, rejoin, match.rejoin_by, match.path is not None) == expected
+    assert detour.issues == ()
+
+
+def node_point(reference: MatchReference, node_id: int) -> tuple[float, float]:
+    """A node's ``(lon, lat)``, from the excerpt's ways."""
+    row = (
+        reference.ways.select("node_ids", "coordinates")
+        .explode("node_ids", "coordinates")
+        .filter(pl.col("node_ids") == node_id)
+        .row(0)
+    )
+    lon, lat = row[1]
+    return (lon, lat)
+
+
+def test_real_u_turn_around_vine(street_excerpt, real_notice):
+    # Route 27: east on Vine's southern carriageway, north on 13th across
+    # the expressway, west on the northern one, back on the route at 16th.
+    reference = street_excerpt("vine")
+    detour = match_notice(real_notice(f"{NEW}__bus_route_27.json", 1), reference)
+    assert detour.match is not None
+    path = detour.match.path
+    assert path is not None
+    assert path[0] == node_point(reference, 110402230)  # JFK & Broad
+    assert path[-1] == node_point(reference, 110353283)  # 16th & Vine
+    south, north = (node_point(reference, n) for n in (110352809, 110353218))
+    assert path.index(south) < path.index(north)

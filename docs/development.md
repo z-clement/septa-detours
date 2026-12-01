@@ -93,8 +93,9 @@ releases. `src/` has none; the tests still have some, so CI runs it
 without failing the build. In VS Code, the ty extension finds the
 dependencies through the selected interpreter: choose `.venv/bin/python`.
 
-The tests use saved real alerts (`tests/fixtures/`) and never touch the
-network. They mirror `src/septa_detours/`: `tests/<package>/test_<module>.py`
+The tests use saved real alerts and small excerpts of the real streets
+and route shapes (`tests/fixtures/`; how to add one is in each folder's
+README), and never touch the network. They mirror `src/septa_detours/`: `tests/<package>/test_<module>.py`
 (or `test_<module>_<part>.py` where a module's tests are split), and the
 shared modules' tests at the top of `tests/`. `node --test` covers the
 page's pure modules only; the drawn map is checked by eye.
