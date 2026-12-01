@@ -27,8 +27,12 @@ together, and the data sources' terms: `architecture.md`, "Hosting".
   Worker whose Cron Trigger (`*/15 * * * *`) starts `publish` through the
   `workflow_dispatch` API, because GitHub's own schedule drops most runs
   (below). GitHub's schedule stays on as a backup; overlapping runs
-  queue (`publish`'s concurrency group). Setting it up: "Routine
-  chores".
+  queue (`publish`'s concurrency group). It is deployed by pasting
+  `worker.js` into the Cloudflare dashboard (no `wrangler`): the
+  dashboard's copy is the one that runs, and nothing checks that it
+  still matches the file. The repo it dispatches to is written into
+  `worker.js` (`DISPATCH_URL`): a fork changes it there. Setting it up:
+  "Routine chores".
 - **`test`** (`.github/workflows/test.yml`), on every push to `main` and
   every pull request: ruff, pytest, `node --test web/test/*.test.js` and
   `cloudflare/trigger/*.test.js`, then ty (not blocking yet).
