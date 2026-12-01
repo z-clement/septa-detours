@@ -150,37 +150,130 @@ def walk_turns(
         ways: The street cache.
         keys: ``street_key_table(ways)``.
 
+    A street that leads back onto the one before it (``"Left on 90th,
+    Left on Tinicum"`` from Tinicum) is a U-turn across a divided road
+    or a jog: see ``_walk_back``.
+
     Returns:
         ``(legs, corner)``: one ``Leg`` per street in ``steps[1:-1]``, and
         the nodes of the crossing where the bus turns onto the last
         street (``sources`` itself when there are no legs, e.g. two
-        steps). ``None`` when a street doesn't reach the next one along
-        its ways (no crossing, or none reachable, or two equally near),
-        or a turn between two legs disagrees with the message
-        (``turn_side``; a turn it can't tell is accepted).
+        steps; after a ``_walk_back`` leg, only its end). ``None`` when a
+        street doesn't reach the next one along its ways (no crossing,
+        or none reachable, or two equally near), or a turn between two
+        legs disagrees with the message (``turn_side``; a turn it can't
+        tell is accepted).
     """
     legs: list[Leg] = []
+    walked: list[_Walk] = []
     corner = frozenset(sources)
-    for step, following in itertools.pairwise(steps[1:]):
+    for index, (step, following) in enumerate(itertools.pairwise(steps[1:]), 1):
         street, next_street = split_shared_ways(
             street_matches(keys, step.street), street_matches(keys, following.street)
         )
         crossings = find_crossings(ways, street, next_street)
         graph = street_graph(ways, street)
-        nodes = walk_street(
-            graph,
-            corner,
-            (node for crossing in crossings for node in crossing.node_ids),
-        )
-        if nodes is None:
-            return None
-        leg = _leg(graph, step.street, nodes)
-        if legs and not _turn_agrees(legs[-1], leg, step.turn):
-            return None
+        targets = frozenset(node for c in crossings for node in c.node_ids)
+        walk = _Walk(graph, corner, step)
+        if _same_street(keys, steps[index - 1].street, following.street):
+            back = _walk_back(
+                walk,
+                targets,
+                walked[-1] if walked else None,
+                legs[-2] if len(legs) > 1 else None,
+            )
+            if back is None:
+                return None
+            before, leg = back
+            if before is not None:
+                legs[-1] = before
+            # Where it actually started: walking it again must not move it.
+            walk = walk._replace(sources=frozenset(leg.nodes[:1]))
+            corner = frozenset(leg.nodes[-1:])
+        else:
+            nodes = walk_street(graph, corner, targets)
+            if nodes is None:
+                return None
+            leg = _leg(graph, step.street, nodes)
+            if legs and not _turn_agrees(legs[-1], leg, step.turn):
+                return None
+            (crossing,) = (c for c in crossings if nodes[-1] in c.node_ids)
+            corner = frozenset(crossing.node_ids)
         legs.append(leg)
-        (crossing,) = (c for c in crossings if nodes[-1] in c.node_ids)
-        corner = frozenset(crossing.node_ids)
+        walked.append(walk)
     return tuple(legs), corner
+
+
+class _Walk(NamedTuple):
+    """One street to walk: its graph, where the bus may start, its step."""
+
+    graph: nx.Graph
+    sources: frozenset[int]
+    step: Step
+
+
+def _same_street(keys: pl.DataFrame, first: str, second: str) -> bool:
+    """Whether two names are one street: they match an OSM way in common.
+
+    Not the same set: ``"Vine St"`` and ``"Vine"`` are one street, though
+    ``"Vine"`` also matches a Vine Avenue elsewhere.
+    """
+    return not set(street_matches(keys, first)["way_id"]).isdisjoint(
+        street_matches(keys, second)["way_id"]
+    )
+
+
+def _walk_back(
+    walk: _Walk,
+    targets: frozenset[int],
+    previous: _Walk | None,
+    turned_from: Leg | None,
+) -> tuple[Leg | None, Leg] | None:
+    """Walk a street that leads back onto the one the bus came from.
+
+    The bus turns off a street and back onto it, so it can't turn back on
+    where it turned off: the leg goes from one node of ``walk.sources``
+    (the corner) to the nearest other target. On a divided road, the
+    corner's nodes are the two carriageways' crossings, and which one the
+    bus is on decides which way the leg goes. So each is tried in turn,
+    with the previous leg walked again to end there, and only a single
+    choice whose turns agree with the message is kept.
+
+    Args:
+        walk: This street.
+        targets: Its crossings' nodes with the street after it.
+        previous: The street walked before it, from where its leg
+            started; ``None`` when this is the first leg.
+        turned_from: The leg before that one, if any, to check the turn
+            onto the previous leg walked again.
+
+    Returns:
+        ``(before, leg)``: the previous leg walked again (``None`` when
+        this is the first leg), and this one, of at least two nodes.
+        ``None`` when no choice or several agree.
+    """
+    choices = []
+    for node in sorted(walk.sources & walk.graph.nodes):
+        nodes = walk_street(walk.graph, {node}, targets - {node})
+        if nodes is None:
+            continue
+        leg = _leg(walk.graph, walk.step.street, nodes)
+        before = None
+        if previous is not None:
+            to_node = walk_street(previous.graph, previous.sources, {node})
+            if to_node is None:
+                continue
+            before = _leg(previous.graph, previous.step.street, to_node)
+            if not _turn_agrees(before, leg, walk.step.turn):
+                continue
+            if turned_from is not None and not _turn_agrees(
+                turned_from, before, previous.step.turn
+            ):
+                continue
+        choices.append((before, leg))
+    if len(choices) != 1:
+        return None
+    return choices[0]
 
 
 def _leg(graph: nx.Graph, street: str, nodes: tuple[int, ...]) -> Leg:

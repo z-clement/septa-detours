@@ -106,7 +106,11 @@ the same detour can be followed across snapshots; it isn't an identity
      shortest path along that street's OSM ways) to its crossing with the
      next one. Turns are read about 100 m from each corner and must
      agree with the message's left/right (two kinds of turn aren't
-     checked yet: see the backlog). Without a rejoin crossing, the
+     checked yet: see the backlog). A street that leads back onto the
+     one before it ("Left on 90th, Left on Tinicum") is a U-turn across
+     a divided road: it leaves the corner for another node of the same
+     crossing, and of the corner's nodes (one per carriageway), the
+     single one whose turns agree is kept. Without a rejoin crossing, the
      last street is walked until it comes back within 30 m of the route,
      but only when the message states the rejoin. A start that sits off
      the route gets a lead-in walked back along the first street.
