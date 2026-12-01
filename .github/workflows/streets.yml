@@ -17,7 +17,9 @@ concurrency:
 jobs:
   streets:
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # ~540 MB of extracts, then ~1.2 GB of RAM to build
+    # Geofabrik can serve a runner slowly (Pennsylvania's 350 MB has taken
+    # over 17 minutes). A timed-out run uploads nothing.
+    timeout-minutes: 120
     env:
       UV_NO_SYNC: "1" # `uv run` uses what `uv sync` built (no dev tools)
     steps:

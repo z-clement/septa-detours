@@ -11,14 +11,11 @@ snapshots`).
 
 ## Next
 
-- **Check the `streets` workflow's first run** (2026-12-01): it was
-  still in "Build the street cache" after 16 minutes, against a 30-minute
-  timeout, while reading Pennsylvania takes 26 s locally. The log's last
-  line tells which part is slow: `fetching pennsylvania` (the download,
-  which prints nothing until a file is done) or `reading
-  data/raw/osm/pennsylvania-...` (the build). If it's the download from
-  a runner, raise `timeout-minutes` and add the progress line below
-  ("Tooling"). A timed-out run uploads nothing.
+- **Rerun the `streets` workflow** and check it finishes. Its first run
+  (2026-12-01) was still downloading Pennsylvania from Geofabrik after
+  17 minutes, so it hit the 30-minute timeout. The timeout is now 120
+  minutes and the download prints its speed every 50 MB. If a run is
+  still too slow, download the extracts with retries or from a mirror.
 - **Detours that end at a terminus or layover.** The bus never rejoins
   its route, so the message has no `Reg Rt`. Examples from the
   `2026-11-30` snapshots: route 47 SB `"..., Right on Oregon Ave Into,
@@ -146,4 +143,3 @@ snapshots`).
   25 (`test_model.py` 18, mostly fields passed as `**dict`;
   `test_notice.py` 3; `test_gtfs.py` 3; `test_geojson.py` 1). Fix them,
   then drop `continue-on-error` from `test.yml`'s ty step.
-- **A progress line for the OSM download** (about 540 MB).
