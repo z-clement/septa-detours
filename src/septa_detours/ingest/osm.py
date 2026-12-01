@@ -9,9 +9,9 @@ Why Geofabrik, not the Overpass API: Overpass's public server refused even
 small test queries ("at capacity") and asks automated or bulk users to run
 their own instance; Geofabrik's download server is built for bulk files.
 
-Ingest rules (see CLAUDE.md): fetch only, save the bytes exactly as
-received under ``data/raw/osm/``. Reading the ``.pbf`` (with pyosmium) is a
-later stage's job.
+Like all of ingest: fetch only, saving the bytes exactly as received
+under ``data/raw/osm/``. Reading the ``.pbf`` (with pyosmium) is
+``streets/``'s job.
 
 Every extract has a published ``.md5`` file in ``md5sum`` format, used to
 reject truncated or corrupted downloads before they replace a good file.

@@ -4,7 +4,7 @@ Source: ``https://www3.septa.org/api/Alerts/index.php``, a JSON list with
 one entry per route (~185 entries, ~200 KB). Each entry has a ``detour``
 list of ``{location_start, location_end, start, end, message, reason}``.
 
-Ingest rules (see CLAUDE.md):
+Ingest rules:
     - **Fetch only.** The body is saved byte-for-byte as received; it is
       never decoded, re-encoded, or pretty-printed. Parsing is ``parse/``'s
       job, and an untouched copy means a parser bug can always be fixed
