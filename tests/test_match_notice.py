@@ -32,8 +32,8 @@ from septa_detours.model import (
     Detour,
     DetourNotice,
     RouteMatch,
+    RoutePoint,
     Segment,
-    StartPoint,
     Step,
 )
 from septa_detours.parse.notice import parse_snapshot
@@ -379,7 +379,7 @@ def test_start_point_is_placed(fixture_notices, reference: MatchReference):
             feed="bus",
             route_id="2",
             shapes=affected(SHAPES["2"][0], 0),
-            start_point=StartPoint(node_id=11, lon=lon, lat=lat),
+            start_point=RoutePoint(node_id=11, lon=lon, lat=lat),
         ),
         issues=(),
     )
@@ -405,7 +405,7 @@ def test_rejoin_point_is_placed(fixture_notices, reference: MatchReference):
     detour = match_notice(notice, reference)
     lon, lat = WASHINGTON_17TH
     assert detour.match is not None
-    assert detour.match.rejoin_point == StartPoint(node_id=11, lon=lon, lat=lat)
+    assert detour.match.rejoin_point == RoutePoint(node_id=11, lon=lon, lat=lat)
     assert detour.match.rejoin_by == "crossing"
     assert detour.issues == ()
 
@@ -465,7 +465,7 @@ def test_skipped_stretch_runs_from_start_to_rejoin(
     detour = match_notice(notice, reference)
     lon, lat = WASHINGTON_17TH
     assert detour.match is not None
-    assert detour.match.rejoin_point == StartPoint(node_id=12, lon=lon, lat=lat + 0.001)
+    assert detour.match.rejoin_point == RoutePoint(node_id=12, lon=lon, lat=lat + 0.001)
     skipped = detour.match.skipped
     assert skipped is not None
     assert skipped.shape_id == SHAPES["2"][0][0]
@@ -544,7 +544,7 @@ def test_path_is_walked_to_the_rejoin(fixture_notices, reference: MatchReference
     assert detour.match is not None
     assert detour.match.path == ROUND_THE_BLOCK
     lon, lat = block_point(0, 1)
-    assert detour.match.rejoin_point == StartPoint(node_id=12, lon=lon, lat=lat)
+    assert detour.match.rejoin_point == RoutePoint(node_id=12, lon=lon, lat=lat)
     assert detour.match.rejoin_by == "crossing"  # tier B's; the path ends on it
     assert detour.match.skipped is not None
     assert detour.issues == ()
@@ -567,7 +567,7 @@ def test_path_finds_a_rejoin_tier_b_cannot(fixture_notices, reference: MatchRefe
     assert detour.match is not None
     assert detour.match.path == ROUND_THE_BLOCK
     lon, lat = block_point(0, 1)
-    assert detour.match.rejoin_point == StartPoint(node_id=12, lon=lon, lat=lat)
+    assert detour.match.rejoin_point == RoutePoint(node_id=12, lon=lon, lat=lat)
     assert detour.match.rejoin_by == "walk"
     # The new rejoin gives a skipped stretch too.
     assert detour.match.skipped is not None
@@ -675,7 +675,7 @@ def test_same_crossing_is_checked_per_route(fixture_notices, reference: MatchRef
     )
     lon, lat = BROAD_CHESTNUT
     assert on_31.match is not None
-    assert on_31.match.start_point == StartPoint(node_id=31, lon=lon, lat=lat)
+    assert on_31.match.start_point == RoutePoint(node_id=31, lon=lon, lat=lat)
     assert on_32.match is not None
     assert on_32.match.start_point is None
     assert on_32.issues == (

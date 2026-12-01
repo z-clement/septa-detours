@@ -26,7 +26,7 @@ from septa_detours.model import (
     Detour,
     DetourNotice,
     RouteMatch,
-    StartPoint,
+    RoutePoint,
     dump_detours,
 )
 from septa_detours.parse.notice import parse_snapshot
@@ -106,7 +106,7 @@ def detours(read_alert_fixture) -> list[Detour]:
     content = read_alert_fixture(f"{STAMP}__bus_route_2.json")
     notices: list[DetourNotice] = parse_snapshot(b"[" + content + b"]", f"{STAMP}.json")
     shapes = (AffectedShape(shape_id="317337", direction_id=0),)
-    start = StartPoint(node_id=11, lon=-75.2101, lat=39.9588)
+    start = RoutePoint(node_id=11, lon=-75.2101, lat=39.9588)
     return [
         Detour(
             notice=notices[0],

@@ -44,8 +44,8 @@ from septa_detours.model import (
     DetourNotice,
     RejoinBy,
     RouteMatch,
+    RoutePoint,
     SkippedStretch,
-    StartPoint,
     Step,
     Turn,
 )
@@ -241,7 +241,7 @@ def notice(read_alert_fixture) -> DetourNotice:
 def on_route(
     notice: DetourNotice, feed: Feed, route_id: str, *, placed: bool
 ) -> Detour:
-    start = StartPoint(node_id=11, lon=-75.1716, lat=39.9385) if placed else None
+    start = RoutePoint(node_id=11, lon=-75.1716, lat=39.9385) if placed else None
     match = RouteMatch(feed=feed, route_id=route_id, start_point=start)
     return Detour(notice=notice, match=match)
 
@@ -459,8 +459,8 @@ def test_detour_object_matched_and_placed(notices) -> None:
         feed="bus",
         route_id="2",
         shapes=(AffectedShape(shape_id="317310", direction_id=0),),
-        start_point=StartPoint(node_id=110024066, lon=-75.1716, lat=39.9385),
-        rejoin_point=StartPoint(node_id=110024247, lon=-75.1746167, lat=39.9245599),
+        start_point=RoutePoint(node_id=110024066, lon=-75.1716, lat=39.9385),
+        rejoin_point=RoutePoint(node_id=110024247, lon=-75.1746167, lat=39.9245599),
         skipped=SkippedStretch(shape_id="317310", line=ROUTE_2_SKIPPED),
         path=ROUTE_2_PATH,
         rejoin_by="crossing",
@@ -651,7 +651,7 @@ def test_route_detail_whole_output(notices) -> None:
             feed="bus",
             route_id="2",
             shapes=(AffectedShape(shape_id="317310", direction_id=0),),
-            start_point=StartPoint(node_id=110024066, lon=-75.1716, lat=39.9385),
+            start_point=RoutePoint(node_id=110024066, lon=-75.1716, lat=39.9385),
         ),
     )
     not_placed = with_shapes(route_2[1], [("317310", 0)])
@@ -1128,7 +1128,7 @@ def placed_at(
     feed: Feed = "bus",
     route_id: str = "2",
 ) -> Detour:
-    start = StartPoint(node_id=110024066, lon=lon, lat=lat)
+    start = RoutePoint(node_id=110024066, lon=lon, lat=lat)
     return Detour(
         notice=notice,
         match=RouteMatch(feed=feed, route_id=route_id, start_point=start),
@@ -1248,7 +1248,7 @@ def skipping(
     route_id: str = "2",
 ) -> Detour:
     """A placed detour with a skipped stretch along ``line``."""
-    start = StartPoint(node_id=110024066, lon=line[0][0], lat=line[0][1])
+    start = RoutePoint(node_id=110024066, lon=line[0][0], lat=line[0][1])
     match = RouteMatch(
         feed=feed,
         route_id=route_id,
@@ -1346,7 +1346,7 @@ def skipping_on(notice: DetourNotice, direction_id: int) -> Detour:
         feed="bus",
         route_id="2",
         shapes=(AffectedShape(shape_id="317310", direction_id=direction_id),),
-        start_point=StartPoint(node_id=1, lon=-75.17161, lat=39.94),
+        start_point=RoutePoint(node_id=1, lon=-75.17161, lat=39.94),
         skipped=SkippedStretch(shape_id="317310", line=STRETCH_317310),
     )
     return Detour(notice=notice, match=match)
@@ -1419,7 +1419,7 @@ def walking(
     route_id: str = "2",
 ) -> Detour:
     """A placed detour with a path (and maybe a skipped stretch)."""
-    start = StartPoint(node_id=110024066, lon=-75.1716, lat=39.9385)
+    start = RoutePoint(node_id=110024066, lon=-75.1716, lat=39.9385)
     stretch = (
         None if skipped is None else SkippedStretch(shape_id="317310", line=skipped)
     )
@@ -1554,7 +1554,7 @@ def test_status_rejects_a_naive_generated_at() -> None:
 def rejoining(
     notice: DetourNotice, rejoin_by: RejoinBy | None, *, rejoin: bool = True
 ) -> Detour:
-    point = StartPoint(node_id=110024247, lon=-75.1746167, lat=39.9245599)
+    point = RoutePoint(node_id=110024247, lon=-75.1746167, lat=39.9245599)
     match = RouteMatch(
         feed="bus",
         route_id="2",

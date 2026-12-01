@@ -15,7 +15,7 @@ from septa_detours.match.crossings import (
     find_crossings,
 )
 from septa_detours.match.streets import split_shared_ways, street_matches
-from septa_detours.model import Intersection, Location, StartPoint, Step
+from septa_detours.model import Intersection, Location, RoutePoint, Step
 
 REJOIN_RADIUS_M = 30.0
 """A rejoin crossing must be this close to the detour's own shapes: the bus
@@ -30,7 +30,7 @@ def find_start_point(
     ways: pl.DataFrame,
     keys: pl.DataFrame,
     lines: Sequence[Sequence[Sequence[float]]],
-) -> tuple[StartPoint | None, tuple[str, ...]]:
+) -> tuple[RoutePoint | None, tuple[str, ...]]:
     """Find the one street crossing where a detour starts, near its route.
 
     Args:
@@ -77,7 +77,7 @@ def find_start_point(
         return None, (f"start: {len(near)} crossings of {streets} {within}",)
 
     (crossing,) = near
-    point = StartPoint(node_id=crossing.node_id, lon=crossing.lon, lat=crossing.lat)
+    point = RoutePoint(node_id=crossing.node_id, lon=crossing.lon, lat=crossing.lat)
     return point, ()
 
 
@@ -86,7 +86,7 @@ def find_rejoin_point(
     ways: pl.DataFrame,
     keys: pl.DataFrame,
     lines: Sequence[Sequence[Sequence[float]]],
-) -> StartPoint | None:
+) -> RoutePoint | None:
     """Find where a detour rejoins its route: its last two streets' crossing.
 
     ``"..., Right on Passyunk, Left on 17th, Reg Rt"``: the bus turns onto
@@ -119,4 +119,4 @@ def find_rejoin_point(
     if len(near) != 1:
         return None
     (crossing,) = near
-    return StartPoint(node_id=crossing.node_id, lon=crossing.lon, lat=crossing.lat)
+    return RoutePoint(node_id=crossing.node_id, lon=crossing.lon, lat=crossing.lat)

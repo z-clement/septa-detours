@@ -19,7 +19,7 @@ from septa_detours.match.path import (
     walk_turns,
 )
 from septa_detours.match.streets import street_key_table
-from septa_detours.model import StartPoint, Step, Turn
+from septa_detours.model import RoutePoint, Step, Turn
 from septa_detours.streets.load import STREET_WAYS_SCHEMA
 
 LON, LAT = -75.1716, 39.9385
@@ -347,9 +347,9 @@ def test_lead_in_route_counts_within_the_rejoin_radius() -> None:
 # detour_path.
 
 
-def start_at(x: int, y: int) -> StartPoint:
+def start_at(x: int, y: int) -> RoutePoint:
     lon, lat = point(x, y)
-    return StartPoint(node_id=node(x, y), lon=lon, lat=lat)
+    return RoutePoint(node_id=node(x, y), lon=lon, lat=lat)
 
 
 def test_route_2_path_to_its_known_rejoin() -> None:
@@ -425,7 +425,7 @@ def test_a_single_point_is_no_path() -> None:
     ways = pl.concat(
         [GRID, extra_way(5, "Washington Avenue", [(START, lon, lat), (9999, lon, lat)])]
     )
-    rejoin = StartPoint(node_id=9999, lon=lon, lat=lat)
+    rejoin = RoutePoint(node_id=9999, lon=lon, lat=lat)
     two = steps(("via", "17th"), ("left", "Washington"))
     keys = street_key_table(ways)
     assert walk_to_route(two, {START}, ways, keys, [ON_17TH], 9999) == Leg(

@@ -64,7 +64,7 @@ class HoursObject(TypedDict):
     """As ``start``; earlier than ``start`` = overnight (ends next day)."""
 
 
-class StartPointObject(TypedDict):
+class RoutePointObject(TypedDict):
     """Where a placed detour starts (or rejoins): an OSM node near the route."""
 
     lon: float
@@ -96,8 +96,8 @@ class DetourObject(TypedDict):
     """The raw API text."""
     issues: list[str]
     """Parse issues, then match issues."""
-    start_point: StartPointObject | None
-    rejoin_point: StartPointObject | None
+    start_point: RoutePointObject | None
+    rejoin_point: RoutePointObject | None
     """Where the detour gets back on its route, or ``None``."""
     rejoin_streets: list[str] | None
     """How to name the rejoin, streets as written in the message: two

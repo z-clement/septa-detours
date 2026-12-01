@@ -13,10 +13,10 @@ from septa_detours.model import (
     Intersection,
     Location,
     RouteMatch,
+    RoutePoint,
     Segment,
     SkippedStretch,
     SourceText,
-    StartPoint,
     dump_detours,
     read_detours,
 )
@@ -59,10 +59,10 @@ def make_notice(**overrides) -> DetourNotice:
     return DetourNotice(**(fields | overrides))
 
 
-def make_start_point(**overrides) -> StartPoint:
+def make_start_point(**overrides) -> RoutePoint:
     # Near 17th & Washington (route 2's start); lon ~ -75 so a swap shows.
     fields = {"node_id": 109729327, "lon": -75.1716, "lat": 39.9385}
-    return StartPoint(**(fields | overrides))
+    return RoutePoint(**(fields | overrides))
 
 
 def make_detour() -> Detour:

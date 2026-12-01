@@ -301,13 +301,12 @@ type Polyline = Annotated[tuple[tuple[Longitude, Latitude], ...], Field(min_leng
 """``(lon, lat)`` points (GeoJSON order); at least 2."""
 
 
-class StartPoint(_Frozen):
-    """Where a detour leaves the regular route: one OSM street crossing.
+class RoutePoint(_Frozen):
+    """Where a detour leaves its route, or gets back on it: one OSM node.
 
     Attributes:
-        node_id: The OSM node standing for the crossing (a real node, so a
-            later path search can start from it). Positive: real OSM data
-            has no negative IDs.
+        node_id: The OSM node (a real one, so a path search can start or
+            end there). Positive: real OSM data has no negative IDs.
         lon: The node's longitude.
         lat: The node's latitude.
     """
@@ -373,8 +372,8 @@ class RouteMatch(_Frozen):
     feed: Feed
     route_id: CleanText
     shapes: tuple[AffectedShape, ...] = ()
-    start_point: StartPoint | None
-    rejoin_point: StartPoint | None = None
+    start_point: RoutePoint | None
+    rejoin_point: RoutePoint | None = None
     skipped: SkippedStretch | None = None
     path: Polyline | None = None
     rejoin_by: RejoinBy | None = None

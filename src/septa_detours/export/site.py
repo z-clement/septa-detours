@@ -19,7 +19,7 @@ from septa_detours.export.contract import (
     Mode,
     RouteDetail,
     RouteEntry,
-    StartPointObject,
+    RoutePointObject,
     Status,
 )
 from septa_detours.export.geojson import (
@@ -38,7 +38,7 @@ from septa_detours.export.simplify import (
     simplify_line,
 )
 from septa_detours.gtfs.load import ALL_FEEDS, Feed
-from septa_detours.model import DailyHours, Detour, RouteMatch, StartPoint
+from septa_detours.model import DailyHours, Detour, RouteMatch, RoutePoint
 from septa_detours.paths import snapshot_time
 
 MODE_ORDER: Final[tuple[Mode, ...]] = ("metro", "trolley", "trackless", "bus", "rail")
@@ -306,7 +306,7 @@ def rejoin_streets(detour: Detour) -> list[str] | None:
     return None if not steps else [steps[-1].street]
 
 
-def _point_object(point: StartPoint | None) -> StartPointObject | None:
+def _point_object(point: RoutePoint | None) -> RoutePointObject | None:
     """A start or rejoin point as the page reads it."""
     if point is None:
         return None

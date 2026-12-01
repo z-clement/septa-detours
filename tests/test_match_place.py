@@ -7,7 +7,7 @@ from septa_detours.match.place import (
     find_start_point,
 )
 from septa_detours.match.streets import street_key_table
-from septa_detours.model import Intersection, Segment, StartPoint, Step
+from septa_detours.model import Intersection, RoutePoint, Segment, Step
 from septa_detours.streets.load import STREET_WAYS_SCHEMA
 
 # Near 17th & Washington. At this latitude 0.001 deg is ~111 m north-south
@@ -59,7 +59,7 @@ def place_intersection(
     streets: tuple[str, str],
     ways: pl.DataFrame,
     lines: list[list[list[float]]],
-) -> tuple[StartPoint | None, tuple[str, ...]]:
+) -> tuple[RoutePoint | None, tuple[str, ...]]:
     place = Intersection(streets=streets)
     return find_start_point(place, ways, street_key_table(ways), lines)
 
@@ -71,14 +71,14 @@ def test_one_crossing_near_route_is_the_start_point():
     result = place_intersection(
         ("17th St", "Washington Ave"), SEVENTEENTH_WASHINGTON, [ROUTE_ON_17TH]
     )
-    assert result == (StartPoint(node_id=11, lon=LON, lat=LAT), ())
+    assert result == (RoutePoint(node_id=11, lon=LON, lat=LAT), ())
 
 
 def test_name_order_does_not_matter():
     result = place_intersection(
         ("Washington", "17th"), SEVENTEENTH_WASHINGTON, [ROUTE_ON_17TH]
     )
-    assert result == (StartPoint(node_id=11, lon=LON, lat=LAT), ())
+    assert result == (RoutePoint(node_id=11, lon=LON, lat=LAT), ())
 
 
 def test_any_route_line_within_radius_counts():
@@ -87,7 +87,7 @@ def test_any_route_line_within_radius_counts():
         SEVENTEENTH_WASHINGTON,
         [ROUTE_FAR_EAST, ROUTE_ON_17TH],
     )
-    assert result == (StartPoint(node_id=11, lon=LON, lat=LAT), ())
+    assert result == (RoutePoint(node_id=11, lon=LON, lat=LAT), ())
 
 
 def test_far_crossing_is_dropped_before_choosing():
@@ -106,7 +106,7 @@ def test_far_crossing_is_dropped_before_choosing():
         ]
     )
     result = place_intersection(("17th", "Washington"), ways, [ROUTE_ON_17TH])
-    assert result == (StartPoint(node_id=11, lon=LON, lat=LAT), ())
+    assert result == (RoutePoint(node_id=11, lon=LON, lat=LAT), ())
 
 
 def test_crossing_of_several_nodes_uses_its_representative_node():
@@ -128,7 +128,7 @@ def test_crossing_of_several_nodes_uses_its_representative_node():
         ]
     )
     result = place_intersection(("17th", "Washington"), ways, [ROUTE_ON_17TH])
-    assert result == (StartPoint(node_id=12, lon=LON, lat=LAT + 0.0003), ())
+    assert result == (RoutePoint(node_id=12, lon=LON, lat=LAT + 0.0003), ())
 
 
 # --- Not placed, no issue -----------------------------------------------------
@@ -228,7 +228,7 @@ def test_several_crossings_near_route_are_not_guessed(count):
 
 def rejoin(
     streets: list[str], ways: pl.DataFrame, lines: list[list[list[float]]]
-) -> StartPoint | None:
+) -> RoutePoint | None:
     """``find_rejoin_point`` for a path of these streets (turns don't matter)."""
     steps = [
         Step(turn="via" if index == 0 else "left", street=street)
@@ -248,13 +248,13 @@ def test_rejoin_is_the_last_two_streets_crossing_on_the_route():
     point = rejoin(
         ["Broad", "Washington", "17th"], SEVENTEENTH_WASHINGTON, [ROUTE_ON_17TH]
     )
-    assert point == StartPoint(node_id=11, lon=LON, lat=LAT)
+    assert point == RoutePoint(node_id=11, lon=LON, lat=LAT)
 
 
 def test_rejoin_within_its_radius_counts():
     assert REJOIN_RADIUS_M == 30.0
     point = rejoin(["Washington", "17th"], SEVENTEENTH_WASHINGTON, [ROUTE_2M_WEST])
-    assert point == StartPoint(node_id=11, lon=LON, lat=LAT)
+    assert point == RoutePoint(node_id=11, lon=LON, lat=LAT)
 
 
 def test_rejoin_outside_its_radius_is_none():
@@ -267,7 +267,7 @@ def test_rejoin_outside_its_radius_is_none():
 def test_rejoin_checks_every_line():
     lines = [ROUTE_FAR_EAST, ROUTE_ON_17TH]
     point = rejoin(["Washington", "17th"], SEVENTEENTH_WASHINGTON, lines)
-    assert point == StartPoint(node_id=11, lon=LON, lat=LAT)
+    assert point == RoutePoint(node_id=11, lon=LON, lat=LAT)
 
 
 @pytest.mark.parametrize(

@@ -21,8 +21,8 @@ from septa_detours.model import (
     Direction,
     RejoinBy,
     RouteMatch,
+    RoutePoint,
     SkippedStretch,
-    StartPoint,
 )
 
 type ShapeLines = Mapping[tuple[Feed, str], list[list[float]]]
@@ -172,8 +172,8 @@ def _route_lines(
 
 def _path(
     notice: DetourNotice,
-    start: StartPoint | None,
-    rejoin: StartPoint | None,
+    start: RoutePoint | None,
+    rejoin: RoutePoint | None,
     lines: Sequence[Sequence[Sequence[float]]],
     reference: MatchReference,
 ) -> DetourPath | None:
@@ -193,8 +193,8 @@ def _path(
 def _skipped(
     feed: Feed,
     shapes: Sequence[AffectedShape],
-    start: StartPoint | None,
-    rejoin: StartPoint | None,
+    start: RoutePoint | None,
+    rejoin: RoutePoint | None,
     reference: MatchReference,
 ) -> SkippedStretch | None:
     """The skipped stretch on the first affected shape that gives one.

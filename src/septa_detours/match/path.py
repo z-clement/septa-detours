@@ -20,7 +20,7 @@ from septa_detours.match.crossings import find_crossings
 from septa_detours.match.place import REJOIN_RADIUS_M
 from septa_detours.match.streets import split_shared_ways, street_matches
 from septa_detours.match.walk import street_graph, turn_side, walk_street
-from septa_detours.model import StartPoint, Step, Turn
+from septa_detours.model import RoutePoint, Step, Turn
 
 
 class Leg(NamedTuple):
@@ -52,13 +52,13 @@ class DetourPath(NamedTuple):
     """
 
     line: tuple[tuple[float, float], ...]
-    rejoin: StartPoint
+    rejoin: RoutePoint
 
 
 def detour_path(
     steps: Sequence[Step],
-    start: StartPoint,
-    rejoin: StartPoint | None,
+    start: RoutePoint,
+    rejoin: RoutePoint | None,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
     lines: Sequence[Sequence[Sequence[float]]],
@@ -117,7 +117,7 @@ def detour_path(
     lon, lat = last.points[-1]
     return DetourPath(
         line=line,
-        rejoin=StartPoint(node_id=last.nodes[-1], lon=lon, lat=lat),
+        rejoin=RoutePoint(node_id=last.nodes[-1], lon=lon, lat=lat),
     )
 
 
