@@ -5,8 +5,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Secrets
+# Secrets and per-machine settings
 .env
+.claude/settings.local.json
 
 # Data that can be re-downloaded
 data/raw/
