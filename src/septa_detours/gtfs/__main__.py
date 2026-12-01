@@ -103,13 +103,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             release_zip = args.release_zip or find_latest_gtfs_zip()
             tables = unpack_gtfs(release_zip)
         except (FileNotFoundError, ValueError, zipfile.BadZipFile) as exc:
-            print(f"error: {exc}", file=sys.stderr)  # noqa: T201
+            print(f"error: {exc}", file=sys.stderr)
             return 1
         summary = f"{GTFS_DIR} ({len(tables)} tables)"
-        print(f"unpacked {release_zip} into {summary}")  # noqa: T201
+        print(f"unpacked {release_zip} into {summary}")
         return 0
     for line in check_feeds(date.today()):  # noqa: DTZ011 (local date is fine)
-        print(line)  # noqa: T201
+        print(line)
     return 0
 
 

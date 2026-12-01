@@ -49,11 +49,11 @@ def parse_api_datetime(raw: str) -> datetime:
         msg = f"blank datetime {raw!r}"
         raise ValueError(msg)
     try:
-        naive = datetime.strptime(text, API_DATETIME_FORMAT)  # noqa: DTZ007
+        moment = datetime.strptime(text, API_DATETIME_FORMAT).replace(tzinfo=SEPTA_ZONE)
     except ValueError:
         msg = f"unrecognized datetime {raw!r}"
         raise ValueError(msg) from None
-    return naive.replace(tzinfo=SEPTA_ZONE)
+    return moment
 
 
 def local_time_issue(moment: datetime) -> str | None:

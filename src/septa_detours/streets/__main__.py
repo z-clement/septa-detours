@@ -56,7 +56,7 @@ def build_street_cache() -> str:
 
     frames = []
     for path in paths:
-        print(f"reading {path}", file=sys.stderr)  # noqa: T201
+        print(f"reading {path}", file=sys.stderr)
         frames.append(read_street_ways(path, bbox))
     ways = combine_street_ways(frames)
 
@@ -81,10 +81,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (FileNotFoundError, ValueError) as exc:
         # Expected, explainable failures only. Anything else (e.g. pyosmium's
         # RuntimeError for a corrupt file) keeps its traceback.
-        print(f"error: {exc}", file=sys.stderr)  # noqa: T201
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print(summary)  # noqa: T201
+    print(summary)
     return 0
 
 

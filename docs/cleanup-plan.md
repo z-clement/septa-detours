@@ -345,10 +345,16 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`, the
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
-- [ ] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
+- [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
   `PT011`) one by one.
+  (Reviewed: `parse/times.py`'s DTZ007 is gone (the zone is attached in
+  the same expression). Kept: `ingest/osm.py`'s DTZ007 (a calendar-date
+  check, no zone), and `gtfs/__main__.py`'s DTZ011: `gtfs check` uses the
+  machine's date, UTC on the runner, while `ingest gtfs` uses New York's,
+  so the end-date warning can come a few hours early or late; harmless.
+  The tests' DTZ001 and PT011 are deliberate.)
 - [ ] **V3 (M) Coordinate types are written inline about 45 times**
   (`Sequence[Sequence[float]]` 19 times, `Sequence[Sequence[Sequence[float]]]`
   10, `tuple[float, float]` 13, ...). Fix: `Point`/`Line` aliases in
@@ -501,3 +507,4 @@ grep -rn '~~' docs
 - D3 part 2: docs: reasons beside the export constants, not in the plans
 - D3 part 3: docs: delete the finished plans and the notes
 - D8, D9: docs: README layout, CLAUDE.md without it, Worker not deployed
+- V2: lint: the commands may print; no noqa for it

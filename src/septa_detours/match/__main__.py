@@ -136,10 +136,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (FileNotFoundError, ValueError) as exc:
         # Expected, explainable failures only. Anything else is a bug and
         # keeps its traceback.
-        print(f"error: {exc}", file=sys.stderr)  # noqa: T201
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print(summary)  # noqa: T201
+    print(summary)
     return 0
 
 

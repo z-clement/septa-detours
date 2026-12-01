@@ -117,12 +117,12 @@ def _fetch_gtfs() -> int:
                 client, _new_york_today(), token=token
             )
     except _FETCH_ERRORS as exc:
-        print(f"error: {exc}", file=sys.stderr)  # noqa: T201
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
     verb = "wrote" if downloaded else "have"
     since = release.service_start.isoformat()
-    print(f"{verb} {path} ({release.tag}, in effect since {since})")  # noqa: T201
+    print(f"{verb} {path} ({release.tag}, in effect since {since})")
     return 0
 
 
@@ -131,17 +131,17 @@ def _store(snapshot: Path) -> int:
     try:
         commit = store_snapshot(snapshot)
     except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)  # noqa: T201
+        print(f"error: {exc}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as exc:
         command = " ".join(exc.cmd[3:])  # without "git -C <repo>"
-        print(f"error: git {command} failed:\n{exc.stderr}", file=sys.stderr)  # noqa: T201
+        print(f"error: git {command} failed:\n{exc.stderr}", file=sys.stderr)
         return 1
 
     if commit is None:
-        print(f"unchanged: nothing new in {snapshot.name}; nothing pushed")  # noqa: T201
+        print(f"unchanged: nothing new in {snapshot.name}; nothing pushed")
     else:
-        print(f"stored {snapshot.name} on {STORE_BRANCH} ({commit[:12]})")  # noqa: T201
+        print(f"stored {snapshot.name} on {STORE_BRANCH} ({commit[:12]})")
     return 0
 
 
@@ -151,10 +151,10 @@ def _fetch_alerts() -> int:
         with make_client() as client:
             path = save_alerts_snapshot(client)
     except _FETCH_ERRORS as exc:
-        print(f"error: {exc}", file=sys.stderr)  # noqa: T201
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print(f"wrote {path}")  # noqa: T201
+    print(f"wrote {path}")
     return 0
 
 
@@ -167,19 +167,19 @@ def _fetch_osm() -> int:
     failed: list[str] = []
     with make_client() as client:
         for region in GEOFABRIK_REGIONS:
-            print(f"fetching {region} ({extract_url(region)})", file=sys.stderr)  # noqa: T201
+            print(f"fetching {region} ({extract_url(region)})", file=sys.stderr)
             try:
                 path = fetch_extract(client, region)
             except _FETCH_ERRORS as exc:
-                print(f"error: {region}: {exc}", file=sys.stderr)  # noqa: T201
+                print(f"error: {region}: {exc}", file=sys.stderr)
                 failed.append(region)
                 continue
-            print(f"wrote {path}")  # noqa: T201
+            print(f"wrote {path}")
 
     if failed:
         total = len(GEOFABRIK_REGIONS)
         msg = f"error: {len(failed)} of {total} regions failed: {', '.join(failed)}"
-        print(msg, file=sys.stderr)  # noqa: T201
+        print(msg, file=sys.stderr)
         return 1
     return 0
 

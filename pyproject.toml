@@ -68,3 +68,4 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN", "D"]   # don't require annotations/docstrings on tests
+"src/**/__main__.py" = ["T201"]   # the commands print their results
