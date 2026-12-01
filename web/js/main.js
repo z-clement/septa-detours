@@ -100,23 +100,17 @@ function showError(err) {
 async function main() {
   const map = createMap("map"); // the id of the <div>
 
-  // The style loading and our data download are independent, so start both
-  // and wait for both. `map.once("load")` with no callback returns a Promise.
-  // Promise.all resolves to an array of results, in the order given; the
-  // `[, site]` skips the first (the load event, which we don't need).
+  // The style and the data load in parallel (`map.once` without a callback
+  // returns a Promise).
   const [, site] = await Promise.all([map.once("load"), loadSite()]);
   const routesByKey = new Map(site.routes.map((route) => [route.key, route]));
   const loadDetail = routeDetailLoader(site.status.generated_at);
 
   const { showFocus, setInEffect, setMarkers, setHoveredDot, setSelectedDot } =
     addOverviewLayers(map, site);
-  // Open on wide screens; a closed "Map key" button on phones (U6).
-  // Open where there's room for it: not on phones (the sheet), nor on a
-  // short screen (a phone turned sideways), where it hides a third of
-  // the map.
-  // The locate button (M4): the location goes to the store (the "Near
-  // you" group reads it), and the camera, clear of the sheet. One found
-  // on load (`locate`, at the end) only where `autoLocateOutcome` says.
+  // The locate button: the location goes to the store (the "Near you"
+  // group reads it), and the camera, clear of the sheet. One found on load
+  // (`locate`, at the end) only where `autoLocateOutcome` says.
   const locate = addLocate(map, (point, { fromLoad }) => {
     const { keep, move } = fromLoad
       ? autoLocateOutcome({
@@ -131,6 +125,9 @@ async function main() {
       showLocation(map, point, coverBottom());
     }
   });
+  // The map key starts open only where there's room for it: not on phones
+  // (the sheet), nor on a short screen (a phone turned sideways), where it
+  // hides a third of the map.
   const { showLegendFor } = addLegend(map, { open: !NARROW.matches && !SHORT.matches });
   showStatus(statusLine(site.status));
   const staleElement = document.getElementById("stale");
@@ -147,21 +144,21 @@ async function main() {
     }
   };
 
-  // The catalog's mode order (D8, as Python wrote it), for the chips and
+  // The catalog's mode order (as the export wrote it), for the chips and
   // the list's groups: search ranking must not reorder the groups.
   const modeOrder = groupByMode(site.routes).map((group) => group.mode);
   const store = createState({ modes: modeOrder, now: new Date() });
   showStale(store.get().now);
 
-  // The map draws only detours in effect, by the page's clock (U1): every
-  // detour feature carries its start and end.
+  // The map draws only detours in effect, by the page's clock: every
+  // detour feature carries its dates and hours.
   const detourFeatures = [
     ...site.starts.features,
     ...site.skipped.features,
     ...site.paths.features,
   ];
   // The map key follows what's drawn: "Stop closed" only when a closed
-  // stop is (M8), so it's redone when the focus or the clock changes it.
+  // stop is, so it's redone when the focus or the clock changes it.
   let effectKeys = new Set();
   const updateLegend = (focus) => {
     showLegendFor(
@@ -205,12 +202,12 @@ async function main() {
     }
   });
 
-  // Dragging the sheet (mobile plan M1): from the handle or the status
-  // line, not the search box (a drag there would fight typing). The sheet
-  // follows the finger through `--sheet-height` alone, with no store
-  // update until it's let go (sheet.js's `releasedSheet`: a flick goes
-  // to the next stop, otherwise it stays). The map's fit and pan read the
-  // store, so they only change then.
+  // Dragging the sheet: from the handle or the status line, not the
+  // search box (a drag there would fight typing). The sheet follows the
+  // finger through `--sheet-height` alone, with no store update until
+  // it's let go (sheet.js's `releasedSheet`: a flick goes to the next
+  // stop, otherwise it stays). The map's fit and pan read the store, so
+  // they only change then.
   let drag = null;
   let dragJustEnded = false;
   const startDrag = (event) => {
@@ -293,7 +290,7 @@ async function main() {
     document.getElementById("mode-chips"),
     () => store.raiseSheet(SHEET_STOPS.half),
   );
-  // "Near you" (M5): measured once per location, not on every render.
+  // "Near you": measured once per location, not on every render.
   let nearCache = { location: null, near: [] };
   // Whether "Show N more" was pressed; a new location starts short again.
   let nearAll = false;
@@ -309,7 +306,7 @@ async function main() {
     const searched = searchRoutes(site.routes, search);
     updateChips(modes, new Set(searched.map((route) => route.mode)));
     updateModesButton(modes.size, modeOrder.length);
-    // "Not on the map" only in the unfiltered list (decided): its detours
+    // "Not on the map" only in the unfiltered list: its detours
     // have no mode, and a search for "21" shouldn't end with route L's.
     const filtered = search.trim() !== "" || modes.size < modeOrder.length;
     const shown = visibleRoutes(site.routes, search, modes);
@@ -329,7 +326,7 @@ async function main() {
     store.setSearch(event.target.value);
   });
   // Typing on a phone: the keyboard takes half the screen, so the sheet
-  // goes full (decided). Harmless on wide screens (no sheet there).
+  // goes full. Harmless on wide screens (no sheet there).
   searchElement.addEventListener("focus", () => store.raiseSheet(SHEET_STOPS.full));
   // One listener for every row (rows are rebuilt on each render).
   listElement.addEventListener("click", (event) => {
@@ -353,7 +350,7 @@ async function main() {
   const panelElement = document.getElementById("route-panel");
   // The focused route's detail file as it loads: `detail` and `error`
   // stay null while loading. Kept outside the store: it's data, not a
-  // choice the page's user made.
+  // choice the rider made.
   let loaded = { key: null, detail: null, error: null };
   const renderFocus = (state) => {
     const detail = loaded.key === state.focus ? loaded.detail : null;
@@ -375,7 +372,7 @@ async function main() {
       });
     }
   };
-  // The Share button (M6): the phone's share sheet where there is one;
+  // The Share button: the phone's share sheet where there is one;
   // otherwise, or when it fails, the link copied. A closed share sheet
   // (AbortError) is the rider's choice: nothing to say.
   const shareRoute = async () => {
@@ -408,7 +405,7 @@ async function main() {
         loaded = { key, detail: null, error: loadErrorText(err, "This route's detours") };
       })
       .finally(() => {
-        // Dropped if the user has moved on to another route meanwhile.
+        // Dropped if the rider has moved on to another route meanwhile.
         if (store.get().focus === key) {
           renderFocus(store.get());
           frameFocus(store.get());
@@ -431,9 +428,9 @@ async function main() {
   const focusedDetours = (focus) => (loaded.key === focus ? loaded.detail : null)?.detours ?? [];
   const selectedDetours = ({ focus, selectedDetour }) =>
     focusedDetours(focus).filter((d) => d.source_key === selectedDetour);
-  // The camera when a route's detail arrives (UI plan C1): the selected
-  // detour (a shared link), else the detours in effect, else the whole
-  // route (none in effect, none placed, or the detail didn't load).
+  // The camera when a route's detail arrives: the selected detour (a
+  // shared link), else the detours in effect, else the whole route (none
+  // in effect, none placed, or the detail didn't load).
   const frameFocus = (state) => {
     const inEffect = focusedDetours(state.focus).filter((d) =>
       isInEffect(d.start, d.end, state.now, d.hours),
@@ -550,7 +547,7 @@ async function main() {
       window.history.replaceState(mark, "", url);
     }
   };
-  // The panel's "All routes" and Escape (M2). A route the page opened has
+  // The panel's "All routes" and Escape. A route the page opened has
   // the overview's entry behind it: go Back to it, so the phone's Back
   // button never reopens the route. A route the page was opened on (a
   // shared link) has none: show the overview in its place.
@@ -648,15 +645,13 @@ async function main() {
   readHash();
   setInterval(() => store.setNow(new Date()), NOW_REFRESH_MS);
 
-  // Ask for the location on every load (decided 2026-11-28), unless it
-  // was refused: then the browser wouldn't ask, only fail. Last, so a
-  // shared route link is open before the answer is weighed.
+  // Ask for the location on every load, unless it was refused: then the
+  // browser wouldn't ask, only fail. Last, so a shared route link is open
+  // before the answer is weighed.
   if ((await mayAskForLocation(navigator.permissions)) && !locate()) {
     console.warn("The locate button wasn't ready; no location asked on load");
   }
 }
 
-// An async function returns a Promise; an error thrown inside it becomes a
-// rejection, which `.catch` turns into a visible message instead of a
-// silent console-only failure.
+// Any failure shows on the page, not only in the console.
 main().catch(showError);

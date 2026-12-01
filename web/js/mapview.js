@@ -23,17 +23,17 @@ const CREDITS_GAP_PX = 8;
 /** Used when a route's `color` is null (export emits null, never junk). */
 const FALLBACK_COLOR = "#555555";
 
-/** The faint whole-network lines (decided: one neutral grey, not route colors). */
+/** The faint whole-network lines: one neutral grey, not route colors. */
 const NETWORK_COLOR = "#c9cdd2";
 
 /** Every detour mark (path, skipped stretch on the overview, start and
- * rejoin dots) in one accent color no SEPTA route uses (UI plan A1), so
- * detours stand out from routes. app.css repeats it (`--detour-color`). */
+ * rejoin dots) in one accent color no SEPTA route uses, so detours stand
+ * out from routes. app.css repeats it (`--detour-color`). */
 const DETOUR_COLOR = "#D500F9";
 
 /** Detoured routes on the overview: charcoal over the very light grey
- * network (color pass, your choice: palette A), so the affected routes
- * stand out and the magenta detours stand out more. */
+ * network, so the affected routes stand out and the magenta detours stand
+ * out more. */
 const DETOURED_ROUTE_COLOR = "#4a4f55";
 
 /** The skipped stretch on the overview, where routes are grey: a light
@@ -80,12 +80,11 @@ const CLOSURES_LAYER = "closed-stops";
 const CLOSURE_MARKS_LAYER = "closed-stop-marks";
 const CLOSURE_IMAGE = "closed-stop-mark";
 
-/** A closed stop (mobile plan M8): dark grey, not the detour accent, so
- * the map tells "stop discontinued" from "detour". app.css's legend
- * repeats it. */
+/** A closed stop: dark grey, not the detour accent, so the map tells
+ * "stop discontinued" from "detour". app.css's legend repeats it. */
 const CLOSURE_COLOR = "#3b3f45";
 
-/** The start points that are stop closures (`kind`, schema 11). */
+/** The start points that are stop closures (by their `kind`). */
 const IS_CLOSURE = ["==", ["get", "kind"], "stop_closure"];
 
 /** The start layers' own share of the start points: detours' dots, or
@@ -108,7 +107,7 @@ function forKind(layer, filter) {
 }
 
 /** Zoomed out below this, each detour is a route-number marker; from it
- * up, its start dot, skipped stretch and path (UI plan B1). Check by eye. */
+ * up, its start dot, skipped stretch and path. */
 const MARKER_ZOOM = 13;
 
 /** The basemap's own bold font (OpenFreeMap Positron serves Noto Sans):
@@ -134,15 +133,15 @@ export function createMap(container) {
     center: PHILLY_CENTER,
     zoom: 11,
     attributionControl: false,
-    // The locate button's tooltip and label (mobile plan M4).
+    // The locate button's tooltip and label.
     locale: { "GeolocateControl.FindMyLocation": LOCATE_LABEL },
   });
   map.addControl(new maplibregl.NavigationControl());
   // Compact: an (i) button that opens the credits, not a two-line box
-  // across the bottom of a phone's map (render sweep finding 6). MapLibre
-  // shows it open at first and closes it on the first drag. OSM's
-  // attribution guidelines want it seen without a click, but allow it to
-  // close "automatically after five seconds": so close it then, not at load.
+  // across the bottom of a phone's map. MapLibre shows it open at first
+  // and closes it on the first drag. OSM's attribution guidelines want it
+  // seen without a click, but allow it to close "automatically after five
+  // seconds": so close it then, not at load.
   const attribution = new maplibregl.AttributionControl({
     compact: true,
     customAttribution: SEPTA_CREDIT,
@@ -171,30 +170,14 @@ export function createMap(container) {
 }
 
 /**
- * Draw the overview: the whole network faintly, detoured routes in color,
- * the stretch each detour in effect skips faded out, the streets it takes
- * instead dashed, and every placed detour's start point on top. Returns
- * the functions
- * that change it afterwards: `showFocus` (the overview or one focused
- * route) and the dot highlights `setHoveredDot` / `setSelectedDot`.
+ * Draw the overview: the whole network faintly, detoured routes darker,
+ * and each detour in effect: its skipped stretch, its path and its start
+ * dot (zoomed out, a route-number marker instead). Returns the functions
+ * that change it afterwards.
  *
- * Must run after the style has loaded (adding a source before then throws).
- * Layers draw in the order they're added: network, detoured, the focused
- * route (empty until one is focused), the fade over skipped stretches,
- * detour paths, the focused route's rejoin dots, start dots.
- *
- * Expressions: MapLibre styles are small programs written as JSON arrays,
- * evaluated per feature. `["get", "color"]` reads a property; `coalesce`
- * takes the first non-null value; `match` picks a value by a property's
- * value, with the last item as the default.
- *
- * Directions: `line-offset` shifts a line sideways relative to the order its
- * vertices are drawn in (positive = to the right of travel). A route's two
- * directions are drawn in opposite orders, so the *same* positive offset
- * puts each one on its own side of the street (US right-hand traffic, like
- * the real buses), and they stop hiding each other. Known gap: a shape
- * used by both directions has identical geometry *and* vertex order, so
- * the offset can't separate its two lines.
+ * Must run after the style has loaded (adding a source before then
+ * throws). Layers draw in the order they're added: route lines, the
+ * detour marks, then dots, labels and markers on top.
  *
  * @param {maplibregl.Map} map
  * @param {{routes: object[], network: object, starts: object, skipped: object, paths: object}} site
@@ -213,7 +196,7 @@ export function addOverviewLayers(map, site) {
   // a key, and a dot: both light up together.
   map.addSource(STARTS_SOURCE, {
     type: "geojson",
-    // `label`: each dot's route number, for the zoomed-out markers.
+    // `label`: each dot's route number, shown beside it.
     data: withRouteLabels(site.starts, site.routes),
     promoteId: "source_key",
   });
@@ -237,6 +220,12 @@ export function addOverviewLayers(map, site) {
   });
 
   const routeColor = ["coalesce", ["get", "color"], FALLBACK_COLOR];
+  // `line-offset` shifts a line sideways relative to the order its
+  // vertices run (positive: right of travel). A route's two directions run
+  // in opposite orders, so one positive offset puts each on its own side
+  // of the street (right-hand traffic, like the real buses), and they stop
+  // hiding each other. A shape used by both directions can't be split this
+  // way: its two lines have the same vertices in the same order.
   const offset = ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 4];
   const lineLayout = { "line-cap": "round", "line-join": "round" };
 
@@ -248,17 +237,15 @@ export function addOverviewLayers(map, site) {
     paint: {
       "line-color": NETWORK_COLOR,
       "line-opacity": NETWORK_OPACITY,
-      // `interpolate` over `zoom`: thin when zoomed out, wider when zoomed
-      // in (pairs are zoom, value).
       "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.75, 16, 2.5],
       "line-offset": offset,
     },
   });
 
-  // The same lines again, only for detoured routes: grey and a little
-  // darker on the overview (A1); in the route's own color while a focused
-  // route's detail loads (`showFocus`).
-  // `["literal", [...]]` marks the array as data, not an expression.
+  // The same lines again, only for detoured routes: a darker grey on the
+  // overview; in the route's own color while a focused route's detail
+  // loads (`showFocus`). `["literal", [...]]` marks the array as data,
+  // not an expression.
   const detouredFilter = ["in", ["get", "key"], ["literal", detouredKeys(site.routes)]];
   map.addLayer({
     id: DETOURED_LAYER,
@@ -274,7 +261,7 @@ export function addOverviewLayers(map, site) {
   });
 
   // The focused route's lines (route detail): each direction drawn once,
-  // in pieces (U5b), as thick as detoured lines. Empty on the overview.
+  // in pieces. Empty on the overview.
   map.addLayer({
     id: FOCUS_LAYER,
     type: "line",
@@ -295,13 +282,12 @@ export function addOverviewLayers(map, site) {
     },
   });
 
-  // Which way each of the focused route's lines runs (U5, your choice:
-  // arrows, nothing faded): white chevrons along it, pointing the way
-  // the bus goes (a shape's points run in travel order, and a line
-  // symbol follows them). Shifted sideways like the lines (`icon-offset`
-  // is in the icon's own frame: +y is right of travel), so each arrow
-  // sits on its own direction's line. From zoom 13: thinner lines can't
-  // hold them.
+  // Which way each of the focused route's lines runs: white chevrons
+  // along it, pointing the way the bus goes (a shape's points run in
+  // travel order, and a line symbol follows them). Shifted sideways like
+  // the lines (`icon-offset` is in the icon's own frame: +y is right of
+  // travel), so each arrow sits on its own direction's line. From zoom
+  // 13: thinner lines can't hold them.
   addArrowImage(map, ARROW_IMAGE, null);
   addArrowImage(map, PATH_ARROW_IMAGE, DETOUR_COLOR);
   addCrossImage(map, CLOSURE_IMAGE);
@@ -336,14 +322,14 @@ export function addOverviewLayers(map, site) {
   const selected = ["boolean", ["feature-state", "selected"], false];
   const emphasized = ["any", hovered, selected];
 
-  // The stretch of regular route each detour skips (tier B). On the
-  // overview (routes grey): a light band of the accent. Focused (route in
-  // its color): faded out, a semi-transparent white line over the route
+  // The stretch of regular route each detour skips. On the overview
+  // (routes grey): a light band of the accent. Focused (route in its
+  // color): faded out, a semi-transparent white line over the route
   // (still drawn whole underneath). Either is a little wider than the
   // route so its edges show too (`showFocus` switches them). Butt caps,
-  // so it ends exactly at the start and rejoin points. Same offset
-  // as the route lines: a stretch is cut from its direction's shape, in
-  // travel order, so it lands on that side.
+  // so it ends exactly at the start and rejoin points. Same offset as the
+  // route lines: a stretch is cut from its direction's shape, in travel
+  // order, so it lands on that side.
   //
   // Detour layers (stretches, paths, start dots) show only detours in
   // effect: `setInEffect` sets which (nothing until it's first called).
@@ -363,9 +349,10 @@ export function addOverviewLayers(map, site) {
     },
   });
 
-  // Where each detour in effect goes instead (tier C): accent dashes over
-  // a white casing, so the gaps show white, unlike any solid route line. Wider when hovered or
-  // selected. Same offset: a path's points run in travel order.
+  // Where each detour in effect goes instead: accent dashes over a white
+  // casing, so the gaps show white, unlike any solid route line. Wider
+  // when hovered or selected. Same offset: a path's points run in travel
+  // order.
   const pathWidth = (narrow, wide) => [
     "interpolate",
     ["linear"],
@@ -405,10 +392,10 @@ export function addOverviewLayers(map, site) {
     },
   });
 
-  // Which way each detour path runs (yours, after U5b): the route's
-  // chevrons, outlined in the accent so they show on the dashes and in
-  // the white gaps between them. Like the paths: detours in effect, from
-  // MARKER_ZOOM on the overview, every zoom when focused.
+  // Which way each detour path runs: the route's chevrons, outlined in
+  // the accent so they show on the dashes and in the white gaps between
+  // them. Like the paths: detours in effect, from MARKER_ZOOM on the
+  // overview, every zoom when focused.
   map.addLayer({
     id: PATH_ARROWS_LAYER,
     type: "symbol",
@@ -483,11 +470,11 @@ export function addOverviewLayers(map, site) {
     },
   });
 
-  // Closed stops in effect (mobile plan M8): a dark grey dot, a white
-  // ring (dark when selected), with a white cross on it. Slightly bigger
-  // than a start dot so the cross reads; grows when hovered or selected,
-  // like one. Same source as the start dots (`kind` splits them), so
-  // hover, selection and clicks work alike.
+  // Closed stops in effect: a dark grey dot, a white ring (dark when
+  // selected), with a white cross on it. Slightly bigger than a start dot
+  // so the cross reads; grows when hovered or selected, like one. Same
+  // source as the start dots (`kind` splits them), so hover, selection
+  // and clicks work alike.
   map.addLayer({
     id: CLOSURES_LAYER,
     type: "circle",
@@ -523,9 +510,9 @@ export function addOverviewLayers(map, site) {
     },
   });
 
-  // From MARKER_ZOOM on the overview: each start dot's route number beside
-  // it (render sweep finding 4: near City Hall you couldn't tell whose
-  // dot was whose). Hidden when focused: every dot is that route's.
+  // From MARKER_ZOOM on the overview: each start dot's route number
+  // beside it, so crowded dots can be told apart. Hidden when focused:
+  // every dot is that route's.
   map.addLayer({
     id: START_LABEL_LAYER,
     type: "symbol",
@@ -543,7 +530,7 @@ export function addOverviewLayers(map, site) {
     paint: { "text-color": "#222222", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
   });
 
-  // Zoomed out: an accent circle with the route number (B1) per route per
+  // Zoomed out: an accent circle with the route number per route per
   // place (`routeMarkers`: a route's nearby detours share one), on top of
   // everything. Where different routes' markers crowd, MapLibre hides
   // labels that would overlap; every circle stays. Overview only (no
@@ -575,21 +562,7 @@ export function addOverviewLayers(map, site) {
     paint: { "text-color": "#ffffff" },
   });
 
-  /**
-   * Show the overview (`null`) or one focused route.
-   *
-   * Focused: the network fainter, other routes' colored lines and dots
-   * hidden, the route's own dots kept, its rejoin dots shown
-   * (`rejoins`, built from `detail`). Detour layers keep showing only
-   * detours in effect. Its shapes come from `detail`;
-   * while that's loading (null), its network lines stay in color so the
-   * route doesn't vanish meanwhile. Focused, the detour layers show at
-   * every zoom and the markers are off. Doesn't move the camera
-   * (`fitDetours`, `fitRoute`).
-   *
-   * @param {{key: string, detail: object | null, rejoins: object | null} | null} focus
-   *   `rejoins`: `rejoinCollection`'s, null while the detail loads
-   */
+  // The focused route's filter, or null on the overview.
   let only = null;
   /** Detour layers: in effect, and on the focused route if one is. */
   function applyDetourFilters() {
@@ -608,6 +581,19 @@ export function addOverviewLayers(map, site) {
     }
   }
 
+  /**
+   * Show the overview (`null`) or one focused route.
+   *
+   * Focused: the network fainter, other routes' lines and detours hidden,
+   * the route's own detours at every zoom, its rejoin dots shown, and no
+   * markers. Its shapes come from `detail`; while that loads (null), its
+   * network lines stay in color so the route doesn't vanish. Detour
+   * layers keep showing only detours in effect. Doesn't move the camera
+   * (`fitDetours`, `fitRoute`).
+   *
+   * @param {{key: string, detail: object | null, rejoins: object | null} | null} focus
+   *   `rejoins`: `rejoinCollection`'s, null while the detail loads
+   */
   function showFocus(focus) {
     only = focus === null ? null : ["==", ["get", "key"], focus.key];
     const detail = focus === null ? null : focus.detail;
@@ -632,7 +618,7 @@ export function addOverviewLayers(map, site) {
     applyDetourFilters();
     // Focused, one route has nothing to untangle: its dots, stretches and
     // paths at every zoom, no markers. The overview: markers below
-    // MARKER_ZOOM, the rest from it (B1).
+    // MARKER_ZOOM, the rest from it.
     const detailed = focus === null ? MARKER_ZOOM : 0;
     for (const layer of [
       STARTS_LAYER,
@@ -798,9 +784,9 @@ const LOCATE_LABEL = "Show my location (it stays on this device)";
 const LOCATION_ZOOM = 15;
 
 /**
- * Add the locate button (mobile plan M4): MapLibre's `GeolocateControl`,
- * under the zoom buttons, one reading per tap (no tracking: lighter on
- * the battery; tap again to update), with a dot and an accuracy circle.
+ * Add the locate button: MapLibre's `GeolocateControl`, under the zoom
+ * buttons, one reading per tap (no tracking: lighter on the battery; tap
+ * again to update), with a dot and an accuracy circle.
  * The browser asks for permission first; the location goes only to
  * `onLocate` (the site has no server). When it fails (denied, no fix),
  * the control shows it on its button; nothing else changes.
@@ -880,7 +866,7 @@ const DETOUR_MAX_ZOOM = 16;
 
 /**
  * Move the camera to some detours (animated), clear of the sheet, no
- * closer than `DETOUR_MAX_ZOOM` (UI plan C1).
+ * closer than `DETOUR_MAX_ZOOM`.
  *
  * @param {maplibregl.Map} map
  * @param {[[number, number], [number, number]]} bounds from `detourBounds`

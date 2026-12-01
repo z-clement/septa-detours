@@ -60,13 +60,13 @@ function routeRow(route, now, metres = null) {
 /** The "Near you" section's title (also its `data-section`). */
 const NEAR_TITLE = "Near you";
 
-/** "Near you" rows shown before "Show N more" (56 routes are within a
- * mile of City Hall, which would bury the rest of the list). */
+/** "Near you" rows shown before "Show N more": downtown, dozens of routes
+ * are within a mile, which would bury the rest of the list. */
 export const NEAR_SHOWN = 10;
 
 /**
- * The "Near you" section (mobile plan M5): the routes within a mile,
- * nearest first, each with its distance; a line saying so when none are.
+ * The "Near you" section: the routes within a mile, nearest first, each
+ * with its distance; a line saying so when none are.
  * Past `NEAR_SHOWN`, the rest wait behind a "Show N more" button (the
  * caller keeps whether it was pressed, across rebuilds).
  *
@@ -182,8 +182,8 @@ function focusSelector(active) {
  * "Near you" first once the rider's location is known (`near` not null),
  * then "Detoured now" (left out when no detour is active), then every
  * route grouped by mode, groups in `modeOrder`. A route in "Detoured now"
- * is also in its group. Rebuilt whole on every call: 181 rows is cheap,
- * and it avoids patching. Draws whatever routes it's given, in their
+ * is also in its group. Rebuilt whole on every call: a few hundred rows
+ * is cheap, and it avoids patching. Draws whatever routes it's given, in their
  * order: filtering and ranking are the caller's. No routes shows
  * `emptyText` instead. Unmatched detours, when any are given, come last
  * in "Not on the map" (the caller passes none while filtering).
@@ -315,9 +315,9 @@ export function createModesButton(button, chips, onOpen) {
  *
  * The headline is a `<button>` (the keyboard's way to select the card;
  * main.js handles clicks on the whole card through the panel).
- * An unplaced detour (no `start_point`) gets a muted note instead of
- * being hidden (decided: it stays in its timing group). Parse issues are
- * debugging text, so they sit in a closed `<details>`.
+ * An unplaced detour (no `start_point`) stays in its timing group, with a
+ * muted note. Parse issues are debugging text, so they sit in a closed
+ * `<details>`.
  *
  * @param {object} detour a detour object
  * @param {object[]} directions the route detail's `directions`
@@ -331,7 +331,7 @@ function detourCard(detour, directions, selected, originalOpen, now) {
   card.dataset.sourceKey = detour.source_key;
   card.classList.toggle("selected", selected);
   if (detour.kind === "stop_closure") {
-    // Says so before anything else (mobile plan M8); the map's mark too.
+    // Says so before anything else, as the map's own mark does.
     card.append(element("p", "kind-tag", "Stop closed"));
   }
   const headline = element("h3");
@@ -346,7 +346,7 @@ function detourCard(detour, directions, selected, originalOpen, now) {
     element("p", undefined, `Reason: ${detour.reason ?? "(none given)"}`),
   );
   if (detour.hours !== null) {
-    // Within its dates but outside its hours: the map hides it (U8).
+    // Within its dates but outside its hours: the map hides it.
     const resting = detourState(detour.start, detour.end, detour.hours, now) === "resting";
     const text = `Hours: ${hoursText(detour.hours)}`;
     card.append(element("p", "hours", resting ? `${text} \u00b7 not running now` : text));
@@ -408,8 +408,7 @@ function panelHeader(route, detail, onBack, onWholeRoute, onShare) {
   actions.append(back);
   const tools = element("div", "panel-tools");
   if (route.has_shapes) {
-    // The camera frames the route's detours (UI plan C1); this shows all
-    // of it.
+    // The camera frames the route's detours; this shows all of it.
     const whole = element("button", "whole-route", "Whole route");
     whole.type = "button";
     whole.dataset.focusId = "whole-route";
@@ -445,10 +444,10 @@ function panelHeader(route, detail, onBack, onWholeRoute, onShare) {
 const SHARE_FEEDBACK_MS = 2000;
 
 /**
- * The route panel's Share button (mobile plan M6). `onShare` does the
- * sharing and resolves to a word for the button ("Link copied"), or null
- * when there's nothing to say (the share sheet closed); the word shows
- * for `SHARE_FEEDBACK_MS`, and is read out (`aria-live`).
+ * The route panel's Share button. `onShare` does the sharing and
+ * resolves to a word for the button ("Link copied"), or null when
+ * there's nothing to say (the share sheet closed); the word shows for
+ * `SHARE_FEEDBACK_MS`, and is read out (`aria-live`).
  *
  * @param {() => Promise<string | null>} onShare
  * @returns {HTMLButtonElement}
@@ -473,9 +472,9 @@ function shareButton(onShare) {
 /**
  * Draw one route's panel into `container`, replacing what was there.
  *
- * Its detours grouped by timing (in effect, upcoming, dates unknown,
- * ended); "Ended" is a closed `<details>` (D6). Re-rendering the same
- * route (the per-minute refresh) keeps "Ended" open if it was, and keeps
+ * Its detours grouped by timing (in effect, not running now, upcoming,
+ * dates unknown, ended); "Ended" is a closed `<details>`. Re-rendering the
+ * same route (the per-minute refresh) keeps "Ended" open if it was, and keeps
  * keyboard focus on the same control (`data-focus-id`). Before the
  * detail file arrives, `detail` is null and the panel says it's loading;
  * a failed load shows `error` instead.
