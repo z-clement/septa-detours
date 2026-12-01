@@ -11,10 +11,15 @@ from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.match.directions import find_direction_id
 from septa_detours.match.path import DetourPath, detour_path
-from septa_detours.match.place import find_rejoin_point, find_start_point
+from septa_detours.match.place import (
+    find_rejoin_point,
+    find_start_point,
+    find_turn_off_point,
+)
 from septa_detours.match.routes import find_gtfs_route
 from septa_detours.match.skipped import skipped_stretch
-from septa_detours.match.streets import street_key_table
+from septa_detours.match.streets import street_key_table, street_matches
+from septa_detours.match.walk import street_graph
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -107,12 +112,16 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
           none and a ``"shapes: ..."`` issue. Never both directions.
         - ``start_point``: ``place.find_start_point`` against every shape
           of the route (both directions: the start doesn't depend on the
-          direction), or ``None`` and a ``"start: ..."`` issue.
+          direction), or ``None`` and a ``"start: ..."`` issue. A notice
+          whose ``location_start`` isn't a place at all (``"PNC
+          Center"``) starts where its steps leave the route
+          (``place.find_turn_off_point``), if they say.
         - ``rejoin_point``: the last two streets' crossing on the
           affected shapes (``place.find_rejoin_point``), else where
           ``path`` gets back on them; ``rejoin_by`` says which.
         - ``path``: ``path.detour_path`` from the start point, walked
-          back to the route only when the message states the rejoin.
+          back to the route only when the message states the rejoin
+          (``_path``).
         - ``skipped``: the route between start and rejoin
           (``_skipped``).
 
@@ -134,11 +143,16 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
         _route_lines(feed, route_id, reference),
     )
     affected_lines = [reference.shape_lines[(feed, shape.shape_id)] for shape in shapes]
+    turn_off = find_turn_off_point(
+        notice.route_steps, reference.ways, reference.street_keys, affected_lines
+    )
+    if notice.start_place is None:
+        start_point = turn_off
     rejoin_point = find_rejoin_point(
         notice.route_steps, reference.ways, reference.street_keys, affected_lines
     )
     rejoin_by: RejoinBy | None = None if rejoin_point is None else "crossing"
-    path = _path(notice, start_point, rejoin_point, affected_lines, reference)
+    path = _path(notice, start_point, turn_off, rejoin_point, affected_lines, reference)
     if path is not None and rejoin_point is None:
         rejoin_point, rejoin_by = path.rejoin, "walk"
     skipped = _skipped(feed, shapes, start_point, rejoin_point, reference)
@@ -172,20 +186,33 @@ def _route_lines(feed: Feed, route_id: str, reference: MatchReference) -> list[L
 def _path(
     notice: DetourNotice,
     start: RoutePoint | None,
+    turn_off: RoutePoint | None,
     rejoin: RoutePoint | None,
     lines: Sequence[Line],
     reference: MatchReference,
 ) -> DetourPath | None:
-    """The detour's path (``path.detour_path``), or ``None`` without a start.
+    """The detour's path (``path.detour_path``), from the start if it can.
 
-    Also ``None`` when the message doesn't state the rejoin (no ``Reg
-    Rt``) and no crossing gave one: its last street may not lead back to
-    the route, so walking it there would be a guess.
+    From ``turn_off`` (``place.find_turn_off_point``) instead when there's
+    no start, or the start isn't on the first street turned onto
+    (``location_start`` names somewhere other than where the steps
+    begin). ``None`` without either, with fewer than two steps, or when
+    the message doesn't state the rejoin (no ``Reg Rt``) and no crossing
+    gave one: its last street may not lead back to the route, so walking
+    it there would be a guess.
     """
-    if start is None or (rejoin is None and not notice.rejoin_stated):
+    steps = notice.route_steps
+    if len(steps) < 2 or (rejoin is None and not notice.rejoin_stated):
+        return None
+    first_turn = street_matches(reference.street_keys, steps[1].street)
+    if start is not None and start.node_id in street_graph(reference.ways, first_turn):
+        origin = start
+    elif turn_off is not None:
+        origin = turn_off
+    else:
         return None
     return detour_path(
-        notice.route_steps, start, rejoin, reference.ways, reference.street_keys, lines
+        steps, origin, rejoin, reference.ways, reference.street_keys, lines
     )
 
 

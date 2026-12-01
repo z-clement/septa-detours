@@ -96,7 +96,10 @@ the same detour can be followed across snapshots; it isn't an identity
 - **Geometry**, in three layers, each useful alone:
   1. **Start point**: where the `location_start` streets cross, within
      500 m of the route. OSM ways that share nodes are crossings; nodes
-     within 100 m of each other are one crossing.
+     within 100 m of each other are one crossing. When `location_start`
+     isn't a crossing at all ("PNC Center"), the start is the turn-off:
+     where the message's first two streets cross, within 30 m of the
+     affected shapes.
   2. **Rejoin point and skipped stretch**: the crossing of the
      message's last two streets, within 30 m of the affected shapes; the
      stretch of route between start and rejoin is cut from the shape
@@ -105,8 +108,10 @@ the same detour can be followed across snapshots; it isn't an identity
   3. **Detour path**: each street of the message walked (networkx
      shortest path along that street's OSM ways, plus the ways of other
      names up to 50 m long that join it to itself at a junction) to its
-     crossing with the next one. Turns are read about 100 m from each corner and must
-     agree with the message's left/right (two kinds of turn aren't
+     crossing with the next one, from the start, or from the turn-off
+     when the start isn't on the first street turned onto. Turns are
+     read about 100 m from each corner and must agree with the
+     message's left/right (two kinds of turn aren't
      checked yet: see the backlog). A street that leads back onto the
      one before it ("Left on 90th, Left on Tinicum") is a U-turn across
      a divided road: it leaves the corner for another node of the same

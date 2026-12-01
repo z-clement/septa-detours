@@ -5,6 +5,7 @@ from septa_detours.match.place import (
     REJOIN_RADIUS_M,
     find_rejoin_point,
     find_start_point,
+    find_turn_off_point,
 )
 from septa_detours.match.streets import street_key_table
 from septa_detours.model import Intersection, RoutePoint, Segment, Step
@@ -307,3 +308,37 @@ def test_rejoin_street_never_crosses_itself():
         [(1, "South 17th Street", [(10, LON, LAT), (11, LON, LAT + 0.00004)])]
     )
     assert rejoin(["17th St", "17th"], ways, [ROUTE_ON_17TH]) is None
+
+
+# --- Turn-off ----------------------------------------------------------------
+
+
+def turn_off(
+    streets: list[str], ways: pl.DataFrame, lines: list[list[list[float]]]
+) -> RoutePoint | None:
+    """``find_turn_off_point`` for a path of these streets."""
+    steps = [
+        Step(turn="via" if index == 0 else "left", street=street)
+        for index, street in enumerate(streets)
+    ]
+    return find_turn_off_point(steps, ways, street_key_table(ways), lines)
+
+
+def test_turn_off_is_the_first_two_streets_crossing_on_the_route():
+    # Only the first two count: "Broad" isn't in the street data at all.
+    point = turn_off(
+        ["17th", "Washington", "Broad"], SEVENTEENTH_WASHINGTON, [ROUTE_2M_WEST]
+    )
+    assert point == RoutePoint(node_id=11, lon=LON, lat=LAT)
+
+
+@pytest.mark.parametrize(
+    ("streets", "lines"),
+    [
+        (["17th", "Washington"], [ROUTE_50M_WEST]),  # the bus is off its route
+        (["17th"], [ROUTE_ON_17TH]),  # one step: nothing to cross
+        (["Broad", "Washington"], [ROUTE_ON_17TH]),  # unknown street
+    ],
+)
+def test_no_turn_off(streets, lines):
+    assert turn_off(streets, SEVENTEENTH_WASHINGTON, lines) is None

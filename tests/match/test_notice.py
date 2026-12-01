@@ -32,6 +32,7 @@ from septa_detours.model import (
     AffectedShape,
     Detour,
     DetourNotice,
+    Intersection,
     RouteMatch,
     RoutePoint,
     Segment,
@@ -607,13 +608,70 @@ def test_unstated_rejoin_off_the_route_is_never_walked(
     assert detour.issues == ()
 
 
-def test_no_path_without_a_start(fixture_notices, reference: MatchReference):
+def test_no_start_place_starts_where_the_steps_leave_the_route(
+    fixture_notices, reference: MatchReference
+):
+    """ "PNC Center": the start is where "via 17th, Right on Washington"
+    leaves 17th, so the match is the same as from "17th & Washington"."""
     notice = round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=True)
     detour = match_notice(notice.model_copy(update={"start_place": None}), reference)
+    assert detour.match == match_notice(notice, reference).match
+    assert detour.issues == ()
+
+
+def test_no_start_and_no_turn_off_is_no_path(
+    fixture_notices, reference: MatchReference
+):
+    """Via Mole, a block east of the route: where it meets Washington
+    isn't on the route, so nothing says where the detour starts."""
+    notice = round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=True)
+    steps = (Step(turn="via", street="Mole"), *notice.route_steps[1:])
+    notice = notice.model_copy(update={"start_place": None, "route_steps": steps})
+    detour = match_notice(notice, reference)
     assert detour.match is not None
     assert detour.match.start_point is None
     assert detour.match.path is None
     assert detour.match.rejoin_point is not None  # tier B's, kept
+
+
+def test_start_not_found_keeps_its_issue_but_the_path_is_walked(
+    fixture_notices, reference: MatchReference
+):
+    """ "17th & Nowhere" names a crossing, but OSM has none: the start
+    stays unplaced with its issue (a dot from the steps would contradict
+    it), and the path is still walked from where the steps leave 17th."""
+    notice = round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=True)
+    place = Intersection(streets=("17th", "Nowhere"))
+    detour = match_notice(notice.model_copy(update={"start_place": place}), reference)
+    assert detour.match is not None
+    assert detour.match.start_point is None
+    assert detour.issues == ("start: no crossing of '17th' and 'Nowhere' in OSM",)
+    assert detour.match.path == ROUND_THE_BLOCK
+
+
+def test_one_step_is_no_path(fixture_notices, reference: MatchReference):
+    """ "via 17th, Reg Rt": nothing to walk."""
+    notice = fixture_notices(ROUTE_2)[0]
+    steps = (Step(turn="via", street="17th"),)
+    notice = notice.model_copy(update={"route_steps": steps, "rejoin_stated": True})
+    detour = match_notice(notice, reference)
+    assert detour.match is not None
+    assert detour.match.start_point is not None
+    assert detour.match.path is None
+
+
+def test_start_off_the_first_turn_walks_from_where_the_steps_leave(
+    fixture_notices, reference: MatchReference
+):
+    """ "17th & Federal", but the steps leave 17th at Washington: the dot
+    stays where the notice says; the path starts where the steps do."""
+    notice = round_the_block(fixture_notices(ROUTE_2)[0], last_is_17th=True)
+    place = Intersection(streets=("17th", "Federal"))
+    detour = match_notice(notice.model_copy(update={"start_place": place}), reference)
+    assert detour.match is not None
+    lon, lat = block_point(0, 1)
+    assert detour.match.start_point == RoutePoint(node_id=12, lon=lon, lat=lat)
+    assert detour.match.path == ROUND_THE_BLOCK
 
 
 def test_no_path_keeps_tier_b(fixture_notices, reference: MatchReference):
@@ -1019,10 +1077,10 @@ REAL_STREETS = {
         314394823,
         10039445810,
         "crossing",
-        False,
+        True,
     ),
     ("tinicum", f"{NEW}__bus_route_108.json", 2): (
-        None,
+        10039445810,
         10039445810,
         "crossing",
         False,
@@ -1099,3 +1157,17 @@ def test_real_u_turn_and_loop_on_tinicum(street_excerpt, real_notice):
     loop, after = (node_point(reference, n) for n in (596942973, 10039445810))
     assert start < path.index(loop) < path.index(after)
     assert path[-1] == node_point(reference, 9165388929)  # 88th & Bartram
+
+
+def test_real_start_off_the_path_on_tinicum(street_excerpt, real_notice):
+    # Route 37 EB: the notice says Tinicum & 90th, but the steps leave the
+    # route on Bartram at 89th, then take 89th into the Tinicum loop.
+    reference = street_excerpt("tinicum")
+    detour = match_notice(real_notice(f"{NEW}__bus_route_37.json", 3), reference)
+    assert detour.match is not None
+    assert detour.match.start_point is not None
+    assert detour.match.start_point.node_id == 314394823  # Tinicum & 90th
+    path = detour.match.path
+    assert path is not None
+    assert path[0] == node_point(reference, 1380644312)  # Bartram & 89th
+    assert path[-1] == node_point(reference, 10039445810)  # Tinicum & 89th

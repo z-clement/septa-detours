@@ -1,4 +1,4 @@
-"""Place a notice's start and rejoin points on the street network.
+"""Place a notice's start, turn-off and rejoin points on the street network.
 
 Chains ``match/streets.py`` (alert names -> OSM ways) and
 ``match/crossings.py`` (ways -> crossings near the route) into one result
@@ -112,8 +112,50 @@ def find_rejoin_point(
     """
     if len(steps) < 2:
         return None
+    return _crossing_on_route(steps[-2], steps[-1], ways, keys, lines)
+
+
+def find_turn_off_point(
+    steps: Sequence[Step],
+    ways: pl.DataFrame,
+    keys: pl.DataFrame,
+    lines: Sequence[Line],
+) -> RoutePoint | None:
+    """Find where a detour leaves its route: its first two streets' crossing.
+
+    ``"EB via Batrum Ave, Right on 89th St, ..."``: the bus is on Bartram,
+    its route, and turns off at 89th. The message's own start, for when
+    ``location_start`` can't be placed or names somewhere else (route
+    37's says Tinicum & 90th). Like ``find_rejoin_point``, it counts only
+    within ``REJOIN_RADIUS_M`` of ``lines``: the bus is still on its
+    route there.
+
+    Args:
+        steps: The notice's ``route_steps``.
+        ways: The street cache.
+        keys: ``street_key_table(ways)``.
+        lines: The shapes the detour affects, as ``[lon, lat]`` lists.
+
+    Returns:
+        The crossing, or ``None`` when there are fewer than two steps, or
+        not exactly one crossing within the radius (never guessed).
+    """
+    if len(steps) < 2:
+        return None
+    return _crossing_on_route(steps[0], steps[1], ways, keys, lines)
+
+
+def _crossing_on_route(
+    first_step: Step,
+    second_step: Step,
+    ways: pl.DataFrame,
+    keys: pl.DataFrame,
+    lines: Sequence[Line],
+) -> RoutePoint | None:
+    """The one crossing of two steps' streets within ``REJOIN_RADIUS_M``."""
     first, second = split_shared_ways(
-        street_matches(keys, steps[-2].street), street_matches(keys, steps[-1].street)
+        street_matches(keys, first_step.street),
+        street_matches(keys, second_step.street),
     )
     crossings = find_crossings(ways, first, second)
     near = crossings_near_route(crossings, lines, REJOIN_RADIUS_M)
