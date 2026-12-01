@@ -7,16 +7,15 @@ every item is done or moved to `backlog.md`.
 
 ## Where things stand (for a fresh session)
 
-Updated 2026-12-01 at commit `ecf5ee8`. Done: the decisions, C1, C2,
-D1-D4, D6-D9, O2, O4, R1-R4, R6, R9-R14, T2, V2, V4, and V1 + D5 for all of
-`src/` (see the "Done log"). The working rules are in `CLAUDE.md`; the
-commands in `docs/development.md`; how it works in
-`docs/architecture.md`.
+Updated 2026-12-01 at commit `67b60c2`. Done: the decisions, C1, C2,
+D1-D9, O2, O4, R1-R4, R6, R9-R14, T2, V1, V2, V4 (see the "Done log").
+The working rules are in `CLAUDE.md`; the commands in
+`docs/development.md`; how it works in `docs/architecture.md`.
 
-- **Not pushed:** the cleanup commits are local (the user pushes). The
-  first push changes `publish.yml` to `uv run septa-detours ...` (T2):
-  watch the first hosted run, and check that `docs/architecture.md`'s
-  Mermaid diagram renders on GitHub.
+- **Pushed through `8a6563f`** (the user pushes); later commits are
+  local. That push brought T2's `publish.yml` change
+  (`uv run septa-detours ...`): check that the hosted runs since pass,
+  and that `docs/architecture.md`'s Mermaid diagram renders on GitHub.
 - **Checks now:** ruff clean; 1875 pytest, 225 node tests; `uvx ty check`
   31 diagnostics (fewer than the audit's 52: removed tests took most).
 - **Golden baseline:** before touching code, take one at `HEAD` with
@@ -25,14 +24,11 @@ commands in `docs/development.md`; how it works in
   and `diff -r` the `match`, `site` and `deploy` folders. Output is
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
-- **Next, in order:** V1 + D5 for the page: `web/js/` (one commit, or
-  a few: `main.js` is about 650 lines and R8 will split it later, so
-  trim it lightly), `web/css/app.css`, `web/index.html`; the D5 grep
-  under "Finding things" lists what's left (plan IDs like `D4`, `D6`,
-  `U3`, `M5`, "yours", dates). Then V3 (coordinate type aliases: a
-  model-adjacent change, flag it), C3; R5, R7; T3, T4, T1, T5; O1, O3; R8 last; R15 optional.
-  Finally delete this file and the "cleanup in progress" note in
-  `CLAUDE.md`.
+- **Next, in order:** V3 (coordinate type aliases: a model-adjacent
+  change, flag it), C3; R5, R7; T3, T4, T1, T5; O1, O3; R8 last; R15
+  optional. Finally delete this file and the "cleanup in progress" note
+  in `CLAUDE.md`. The D5 grep under "Finding things" now finds only
+  example dates, route names (M1, D1, D2) and "decided in `site.py`".
 - **How the edits have been made:** small Python scripts in the
   scratchpad that apply exact `(old, new)` replacements, each asserted
   to match once, and write nothing unless all apply. When a file is
@@ -211,7 +207,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   or `architecture.md`: ingest -> `data/raw/` -> match (parse + match) ->
   `data/processed/detours-*.json` -> export site -> `web/data/` -> `web/`
   -> Pages.
-- [ ] **D5 (M) Plan jargon in code:** about 120 matches for tier names,
+- [x] **D5 (M) Plan jargon in code:** about 120 matches for tier names,
   plan step IDs, dates and "decided" across `src/` and `web/` (grep
   below). Fix: as the writing rules say. Combine with V1, one package at a
   time.
@@ -337,7 +333,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ### V: verbosity
 
-- [ ] **V1 (H) Docstrings outnumber code:** about 3,460 docstring lines
+- [x] **V1 (H) Docstrings outnumber code:** about 3,460 docstring lines
   against about 2,900 code lines in `src/`; JS files are 30-50% comment
   lines. Worst cases:
   - `parse/text.py`: a 26-line docstring on a one-line body
@@ -350,8 +346,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`, the
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
-  Progress: `parse/`, `match/`, `export/`, `ingest/`, `gtfs/`,
-  `streets/`, `model.py`, the shared modules done.
+  Progress: all done, `src/` and the page. (The page's pass also found
+  `data.js` still naming the `python -m` commands; fixed.)
 - [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
@@ -462,8 +458,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ## Suggested order
 
-Steps 1-4 are done except D5, which goes with V1 (see "Where things
-stand").
+Steps 1-4 are done, and step 5 except V3 (see "Where things stand").
 
 1. Ask the decisions (done; see "Decisions").
 2. **Rules first:** D6 (`backlog.md` becomes the home for status and
@@ -523,3 +518,11 @@ grep -rn '~~' docs
 - V1 + D5, gtfs/ + streets/: gtfs, streets: docstrings say what's true now
 - V1 + D5 + C1, model.py: model: defaults explained, read_detours honest
 - V1 + R6, shared modules: geo: say where the real projection is used
+- D2 (left over in `data.js`): web: data errors name the septa-detours
+  command
+- V1 + D5, `web/js/` pure modules: web: pure modules' docstrings without
+  plan IDs or history
+- V1 + D5, `web/js/` DOM modules: web: sidebar, mapview and main without
+  plan IDs or tutorials
+- V1 + D5, `web/css/`, `index.html`: web: app.css and index.html without
+  plan IDs or dates
