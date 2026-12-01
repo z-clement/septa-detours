@@ -1,14 +1,8 @@
 """Parse and match one alerts snapshot; write its ``Detour`` list.
 
-Usage (from the repo root, since default paths are relative to it)::
+Usage (from the repo root)::
 
-    uv run python -m septa_detours.match [snapshot]
-
-``snapshot`` defaults to the newest file in ``data/raw/alerts/``. Writes
-``data/processed/detours-<snapshot stem>.json`` (see ``model.dump_detours``),
-one file per snapshot. Needs the bus GTFS feed and the street cache.
-
-Glue only: the work is done by ``parse/`` and ``match/``.
+    uv run septa-detours match [snapshot]
 
 Output: one ``wrote <path> (N detours: M matched to a route, K placed)``
 line on stdout.
@@ -17,7 +11,7 @@ Exit codes:
     0: file written.
     1: no snapshot, a missing GTFS file or street cache, or a snapshot that
        isn't the API's shape. Nothing is written; an older output stays.
-    2: bad command-line arguments (argparse's own convention).
+    2: bad command-line arguments.
 """
 
 import argparse

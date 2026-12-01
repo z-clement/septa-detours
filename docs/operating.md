@@ -66,7 +66,7 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
   `workflow_dispatch` runs): make a new token as in "Setting up the
   trigger" step 1, and replace the `GITHUB_TOKEN` secret.
 - **A failed step**: every step is a command you can run locally from
-  the repo root (`CLAUDE.md`, "Commands"), against the same inputs.
+  the repo root (`docs/development.md`), against the same inputs.
 
 ## Routine chores
 
@@ -91,8 +91,8 @@ to be (decisions, terms checked, the first runs): `hosting-plan.md`.
      the Actions tab, and a successful event under the worker's cron
      events.
 - **Refreshing the street cache** (occasionally; OSM changes slowly):
-  1. `uv run python -m septa_detours.ingest osm` (~540 MB), then
-     `uv run python -m septa_detours.streets` (~30 s, ~1.2 GB RAM).
+  1. `uv run septa-detours ingest osm` (~540 MB), then
+     `uv run septa-detours streets` (~30 s, ~1.2 GB RAM).
   2. Check what it was built from:
      `uv run python -c "from septa_detours.streets.cache import read_street_cache_info as r; print(r())"`.
   3. On GitHub: Releases -> `reference` -> Edit. Delete

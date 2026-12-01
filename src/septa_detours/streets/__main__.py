@@ -1,16 +1,8 @@
 """Build the street cache from the newest saved OSM extracts.
 
-Usage (from the repo root, since default paths are relative to it)::
+Usage (from the repo root)::
 
-    uv run python -m septa_detours.streets
-
-Reads ``data/raw/osm/<region>-<YYMMDD>.osm.pbf`` (the newest one per
-region, all of ``GEOFABRIK_REGIONS``), clips to SEPTA's stops plus a 2 km
-margin, and writes ``data/processed/streets.parquet``. Takes about 30 s.
-Run it after fetching new extracts (``python -m septa_detours.ingest osm``);
-bus routes change rarely, so that's occasional, not every day.
-
-Glue only: the logic lives in ``streets/load.py`` and ``streets/cache.py``.
+    uv run septa-detours streets
 
 Output: ``reading <path>`` per extract on stderr (progress); one
 ``wrote <path> (...)`` line on stdout.
@@ -19,7 +11,7 @@ Exit codes:
     0: cache written.
     1: an extract or GTFS file is missing, or the extracts disagree
        (re-fetch them). Nothing is written; an older cache stays as it was.
-    2: bad command-line arguments (argparse's own convention).
+    2: bad command-line arguments.
 """
 
 import argparse

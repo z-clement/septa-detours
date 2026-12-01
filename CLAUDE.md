@@ -7,8 +7,8 @@ streets, and publishes the result as a static site. `README.md` covers
 what it does and how to run it.
 
 **A cleanup is in progress**: `docs/cleanup-plan.md` holds its items,
-decisions and order. Until it's done, "Commands" and "Repo layout" stay at
-the end of this file; they move to the README (items D1, D8).
+decisions and order. Until it's done, "Repo layout" stays at the end of
+this file; it moves to the README (item D8).
 
 ## Working rules
 
@@ -169,6 +169,8 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
 ## More docs
 
 - `README.md`: what the site does, running it locally, credits.
+- `docs/development.md`: every command, with what it reads and writes,
+  and the checks to run.
 - `docs/operating.md`: running the hosted site (the publish job, the
   trigger Worker, refreshing reference data).
 - `docs/backlog.md`: open work.
@@ -177,7 +179,7 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
   `docs/architecture.md`, item D3.)
 - `tests/fixtures/alerts/README.md`: what each saved alert shows.
 
-## Until the cleanup moves them: repo layout and commands
+## Until the cleanup moves it: repo layout
 
 ```
 data/raw/        untouched downloads (gitignored); alerts/ holds API snapshots,
@@ -233,50 +235,3 @@ tools/           local helper scripts (gitignored): shot.mjs, headless
                  a before/after screenshot set; golden.sh, the pipeline's
                  output for diffing a refactor
 ```
-
-- Run tests: `uv run pytest`; JS (pure modules only, no npm):
-  `node --test web/test/*.test.js cloudflare/trigger/*.test.js`
-- Lint/format: `uv run ruff check . && uv run ruff format .`
-- Run everything from the repo root (default paths are relative to it).
-  The map pipeline: `ingest` -> `match` -> `export site` -> serve.
-- Fetch an alerts snapshot (from the repo root):
-  `uv run python -m septa_detours.ingest` ->
-  `data/raw/alerts/<UTC stamp>.json`
-- Check the GTFS end dates (warns within 14 days; always exits 0):
-  `uv run python -m septa_detours.gtfs check`
-- Unpack a saved GTFS release into `data/gtfs/{bus,rail}/` (default: the
-  newest in `data/raw/gtfs/`; replaces the old tables):
-  `uv run python -m septa_detours.gtfs unpack [release_zip]`
-- Store a snapshot on the `snapshots` branch (hosted job only; pushes):
-  `uv run python -m septa_detours.ingest store <snapshot>`
-- Fetch SEPTA's GTFS release in effect (skips it if already saved):
-  `uv run python -m septa_detours.ingest gtfs` ->
-  `data/raw/gtfs/gtfs_public-<tag>.zip`
-- Fetch OSM extracts (occasionally, ~540 MB):
-  `uv run python -m septa_detours.ingest osm` ->
-  `data/raw/osm/{pennsylvania,new-jersey,delaware}-<YYMMDD>.osm.pbf`
-- Build the street cache after fetching extracts (~30 s, ~1.2 GB RAM):
-  `uv run python -m septa_detours.streets` ->
-  `data/processed/streets.parquet`
-- Parse + match a snapshot (~2 s; needs the bus GTFS and the street cache):
-  `uv run python -m septa_detours.match [snapshot]` (default: newest in
-  `data/raw/alerts/`) -> `data/processed/detours-<stamp>.json`; prints
-  `(N detours: M matched to a route, K placed)`
-- Export the data contract (~9 s, ~350 MB RAM; needs both GTFS feeds):
-  `uv run python -m septa_detours.export site [detours.json]` (default:
-  newest `detours-<stamp>.json`) -> `web/data/{status,routes}.json`,
-  `{network,starts,skipped,paths}.geojson`, `routes/<feed>-<route_id>.json` (one per
-  route, 181); overwrites in place, deletes route files of routes gone
-  from GTFS. Types: `export/contract.py`
-- Build the copy to publish (hosting): `uv run python -m
-  septa_detours.export deploy <out>` -> `<out>/` = `web/` without
-  `test/`, code in `js-<hash>/`, `css-<hash>/` (refuses a non-empty
-  `<out>`). Locally, serve `web/` as is
-- Hosted: `.github/workflows/publish.yml` runs ingest gtfs -> gtfs unpack
-  -> gtfs check -> ingest -> match -> export site -> export deploy
-  -> Pages -> ingest store, every 15 minutes (started by the Cloudflare
-  Worker; GitHub's schedule is the backup). `test.yml` runs lint and
-  both test suites on pushes and pull requests. Running it all:
-  `docs/operating.md`
-- Serve the map: `python -m http.server -d web`, then open
-  http://localhost:8000 (it reads the files `export site` writes)

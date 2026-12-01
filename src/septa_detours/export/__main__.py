@@ -5,13 +5,7 @@ Usage (from the repo root)::
     uv run septa-detours export site [detours.json]
     uv run septa-detours export deploy <out>
 
-``site`` reads a ``match`` output (default: the newest in
-``data/processed/``) plus both GTFS feeds and writes the data contract
-(``export/contract.py``) to ``web/data/``, which the map page reads.
-``deploy`` copies ``web/`` (data included) to a new, empty folder as it's
-published, with versioned code URLs (``export/deploy.py``). Glue only:
-what goes in each file is decided in ``export/site.py``, how it's written
-in ``export/write.py``.
+What each reads and writes: ``docs/development.md``.
 
 Output: one ``wrote ...`` summary line on stdout.
 
@@ -21,7 +15,7 @@ Exit codes:
        ``deploy`` folder that isn't empty, or data that can't be exported
        (invalid detours, or detours that disagree with GTFS). ``error: ...``
        on stderr.
-    2: bad command-line arguments (argparse's own convention).
+    2: bad command-line arguments.
 """
 
 import argparse

@@ -1,6 +1,6 @@
 # Lint and tests on every push to main and every pull request (Dependabot's
-# included). The same commands as CLAUDE.md "Commands"; no test touches the
-# network or needs data/ (fixtures only).
+# included). The same checks as docs/development.md, "Tests and checks"; no
+# test touches the network or needs data/ (fixtures only).
 
 name: test
 

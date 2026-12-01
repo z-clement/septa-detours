@@ -1,6 +1,6 @@
 # Fetch SEPTA's detours every 15 minutes and publish the map to GitHub Pages.
 # Plan and decisions: docs/hosting-plan.md. Each step is a command you can
-# run locally from the repo root (see CLAUDE.md, "Commands").
+# run locally from the repo root (see docs/development.md).
 #
 # Fails safe: any failed step before the deploy stops the run, and the last
 # good site stays up (the page warns when its data is over an hour old).

@@ -59,39 +59,46 @@ say which old name became which new one.
 ## Running it locally
 
 You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13) and,
-for the JavaScript tests, Node 20 or newer. Run everything from the repo
-root:
+for the JavaScript tests, Node 20 or newer. The repo's `snapshots` branch
+holds every alerts snapshot the site has fetched and keeps growing, so
+clone without it:
+
+```sh
+git clone --single-branch https://github.com/z-clement/septa-detours.git
+```
+
+Run every command from the repo root (default paths are relative to it):
 
 ```sh
 uv sync
 
 # Reference data (occasionally)
-uv run python -m septa_detours.ingest gtfs     # SEPTA's GTFS release in effect
-uv run python -m septa_detours.gtfs unpack     # -> data/gtfs/
+uv run septa-detours ingest gtfs     # SEPTA's GTFS release in effect
+uv run septa-detours gtfs unpack     # -> data/gtfs/
 mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
   https://github.com/z-clement/septa-detours/releases/download/reference/streets.parquet
 # ...or build the street cache from OpenStreetMap (~540 MB download, ~1.2 GB RAM):
-#   uv run python -m septa_detours.ingest osm && uv run python -m septa_detours.streets
+#   uv run septa-detours ingest osm && uv run septa-detours streets
 
 # The pipeline (each run takes seconds)
-uv run python -m septa_detours.ingest          # an alerts snapshot
-uv run python -m septa_detours.match           # parse + match it
-uv run python -m septa_detours.export site     # -> web/data/
+uv run septa-detours ingest          # an alerts snapshot
+uv run septa-detours match           # parse + match it
+uv run septa-detours export site     # -> web/data/
 
-python -m http.server -d web                   # open http://localhost:8000
+python -m http.server -d web         # open http://localhost:8000
 ```
 
 Tests and lint:
 
 ```sh
 uv run pytest
-node --test web/test/*.test.js
+node --test web/test/*.test.js cloudflare/trigger/*.test.js
 uv run ruff check . && uv run ruff format --check .
 ```
 
 The tests use saved real alerts (`tests/fixtures/`) and never touch the
-network. Every command, with what it reads and writes, is listed in
-[`CLAUDE.md`](CLAUDE.md) under "Commands".
+network. Every command, with what it reads and writes, is in
+[`docs/development.md`](docs/development.md).
 
 ## Layout
 
@@ -101,8 +108,9 @@ src/septa_detours/   the pipeline: ingest/, parse/, match/, export/,
                      streets/) and the shared types (model.py)
 web/                 the map page (index.html, js/, css/) and its tests
 tests/               pytest, with real alerts in tests/fixtures/
-docs/                operating.md (running the hosted site), the plans,
-                     and notes/ (what was built and why, area by area)
+docs/                development.md (every command), operating.md
+                     (running the hosted site), the plans, and notes/
+                     (what was built and why, area by area)
 .github/workflows/   publish.yml (the 15-minute job), test.yml (CI)
 ```
 

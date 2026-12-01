@@ -1,25 +1,13 @@
-"""Fetch raw source data and save it untouched under ``data/raw/``.
+"""Fetch raw data and save it untouched under ``data/raw/``, or store a snapshot.
 
-Usage (from the repo root, since default paths are relative to it)::
+Usage (from the repo root)::
 
-    uv run python -m septa_detours.ingest          # alerts (the default)
-    uv run python -m septa_detours.ingest alerts   # same
-    uv run python -m septa_detours.ingest osm      # Geofabrik OSM extracts
-    uv run python -m septa_detours.ingest gtfs     # SEPTA's GTFS in effect
-    uv run python -m septa_detours.ingest store <snapshot>   # hosted job only
+    uv run septa-detours ingest [alerts]          # an alerts snapshot
+    uv run septa-detours ingest gtfs              # SEPTA's GTFS release in effect
+    uv run septa-detours ingest osm               # Geofabrik's OSM extracts
+    uv run septa-detours ingest store <snapshot>  # hosted job only: pushes
 
-``alerts`` writes ``data/raw/alerts/<UTC timestamp>.json``. ``osm`` writes
-``data/raw/osm/<region>-<YYMMDD>.osm.pbf`` for each of
-``GEOFABRIK_REGIONS`` (about 540 MB in total). ``gtfs`` writes
-``data/raw/gtfs/gtfs_public-<tag>.zip`` (~26 MB), the release in effect
-on New York's date, unless it's already there (``ingest/gtfs.py``); set
-``GITHUB_TOKEN`` to lift GitHub's 60-an-hour API limit. Glue only: the logic lives
-in ``ingest/alerts.py`` and ``ingest/osm.py``. When the real
-``septa-detours fetch`` CLI arrives, its subcommand can call ``main``.
-
-``store`` adds a saved snapshot to ``origin``'s ``snapshots`` branch if
-its bytes changed (``ingest/store.py``). It pushes, so it's for the
-hosted job's checkout, not for a local clone.
+What each reads and writes: ``docs/development.md``.
 
 Output: ``wrote <path>`` on stdout for each file written (``gtfs``:
 ``wrote``/``have <path> (<tag>, in effect since <date>)``; ``store``:
@@ -28,11 +16,11 @@ Output: ``wrote <path>`` on stdout for each file written (``gtfs``:
 
 Exit codes:
     0: everything requested was written.
-    1: a fetch failed (network, timeout, bad status, bad content). For
+    1: a fetch failed (network, timeout, bad status, bad content); for
        ``osm``, the other regions are still fetched first. For ``store``,
-       a git command failed (its stderr is printed) or the snapshot's
-       name is wrong or clashes with a stored one.
-    2: bad command-line arguments (argparse's own convention).
+       a git command failed (its stderr is printed) or the snapshot's name
+       is wrong or clashes with a stored one.
+    2: bad command-line arguments.
 """
 
 import argparse

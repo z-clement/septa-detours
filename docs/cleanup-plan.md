@@ -142,11 +142,11 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
 
 ### D: docs and repo presentation
 
-- [ ] **D1 (H) The README sends readers to `CLAUDE.md` for commands**
+- [x] **D1 (H) The README sends readers to `CLAUDE.md` for commands**
   (`README.md:93-94`). Fix: put the full command reference (each command
   with what it reads and writes) in the README or a new
   `docs/development.md`; `CLAUDE.md` links to it.
-- [ ] **D2 (H) Commands are documented in four places:** `CLAUDE.md`
+- [x] **D2 (H) Commands are documented in four places:** `CLAUDE.md`
   "Commands", the README, `docs/operating.md`, and the module docstring
   of each `__main__.py` (ingest, gtfs, streets, match, export). Fix: one
   reference (D1). `__main__` docstrings keep usage, output and exit codes
@@ -331,7 +331,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   the field names are.
 - [ ] **V4 (L) Stale or speculative docstrings:**
   - `ingest/__main__.py:17-18` talks about a future `septa-detours fetch`
-    CLI.
+    CLI. (Done in D2.)
   - `parse/notice.py:73-74` gives an issue order that leaves out the
     `hours:` issue.
   - `parse/notice.py:103-105` says route steps are used by tier B, but
@@ -365,7 +365,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `gh release upload reference ... --clobber` and updates the description
   (keeping the ODbL notice). It downloads about 540 MB and needs about
   1.2 GB of RAM, which fits a hosted runner.
-- [ ] **O2 (M, decision 7) Snapshots are stored on a branch of this
+- [x] **O2 (M, decision 7) Snapshots are stored on a branch of this
   repo**, about 130 KB each, every time they change. `git clone` fetches
   every branch, so clone size keeps growing. Options: a separate data
   repo; release assets; or at least a `git clone --single-branch` note in
@@ -376,7 +376,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   that the deployed copy matches the file. Fix: `wrangler.toml` plus
   `wrangler deploy`, with the repo name as a variable; or keep the paste
   and say so plainly.
-- [ ] **O4 (L) Every default path is relative to the current directory**
+- [x] **O4 (L) Every default path is relative to the current directory**
   ("run from the repo root"). Fix with R1: resolve paths from the project
   root, or keep the rule and state it once in the README. (Decision 11:
   keep the rule. `paths.py` says it; left: the README, in D1.)
@@ -460,3 +460,4 @@ grep -rn '~~' docs
 - R9, R13: export: one unknown-route check; skipped_collection needs shapes
 - R11: io: write_bytes_atomic is write_chunks_atomic with one chunk
 - R14: ingest: make_client moves to ingest/client.py
+- D1, D2, O2, O4: docs: one command reference, docs/development.md

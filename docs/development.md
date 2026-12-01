@@ -1,0 +1,92 @@
+# Development
+
+Every command, with what it reads and writes, and how to check a change.
+Run everything from the repo root: default paths are relative to it.
+
+## Setup
+
+What you need and how to clone: the README's
+["Running it locally"](../README.md#running-it-locally).
+`uv sync` installs the package, its dependencies, the dev tools and the
+`septa-detours` command. `uv run septa-detours <command> --help` shows a
+command's options; `python -m septa_detours.<command>` does the same
+thing.
+
+## Reference data
+
+Needed before the pipeline runs. `ingest gtfs` skips a release it
+already has, so it's cheap to run again; the street cache rarely needs
+rebuilding.
+
+- **`septa-detours ingest gtfs`**: reads GitHub's release list for
+  [septadev/GTFS](https://github.com/septadev/GTFS); writes the release
+  in effect on New York's date to `data/raw/gtfs/gtfs_public-<tag>.zip`,
+  unless it's already saved there. Set `GITHUB_TOKEN` to lift GitHub's
+  limit of 60 API requests an hour.
+- **`septa-detours gtfs unpack [release_zip]`**: reads the newest saved
+  release (or the one given); replaces `data/gtfs/{bus,rail}/` with its
+  tables.
+- **`septa-detours gtfs check`**: reads each feed's `feed_info.txt`;
+  prints its end date, or a `::warning::` line when it ends within 14
+  days or has ended. Always exits 0.
+- **`septa-detours ingest osm`**: downloads Geofabrik's Pennsylvania, New
+  Jersey and Delaware extracts (about 540 MB) to
+  `data/raw/osm/<region>-<YYMMDD>.osm.pbf`.
+- **`septa-detours streets`**: reads the newest extract of each region
+  and both feeds' stops; writes `data/processed/streets.parquet`, the
+  streets in the box around SEPTA's stops plus 2 km. About 30 s and
+  1.2 GB of RAM.
+
+Instead of building the street cache, you can download the one the
+hosted site uses:
+
+```sh
+mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
+  https://github.com/z-clement/septa-detours/releases/download/reference/streets.parquet
+```
+
+## The pipeline
+
+- **`septa-detours ingest`**: reads SEPTA's alerts API; writes
+  `data/raw/alerts/<UTC stamp>.json`, the response untouched.
+- **`septa-detours match [snapshot]`**: reads the newest snapshot (or
+  the one given), the bus GTFS and the street cache; writes
+  `data/processed/detours-<stamp>.json` and prints how many detours it
+  matched to a route and placed on the map. About 2 s.
+- **`septa-detours export site [detours.json]`**: reads the newest
+  `detours-<stamp>.json` (or the one given) and both GTFS feeds; writes
+  the data contract to `web/data/` (`status.json`, `routes.json`,
+  `network.geojson`, `starts.geojson`, `skipped.geojson`,
+  `paths.geojson`, and `routes/<feed>-<route_id>.json` per route; the
+  types are in `src/septa_detours/export/contract.py`). Files are
+  replaced in place, and route files of routes gone from GTFS are
+  deleted. About 9 s and 350 MB of RAM.
+- **`python -m http.server -d web`**: serves the map at
+  http://localhost:8000, reading what `export site` wrote.
+
+For hosting:
+
+- **`septa-detours export deploy <out>`**: copies `web/` (without
+  `test/`, and with `export site`'s data) to `<out>`, which must be new
+  or empty, with the code in content-hashed folders (`js-<hash>/`,
+  `css-<hash>/`).
+- **`septa-detours ingest store <snapshot>`**: adds the snapshot to the
+  `snapshots` branch on `origin` if its bytes changed, and pushes. For
+  the hosted job; see [`operating.md`](operating.md).
+
+Every command exits 0 when it's done, 1 on an explainable failure (an
+`error: ...` line on stderr), and 2 on bad arguments. Each file is
+replaced atomically, so a failure never leaves a half-written one.
+
+## Tests and checks
+
+```sh
+uv run pytest
+node --test web/test/*.test.js cloudflare/trigger/*.test.js
+uv run ruff check . && uv run ruff format --check .
+uvx ty check
+```
+
+The tests use saved real alerts (`tests/fixtures/`) and never touch the
+network. `node --test` covers the page's pure modules only; the drawn map
+is checked by eye.

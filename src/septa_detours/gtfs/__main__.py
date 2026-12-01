@@ -1,20 +1,15 @@
-"""Check and unpack the GTFS feeds (maintenance, not a pipeline stage).
+"""Check and unpack the GTFS feeds.
 
-Usage (from the repo root, since default paths are relative to it)::
+Usage (from the repo root)::
 
-    uv run python -m septa_detours.gtfs check
-    uv run python -m septa_detours.gtfs unpack [release_zip]
+    uv run septa-detours gtfs check
+    uv run septa-detours gtfs unpack [release_zip]
 
-``check`` prints one line per feed: ``bus GTFS v202611220 ends
-2027-02-20`` when all is well, or ``::warning::<message>`` when the feed
-ends within ``WARN_WITHIN_DAYS`` days, has ended, or its ``feed_info.txt``
-can't be read. GitHub Actions shows ``::warning::`` lines as annotations
-on the run; locally they're just text.
-
-``unpack`` replaces ``data/gtfs/{bus,rail}/`` with the tables of a
-release saved by ``ingest gtfs`` (default: the newest in
-``data/raw/gtfs/``; ``gtfs/unpack.py``) and prints one ``unpacked ...``
-line.
+Output: ``check`` prints one line per feed, ``bus GTFS v202611220 ends
+2027-02-20``, or ``::warning::<message>`` when the feed ends within
+``WARN_WITHIN_DAYS`` days, has ended, or its ``feed_info.txt`` can't be
+read (GitHub Actions shows these as annotations on the run). ``unpack``
+prints one ``unpacked ...`` line.
 
 Exit codes:
     0: ``check`` always, warnings included: an old feed must never stop
@@ -22,7 +17,7 @@ Exit codes:
        ``unpack``: ``data/gtfs/`` was replaced.
     1: ``unpack``: no saved release, or it isn't a valid release zip;
        ``data/gtfs/`` is left as it was.
-    2: bad command-line arguments (argparse's own convention).
+    2: bad command-line arguments.
 """
 
 import argparse
