@@ -1,4 +1,4 @@
-"""Place a notice's start (tier A) and rejoin (tier B) on the street network.
+"""Place a notice's start and rejoin points on the street network.
 
 Chains ``match/streets.py`` (alert names -> OSM ways) and
 ``match/crossings.py`` (ways -> crossings near the route) into one result
@@ -20,12 +20,8 @@ from septa_detours.model import Intersection, Location, StartPoint, Step
 REJOIN_RADIUS_M = 30.0
 """A rejoin crossing must be this close to the detour's own shapes: the bus
 is back *on* its route there, so far tighter than ``ROUTE_RADIUS_M``.
-
-Decided from real data (snapshot ``121123Z``): the last two streets'
-crossings are 0-15 m from the affected shapes in 66 detours; the next
-nearest is 62 m (then 89, 119, ... up to 959 m: the path's last street
-isn't the route, so the real rejoin is further along it). 30 m sits in
-that gap.
+Real last-two-streets crossings are either within 15 m of the shapes or
+over 60 m off (the last street isn't the route): 30 m sits in that gap.
 """
 
 
@@ -49,7 +45,8 @@ def find_start_point(
         that a ``None`` place gives ``(None, ())`` (parse already flagged
         an unrecognized start; a blank one is normal). Otherwise:
 
-        - a segment: not placed yet (needs tier B), one issue;
+        - a segment: not placed (either end could be the start), one
+          issue;
         - no ``lines``: nothing to check against, one issue;
         - the two streets never share an OSM node, or none of the
           crossings is within ``ROUTE_RADIUS_M`` of a line, or several
@@ -109,7 +106,7 @@ def find_rejoin_point(
         The crossing, or ``None`` when there are fewer than two steps, no
         crossing within the radius (always, with no lines), or several
         (never guessed).
-        No issue either way: tier B is best effort, and a missing rejoin
+        No issue either way: the rejoin is best effort, and a missing one
         is normal (stop closures, layovers, messy messages).
     """
     if len(steps) < 2:

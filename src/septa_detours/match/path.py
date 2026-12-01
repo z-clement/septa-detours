@@ -1,4 +1,4 @@
-"""A detour's own path, from its message's steps (tier C).
+"""A detour's own path, from its message's steps.
 
 ``"SB via 17th, Left on Washington, Right on Broad, Right on Reed, Left on
 17th, Reg Rt"``: from the start (17th & Washington), along Washington to
@@ -46,8 +46,9 @@ class DetourPath(NamedTuple):
             begins where the bus leaves the route when the start is off
             it and the lead-in can be walked (``walk_lead_in``), else at
             the start.
-        rejoin: Where it gets back on the route: tier B's rejoin, or the
-            node ``walk_to_route`` reached.
+        rejoin: Where it gets back on the route: the last two streets'
+            crossing (``place.find_rejoin_point``), or the node
+            ``walk_to_route`` reached.
     """
 
     line: tuple[tuple[float, float], ...]
@@ -72,13 +73,14 @@ def detour_path(
     A start off the route gets a lead-in (``walk_lead_in``) in front when
     the turn at the start, onto ``steps[1]``'s street, agrees with the
     message. Without one (it can't be walked, or the turn disagrees) the
-    line begins at the start, as before: it's still the detour, just in
-    mid-air, and the reader can usually tell where it leaves the route.
+    line begins at the start: it's still the detour, just in mid-air,
+    and the reader can usually tell where it leaves the route.
 
     Args:
         steps: The notice's ``route_steps``.
-        start: The detour's start point (tier A).
-        rejoin: Tier B's rejoin, or ``None``. One at the start itself
+        start: The detour's start point.
+        rejoin: The last two streets' crossing
+            (``place.find_rejoin_point``), or ``None``. One at the start itself
             (a two-street path's last two streets cross at the start) is
             treated as ``None``.
         ways: The street cache.
@@ -207,18 +209,15 @@ def walk_to_route(
 ) -> Leg | None:
     """Walk the last street from ``corner`` back onto the route.
 
-    With a known rejoin (tier B's: the last two streets' crossing, so
-    usually ``corner`` itself), the walk must end on it. Without one, the
+    With a known rejoin (the last two streets' crossing, so usually
+    ``corner`` itself), the walk must end on it. Without one, the
     last street isn't the route itself ("Right on Ridge, Left on Francis,
     Reg Rt"): the walk goes to its nearest node within
     ``REJOIN_RADIUS_M`` of ``lines``, and that node is the rejoin. But
     if ``corner`` is itself that near the route, where the bus gets back
-    on can't be told (it would "rejoin" where it turned): no leg.
-
-    Real data (``121123Z``): of 30 walks without a rejoin, the corner is
-    89-462 m off the route in 23; within 30 m in 6, five of them
-    two-street paths ("via Harbison ave, Right on Frankford", whose tier
-    B rejoin is the start itself, so the caller drops it).
+    on can't be told (it would "rejoin" where it turned): no leg. The
+    usual case is a two-street path ("via Harbison Ave, Right on
+    Frankford"), whose corner is the start, on the route.
 
     Args:
         steps: The notice's ``route_steps``; at least two (the last
@@ -266,11 +265,9 @@ def walk_lead_in(
     79's "EB via Graysferry, Right on Washington" starts at Grays Ferry &
     Washington, ~390 m past where the route leaves Grays Ferry. The lead-in
     is ``steps[0]``'s street walked from the start to its nearest node
-    within ``REJOIN_RADIUS_M`` of ``lines``, then reversed.
-
-    Real data (``121123Z``): placed starts sit within 30 m of their
-    affected shapes, or 69-391 m off (none between); 18 of the 20
-    distinct off-route starts can be walked back this way (84-650 m).
+    within ``REJOIN_RADIUS_M`` of ``lines``, then reversed. Real starts sit
+    either within 30 m of their shapes or about 70-400 m off, so the
+    radius tells the two apart.
 
     Not checked here: the nearest node can be *ahead* of the start, where
     the route meets the street again; the turn at the start (``steps[1]``)

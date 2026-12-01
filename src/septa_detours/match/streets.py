@@ -170,11 +170,11 @@ def street_key_table(ways: pl.DataFrame) -> pl.DataFrame:
 
     Raises:
         ValueError: A name has no words (only dots or whitespace), naming
-            one way that has it. None in the 2026-11-24 cache; raising
+            one way that has it. None in real data; raising
             makes a changed extract loud instead of silently unmatched.
 
-    ``osm_street_keys`` runs once per distinct name (40,003 for 146,871
-    real ways), not once per way.
+    ``osm_street_keys`` runs once per distinct name (far fewer than
+    ways), not once per way.
     """
     rows: list[tuple[str, str, str | None, bool]] = []
     for name in ways["name"].unique(maintain_order=True).to_list():

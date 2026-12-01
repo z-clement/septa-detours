@@ -18,8 +18,7 @@ API_ROUTE_ALIASES: dict[str, tuple[Feed, str]] = {
     "rr_route_mfl": ("bus", "L1"),
     "rr_route_nhsl": ("bus", "M1"),
     # Trolleys: D1/D2 long names are "Route 101"/"Route 102"; the others
-    # were checked by stop names on each old route's main street
-    # (2026-11-25 GTFS).
+    # were checked by stop names on each old route's main street.
     "trolley_route_10": ("bus", "T1"),  # Lancaster Av
     "trolley_route_34": ("bus", "T2"),  # Baltimore Av
     "trolley_route_13": ("bus", "T3"),  # Chester Av

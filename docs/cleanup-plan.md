@@ -20,8 +20,8 @@ R1-R4, R9-R14, T2, O2, O4 (see the "Done log"). The working rules are in
   and `diff -r` the `match`, `site` and `deploy` folders. Output is
   deterministic (`generated_at` masked); every refactor so far has been
   byte-identical to the pre-cleanup output.
-- **Next, in order:** V1 + D5 one package per commit (`parse/` done;
-  next `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`,
+- **Next, in order:** V1 + D5 one package per commit (`parse/`,
+  `match/` done; next `export/`, `ingest/`, `gtfs/` + `streets/`,
   `model.py`, the shared modules, then `web/js/`, `web/css/`,
   `index.html`), folding in V4's bullets and the docstring parts of R6
   (`match/__init__.py`, `gtfs/__init__.py`, `geo.py`) and C2
@@ -289,8 +289,8 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   else"; `CLAUDE.md` "Stack" says the same; but `export/simplify.py:14-16`
   imports shapely. `geo.py:6` says to use EPSG:2272 "if real precision is
   ever needed", and `skipped.py` already does. Fix with R5: state the rule
-  as it really is. (`CLAUDE.md` is fixed, in D7; the docstrings in
-  `match/__init__.py`, `gtfs/__init__.py` and `geo.py` are left.)
+  as it really is. (`CLAUDE.md` is fixed, in D7, and `match/__init__.py`
+  in V1; left: `gtfs/__init__.py` and `geo.py`.)
 - [ ] **R7 (M) JS geometry duplication.** `web/js/routes.js:232-238`
   (`metresBetween`) hardcodes `6371008.8`, while `near.js:9` exports
   `EARTH_RADIUS_M`. `format.js:10` (`METRES_PER_MILE`) and `near.js:12`
@@ -345,7 +345,7 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   `match/`, `export/`, `ingest/`, `gtfs/` + `streets/`, `model.py`, the
   shared modules, then `web/js/`, `web/css/` and `index.html`). Do it
   after R1-R4 so you don't trim code that is about to be deleted.
-  Progress: `parse/` done.
+  Progress: `parse/`, `match/` done.
 - [x] **V2 (M) 22 `# noqa: T201` comments on CLI `print`s.** Fix: add
   `"src/**/__main__.py" = ["T201"]` to `[tool.ruff.lint.per-file-ignores]`
   and remove them. Review the remaining `noqa`s (`DTZ001`, `DTZ007`,
@@ -510,3 +510,4 @@ grep -rn '~~' docs
 - D8, D9: docs: README layout, CLAUDE.md without it, Worker not deployed
 - V2: lint: the commands may print; no noqa for it
 - V1 + D5, parse/: parse: docstrings say what, not how they came to be
+- V1 + D5, match/: match: docstrings without tiers, dates or counts

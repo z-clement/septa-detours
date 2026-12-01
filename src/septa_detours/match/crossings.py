@@ -17,20 +17,14 @@ from septa_detours.geo import distance_to_line_m, metres_between
 
 CROSSING_RADIUS_M = 100.0
 """Shared nodes this close (to any node already in a group) join it.
-
-Real name pairs (2026-11-25 alerts vs the 2026-11-24 cache) share nodes
-either at most 62 m apart (one wide crossing) or over 1 km apart
-(different places), never in between.
-"""
+Real name pairs share nodes either at most 62 m apart (one wide
+crossing) or over 1 km apart (different places), never in between."""
 
 ROUTE_RADIUS_M = 500.0
 """A crossing this close to any of the route's shapes can be its detour start.
-
-Decided from real data (2026-11-25 alerts): right crossings are 0-998 m
-off the route (110 of 132 within 7 m; one-way pairs and parade closure
-points up to ~1 km), wrong ones (same names, other towns) always at least
-1,496 m. 500 m places 127 of 132 and stays 3x inside the nearest wrong
-candidate.
+Real starts are mostly within metres of the route (one-way pairs and
+parade closures up to about 1 km off); same-named crossings in other
+towns are at least 1.5 km off, so 500 m stays well inside them.
 """
 
 
@@ -90,7 +84,7 @@ def _way_nodes(ways: pl.DataFrame, selected: pl.DataFrame) -> pl.DataFrame:
     """Distinct ``(node_id, coordinates)`` of the selected ways' nodes.
 
     Filters the cache to the selected ways *before* exploding, so a
-    lookup never explodes all 146,871 ways. A node shared by two selected
+    lookup never explodes every way in the cache. A node shared by two selected
     ways has the same coordinates in both, so either copy will do.
     """
     return (

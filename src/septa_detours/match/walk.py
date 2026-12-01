@@ -1,4 +1,4 @@
-"""Walk a detour along one named street at a time (tier C).
+"""Walk a detour along one named street at a time.
 
 The message says which streets to take (``"Left on Washington, Right on
 Broad"``); each leg follows one street's OSM ways from where the bus
@@ -90,9 +90,8 @@ TURN_LOOK_M = 100.0
 
 Not just the segments at the corner: ``South Penn Square`` leaves 15th
 St almost straight south for ~45 m before curving east, so the first
-segments say "right" where the turn is "left". Real data (``121123Z``):
-read 30, 100 or 200 m out, all 185 checkable turns agree with their
-message.
+segments say "right" where the turn is "left". Read anywhere from 30
+to 200 m out, every real turn checked agrees with its message.
 """
 
 

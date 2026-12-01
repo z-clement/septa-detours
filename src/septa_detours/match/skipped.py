@@ -1,4 +1,4 @@
-"""The stretch of regular route a detour skips (tier B).
+"""The stretch of regular route a detour skips.
 
 Between where the detour leaves the route (``start_point``) and where it
 gets back on (``rejoin_point``), measured along one of its shapes. The map
@@ -32,11 +32,9 @@ STRETCH_SLACK_M = 100.0
 """A stretch longer than ``MAX_STRETCH_RATIO`` x the straight distance
 between its ends, plus ``STRETCH_SLACK_M``, is doubt (the shape loops
 between them, or a point projected onto the wrong pass): no stretch.
-
-From real data (snapshot ``121123Z``, 53 stretches): 46 are within 1.6x;
-the rest 2.2-2.6x (winding roads: route 19's Algon Ave trips) except
-route 97, 7.6 km for ends 1.9 km apart (3.9x). The slack keeps very short
-stretches (ends a few metres apart) from tripping the ratio.
+Real stretches run up to about 2.6x on winding roads, and a looping one
+3.9x. The slack keeps very short stretches (ends a few metres apart)
+from tripping the ratio.
 """
 
 

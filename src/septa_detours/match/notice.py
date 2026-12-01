@@ -90,46 +90,33 @@ def build_match_reference(
 
 
 def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
-    """Match a notice to its GTFS route and the shapes in its direction.
+    """Match a notice to its GTFS route, its shapes and its places.
 
-    Args:
-        notice: Output of ``parse.notice.parse_detour``. Matched whatever
-            its ``status``: even an ``unknown`` notice belongs to a known
-            route. Filtering by status is the consumer's job.
-        reference: GTFS and street data, from ``build_match_reference``.
+    Every notice is matched whatever its ``status`` (filtering is the
+    consumer's job). Only a failed lookup (``ValueError``) becomes an
+    issue; anything else is a bug and propagates.
 
     Returns:
-        A ``Detour`` with ``notice`` unchanged and:
+        A ``Detour`` with ``notice`` unchanged. If the API route has no
+        GTFS route: ``match=None`` and a ``"route: ..."`` issue. Otherwise
+        a ``RouteMatch``:
 
-        - ``match=None`` and the issue ``"route: <reason>"`` if the API
-          route has no GTFS route (see ``routes.find_gtfs_route``).
-        - Otherwise a ``RouteMatch``. Its ``shapes`` are **all** the route's
-          shapes in the notice's direction (branches and short-turns
-          included; narrowing by location comes later), with no issue.
-          If they can't be found, ``shapes`` is empty and there is one
-          ``"shapes: ..."`` issue: no direction in the notice, the route
-          has no such direction (``directions.find_direction_id``), or no
-          shapes in it. Never falls back to both directions.
-          Its ``start_point`` comes from ``place.find_start_point`` with
-          the lines of all the route's shapes (both directions, so it
-          doesn't need the notice's direction); a ``"start: ..."`` issue
-          from it comes after any shapes issue.
-          Its ``rejoin_point`` comes from ``place.find_rejoin_point`` with
-          the notice's ``route_steps`` and the lines of its affected
-          shapes only (the rejoin is on the route in the detour's
-          direction); ``None`` with no issue when not found.
-          Its ``path`` comes from ``path.detour_path`` (start point
-          needed), walking the steps with the affected shapes' lines;
-          ``None`` with no issue when not found. Without a tier B rejoin,
-          a path's rejoin becomes ``rejoin_point`` (with one, the path
-          ends on it), but only if the message states it
-          (``rejoin_stated``); otherwise no path. ``rejoin_by`` says
-          which: ``"crossing"`` or ``"walk"``, ``None`` without a rejoin.
-          Its ``skipped`` comes from ``_skipped`` (both points needed);
-          ``None`` with no issue when not found.
+        - ``shapes``: every shape of the route in the notice's direction
+          (branches and short-turns included); if they can't be found,
+          none and a ``"shapes: ..."`` issue. Never both directions.
+        - ``start_point``: ``place.find_start_point`` against every shape
+          of the route (both directions: the start doesn't depend on the
+          direction), or ``None`` and a ``"start: ..."`` issue.
+        - ``rejoin_point``: the last two streets' crossing on the
+          affected shapes (``place.find_rejoin_point``), else where
+          ``path`` gets back on them; ``rejoin_by`` says which.
+        - ``path``: ``path.detour_path`` from the start point, walked
+          back to the route only when the message states the rejoin.
+        - ``skipped``: the route between start and rejoin
+          (``_skipped``).
 
-    Only ``ValueError`` from the lookups becomes an issue; anything else
-    (e.g. a malformed frame) is a bug and propagates.
+        ``rejoin_point``, ``path`` and ``skipped`` are ``None`` with no
+        issue when not found. Issues: shapes first, then start.
     """
     try:
         feed, route_id = find_gtfs_route(notice.source.route_id, reference.routes)
@@ -193,8 +180,8 @@ def _path(
     """The detour's path (``path.detour_path``), or ``None`` without a start.
 
     Also ``None`` when the message doesn't state the rejoin (no ``Reg
-    Rt``) and tier B found none: its last street may not lead back to the
-    route, so walking it there would be a guess.
+    Rt``) and no crossing gave one: its last street may not lead back to
+    the route, so walking it there would be a guess.
     """
     if start is None or (rejoin is None and not notice.rejoin_stated):
         return None
@@ -213,9 +200,8 @@ def _skipped(
     """The skipped stretch on the first affected shape that gives one.
 
     Shapes are tried in their (first-appearance) order; branches of one
-    route mostly agree (real, snapshot ``121123Z``: the stretch's length
-    differs between shapes in 5 of 51 detours). ``None`` without both
-    points, or when no shape gives one.
+    route mostly agree. ``None`` without both points, or when no shape
+    gives one.
     """
     if start is None or rejoin is None:
         return None
