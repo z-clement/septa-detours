@@ -190,10 +190,10 @@ Severity: **H** worth doing; **M** a clear improvement; **L** polish.
   goes when D1 and D8 move them to the README; its `docs/notes/` pointer
   becomes `docs/architecture.md` in D3, and then its "Architecture" and
   "Stack" sections can shrink to the rules and point there.
-- [ ] **D8 (L) Gaps in the README.** "Layout" leaves out `cloudflare/`, and
+- [x] **D8 (L) Gaps in the README.** "Layout" leaves out `cloudflare/`, and
   the test commands (`README.md:88`) skip
   `node --test cloudflare/trigger/*.test.js`, which CI runs.
-- [ ] **D9 (L) `operating.md` lists the Worker under "What runs"**, but
+- [x] **D9 (L) `operating.md` lists the Worker under "What runs"**, but
   line 77 says its token is "_not yet created_" (it isn't deployed yet).
   Fix: mark it as not deployed until it is.
 
@@ -464,3 +464,4 @@ grep -rn '~~' docs
 - D4 (D3 part 1): docs: architecture.md, how it works and why
 - D3 part 2: docs: reasons beside the export constants, not in the plans
 - D3 part 3: docs: delete the finished plans and the notes
+- D8, D9: docs: README layout, CLAUDE.md without it, Worker not deployed

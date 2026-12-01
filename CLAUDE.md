@@ -7,8 +7,7 @@ streets, and publishes the result as a static site. `README.md` covers
 what it does and how to run it.
 
 **A cleanup is in progress**: `docs/cleanup-plan.md` holds its items,
-decisions and order. Until it's done, "Repo layout" stays at the end of
-this file; it moves to the README (item D8).
+decisions, order and progress.
 
 ## Working rules
 
@@ -165,6 +164,11 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
   missing `timeZone` fails even on a machine in New York time. The drawn
   map can't be tested with `node --test`: check it by eye, or headless
   with the local scripts in `tools/`.
+- `tools/` is gitignored (on the author's machine, not in a clone):
+  `shot.mjs` and `steps.mjs` (headless Brave over CDP: screenshots,
+  touch, insets, location; usage in each header), `shots.sh` (a
+  before/after screenshot set), `golden.sh` (the pipeline's output,
+  for diffing a refactor).
 
 ## More docs
 
@@ -177,58 +181,3 @@ Geometry: equirectangular metres (`geo.py`) for distances; shapely in
 - `docs/architecture.md`: how the pipeline and the page work, and why.
   Read the part you're about to touch.
 - `tests/fixtures/alerts/README.md`: what each saved alert shows.
-
-## Until the cleanup moves it: repo layout
-
-```
-data/raw/        untouched downloads (gitignored); alerts/ holds API snapshots,
-                 osm/ holds Geofabrik extracts (<region>-<YYMMDD>.osm.pbf),
-                 gtfs/ holds SEPTA's releases (gtfs_public-<tag>.zip)
-data/gtfs/       SEPTA static GTFS (gitignored)
-data/processed/  pipeline output (gitignored): detours-<snapshot
-                 stamp>.json = match output (one per snapshot);
-                 streets.parquet = the street cache
-src/septa_detours/{ingest,parse,match,export}/
-src/septa_detours/gtfs/   shared GTFS reference data (not a stage): load.py
-                          reads tables, shapes.py builds coordinate lists,
-                          routes.py finds a route's shapes, unpack.py
-                          builds data/gtfs/ from a release, expiry.py
-                          warns before a feed ends
-src/septa_detours/streets/  shared OSM street reference data (not a stage):
-                          load.py reads extracts, cache.py builds/reads the
-                          Parquet cache
-src/septa_detours/paths.py  shared (not a stage): every default path,
-                          relative to the repo root; GEOFABRIK_REGIONS;
-                          file names (snapshot, detours, extract, GTFS
-                          release) and newest()
-src/septa_detours/cli.py  the septa-detours command
-src/septa_detours/io.py   shared helper (not a stage): write_bytes_atomic,
-                          write_chunks_atomic
-src/septa_detours/geo.py  shared helper (not a stage): EARTH_RADIUS_M,
-                          metres_between, distance_to_line_m
-                          (equirectangular metres)
-src/septa_detours/model.py
-web/             map frontend: index.html, favicon.svg,
-                 manifest.webmanifest + icons/ (add to home screen; PNGs
-                 rendered from icons/icon.svg), css/app.css (design
-                 tokens in :root), js/ (ES modules: main, data, mapview =
-                 the only maplibregl user, sidebar = the sidebar DOM;
-                 format, routes, detours, state, sheet, near = pure;
-                 dom = shared DOM helpers), test/ (node --test);
-                 web/data/ holds the data contract (`export site`;
-                 gitignored)
-tests/fixtures/  saved real alerts, including ugly/ambiguous ones;
-                 alerts/ holds API route entries + an annotated README
-docs/            architecture.md, development.md, operating.md,
-                 backlog.md, cleanup-plan.md
-.github/         workflows/publish.yml (the hosted job), test.yml (CI),
-                 dependabot.yml
-cloudflare/      trigger/worker.js: the Cloudflare Worker that starts
-                 publish every 15 min (pasted into the dashboard;
-                 node --test tests beside it)
-tools/           local helper scripts (gitignored): shot.mjs, headless
-                 screenshots; steps.mjs, scripted headless checks (CDP:
-                 touch, insets, location; renders the icons); shots.sh,
-                 a before/after screenshot set; golden.sh, the pipeline's
-                 output for diffing a refactor
-```

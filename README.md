@@ -104,15 +104,19 @@ network. Every command, with what it reads and writes, is in
 ## Layout
 
 ```
-src/septa_detours/   the pipeline: ingest/, parse/, match/, export/,
-                     plus shared GTFS and OpenStreetMap readers (gtfs/,
-                     streets/) and the shared types (model.py)
+src/septa_detours/   the pipeline: ingest/, parse/, match/, export/;
+                     shared GTFS and OpenStreetMap readers (gtfs/,
+                     streets/), the shared types (model.py), where
+                     files live (paths.py), the command (cli.py)
 web/                 the map page (index.html, js/, css/) and its tests
 tests/               pytest, with real alerts in tests/fixtures/
 docs/                architecture.md (how it works), development.md
                      (every command), operating.md (running the hosted
                      site), backlog.md (open work)
-.github/workflows/   publish.yml (the 15-minute job), test.yml (CI)
+cloudflare/trigger/  the Worker that starts the 15-minute job, and its
+                     tests
+.github/             workflows/publish.yml (the 15-minute job),
+                     workflows/test.yml (CI), dependabot.yml
 ```
 
 ## How it was built

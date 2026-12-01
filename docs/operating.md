@@ -22,8 +22,9 @@ together, and the data sources' terms: `architecture.md`, "Hosting".
 
   Any failed step before the deploy stops the run, and the last good
   site stays up.
-- **The trigger** (`cloudflare/trigger/worker.js`): a Cloudflare Worker
-  whose Cron Trigger (`*/15 * * * *`) starts `publish` through the
+- **The trigger** (`cloudflare/trigger/worker.js`; **not deployed yet**:
+  until it is, only GitHub's own schedule runs `publish`): a Cloudflare
+  Worker whose Cron Trigger (`*/15 * * * *`) starts `publish` through the
   `workflow_dispatch` API, because GitHub's own schedule drops most runs
   (below). GitHub's schedule stays on as a backup; overlapping runs
   queue (`publish`'s concurrency group). Setting it up: "Routine
