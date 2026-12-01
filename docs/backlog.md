@@ -11,11 +11,6 @@ snapshots`).
 
 ## Next
 
-- **Rerun the `streets` workflow** and check it finishes. Its first run
-  (2026-12-01) was still downloading Pennsylvania from Geofabrik after
-  17 minutes, so it hit the 30-minute timeout. The timeout is now 120
-  minutes and the download prints its speed every 50 MB. If a run is
-  still too slow, download the extracts with retries or from a mirror.
 - **Detours that end at a terminus or layover.** The bus never rejoins
   its route, so the message has no `Reg Rt`. Examples from the
   `2026-11-30` snapshots: route 47 SB `"..., Right on Oregon Ave Into,
