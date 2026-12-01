@@ -19,7 +19,7 @@ reject truncated or corrupted downloads before they replace a good file.
 
 import hashlib
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -168,7 +168,16 @@ def parse_md5_file(content: bytes, expected_name: str) -> str:
     return digest
 
 
-def fetch_extract(client: httpx.Client, region: str, root: Path = RAW_OSM_DIR) -> Path:
+PROGRESS_STEP_BYTES = 50_000_000
+"""How often ``fetch_extract`` reports a download's progress: every 50 MB."""
+
+
+def fetch_extract(
+    client: httpx.Client,
+    region: str,
+    root: Path = RAW_OSM_DIR,
+    report: Callable[[int, int | None], None] | None = None,
+) -> Path:
     """Download one region's latest extract, verify its MD5, and save it.
 
     Steps, in this order so that cheap failures come before the big download:
@@ -196,6 +205,9 @@ def fetch_extract(client: httpx.Client, region: str, root: Path = RAW_OSM_DIR) -
         client: An open client that follows redirects.
         region: Geofabrik's name for the state, e.g. ``"new-jersey"``.
         root: Directory for extracts. Defaults to ``data/raw/osm``.
+        report: Called with the bytes read so far and the file's size
+            (``None`` without a Content-Length) each time another
+            ``PROGRESS_STEP_BYTES`` arrive: a download can take minutes.
 
     Returns:
         The path the extract was written to.
@@ -216,10 +228,33 @@ def fetch_extract(client: httpx.Client, region: str, root: Path = RAW_OSM_DIR) -
         expected_md5 = parse_md5_file(md5_response.content, name)
 
         path = root / name
-        write_chunks_atomic(
-            _verified_chunks(response.iter_bytes(), expected_md5, name), path
-        )
+        chunks: Iterable[bytes] = response.iter_bytes()
+        if report is not None:
+            size = response.headers.get("content-length")
+            total = int(size) if size is not None and size.isdigit() else None
+            chunks = _counted_chunks(
+                chunks, PROGRESS_STEP_BYTES, lambda done: report(done, total)
+            )
+        write_chunks_atomic(_verified_chunks(chunks, expected_md5, name), path)
     return path
+
+
+def _counted_chunks(
+    chunks: Iterable[bytes], step: int, report: Callable[[int], None]
+) -> Iterator[bytes]:
+    """Yield ``chunks`` unchanged, reporting every ``step`` bytes.
+
+    ``report`` gets the bytes so far, at most once per chunk, however many
+    steps that chunk spans.
+    """
+    done = 0
+    next_report = step
+    for chunk in chunks:
+        done += len(chunk)
+        if done >= next_report:
+            report(done)
+            next_report = (done // step + 1) * step
+        yield chunk
 
 
 def _verified_chunks(

@@ -12,7 +12,8 @@ What each reads and writes: ``docs/development.md``.
 Output: ``wrote <path>`` on stdout for each file written (``gtfs``:
 ``wrote``/``have <path> (<tag>, in effect since <date>)``; ``store``:
 ``stored <name> on snapshots (<id>)`` or ``unchanged: ...``); progress
-(``fetching ...``) and errors on stderr.
+(``fetching ...``; for ``osm``, ``<region>: <MB> of <MB> MB, <rate> MB/s``
+every 50 MB) and errors on stderr.
 
 Exit codes:
     0: everything requested was written.
@@ -27,7 +28,8 @@ import argparse
 import os
 import subprocess
 import sys
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -158,6 +160,19 @@ def _fetch_alerts() -> int:
     return 0
 
 
+def _progress(region: str) -> Callable[[int, int | None], None]:
+    """A ``fetch_extract`` reporter: one stderr line per step, with the speed."""
+    start = time.monotonic()
+
+    def report(done: int, total: int | None) -> None:
+        seconds = max(time.monotonic() - start, 1e-9)
+        of = "" if total is None else f" of {total / 1e6:.0f}"
+        rate = done / 1e6 / seconds
+        print(f"{region}: {done / 1e6:.0f}{of} MB, {rate:.1f} MB/s", file=sys.stderr)
+
+    return report
+
+
 def _fetch_osm() -> int:
     """Fetch every region's extract; keep going past a failed region.
 
@@ -169,7 +184,7 @@ def _fetch_osm() -> int:
         for region in GEOFABRIK_REGIONS:
             print(f"fetching {region} ({extract_url(region)})", file=sys.stderr)
             try:
-                path = fetch_extract(client, region)
+                path = fetch_extract(client, region, report=_progress(region))
             except _FETCH_ERRORS as exc:
                 print(f"error: {region}: {exc}", file=sys.stderr)
                 failed.append(region)

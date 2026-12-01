@@ -31,7 +31,8 @@ rebuilding.
   days or has ended. Always exits 0.
 - **`septa-detours ingest osm`**: downloads Geofabrik's Pennsylvania, New
   Jersey and Delaware extracts (about 540 MB) to
-  `data/raw/osm/<region>-<YYMMDD>.osm.pbf`.
+  `data/raw/osm/<region>-<YYMMDD>.osm.pbf`, with a progress line every
+  50 MB on stderr.
 - **`septa-detours streets`**: reads the newest extract of each region
   and both feeds' stops; writes `data/processed/streets.parquet`, the
   streets in the box around SEPTA's stops plus 2 km. About 30 s and

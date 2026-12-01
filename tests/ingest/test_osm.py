@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from septa_detours.ingest import __main__ as ingest_main
+from septa_detours.ingest import osm
 from septa_detours.ingest.osm import (
     dated_extract_name,
     extract_url,
@@ -355,6 +356,65 @@ def test_fetch_extract_saves_verified_body_under_dated_name(tmp_path):
     assert log == HAPPY_LOG
 
 
+def test_counted_chunks_reports_each_step_once_per_chunk():
+    reports: list[int] = []
+    chunks = [b"a" * 30, b"b" * 30, b"c" * 30, b"d" * 50, b"e" * 200, b"f" * 5]
+    out = list(osm._counted_chunks(chunks, 50, reports.append))
+    assert out == chunks
+    # Past 50 at 60, past 100 at 140; 340 passes 150 to 300 in one chunk,
+    # so the next report waits for 350 (345 isn't one).
+    assert reports == [60, 140, 340]
+
+
+def test_fetch_extract_reports_progress_with_the_size(tmp_path, monkeypatch):
+    monkeypatch.setattr(osm, "PROGRESS_STEP_BYTES", 15)
+    log: list[str] = []
+    routes = geofabrik_routes(log)
+    routes[DATED] = lambda: httpx.Response(
+        200,
+        headers={"content-length": str(len(BODY))},
+        stream=LoggedBody(BODY_CHUNKS, log, None),
+    )
+    reports: list[tuple[int, int | None]] = []
+    with geofabrik_client(routes, log) as client:
+        path = fetch_extract(
+            client, "delaware", tmp_path, report=lambda *a: reports.append(a)
+        )
+    assert path.read_bytes() == BODY
+    # Chunks of 15, 12 and 4 bytes: past 15 at 15, past 30 at 31.
+    assert reports == [(15, 31), (31, 31)]
+
+
+def test_fetch_extract_reports_without_a_size(tmp_path, monkeypatch):
+    monkeypatch.setattr(osm, "PROGRESS_STEP_BYTES", 20)
+    log: list[str] = []
+    reports: list[tuple[int, int | None]] = []
+    with geofabrik_client(geofabrik_routes(log), log) as client:
+        fetch_extract(client, "delaware", tmp_path, report=lambda *a: reports.append(a))
+    assert reports == [(27, None)]
+
+
+def test_main_osm_prints_progress(in_tmp_repo, monkeypatch, capsys):
+    monkeypatch.setattr(osm, "PROGRESS_STEP_BYTES", 1)
+    log: list[str] = []
+    patch_client(monkeypatch, all_regions_client(log))
+    assert ingest_main.main(["osm"]) == 0
+    err = capsys.readouterr().err
+    for region in GEOFABRIK_REGIONS:
+        assert re.search(rf"^{region}: 0 of 0 MB, \d+\.\d MB/s$", err, re.MULTILINE)
+
+
+def test_progress_line_says_how_far_and_how_fast(monkeypatch, capsys):
+    clock = iter([100.0, 110.0, 130.0])
+    monkeypatch.setattr(ingest_main.time, "monotonic", lambda: next(clock))
+    report = ingest_main._progress("pennsylvania")
+    report(150_000_000, 351_189_523)
+    report(300_000_000, None)
+    assert capsys.readouterr().err == (
+        "pennsylvania: 150 of 351 MB, 15.0 MB/s\npennsylvania: 300 MB, 10.0 MB/s\n"
+    )
+
+
 def test_fetch_extract_replaces_existing_file(tmp_path):
     (tmp_path / DATED_NAME).write_bytes(b"older copy of the same extract")
     log: list[str] = []
@@ -659,7 +719,7 @@ def test_main_osm_unexpected_errors_propagate(in_tmp_repo, monkeypatch):
     """A bug (not a fetch failure) keeps its traceback and stops the run."""
     calls: list[str] = []
 
-    def buggy(client, region):
+    def buggy(client, region, report=None):
         calls.append(region)
         raise RuntimeError("bug")
 
@@ -673,7 +733,7 @@ def test_main_osm_unexpected_errors_propagate(in_tmp_repo, monkeypatch):
 def test_main_osm_ctrl_c_stops_every_region(in_tmp_repo, monkeypatch):
     calls: list[str] = []
 
-    def interrupted(client, region):
+    def interrupted(client, region, report=None):
         calls.append(region)
         raise KeyboardInterrupt
 
@@ -696,7 +756,7 @@ def test_main_source_picks_the_fetcher(in_tmp_repo, monkeypatch, argv, expected)
         called.append("alerts")
         return RAW_OSM_DIR / "unused"
 
-    def fake_osm(client, region):
+    def fake_osm(client, region, report=None):
         called.append("osm")
         return RAW_OSM_DIR / "unused"
 
