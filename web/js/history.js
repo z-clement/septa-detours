@@ -1,8 +1,10 @@
-// The URL hash and the browser's history: the open route (and detour) is
-// in the URL, so a link can be shared, and Back closes a route opened from
-// the overview. Parsing the hash and choosing push or replace are
-// state.js's.
+// The URL and the browser's history: the open route (and detour) is in
+// the hash, so a link can be shared, and Back closes a route opened from
+// the overview; the saved routes are in the query string, so a bookmark
+// keeps them. Parsing the hash and choosing push or replace are
+// state.js's; the query string is saved.js's.
 
+import { updatedSearch } from "./saved.js";
 import { formatHash, historyStep, parseHash } from "./state.js";
 
 /** The history entry of a route opened from the overview (`historyStep`). */
@@ -13,23 +15,37 @@ const OPENED_HERE = Object.freeze({ openedHere: true });
  *
  * Returns `readHash` (hash -> store: call it once the page is ready),
  * `writeHash` (store -> hash: call it on each change of focus or selected
- * detour, with the changed keys) and `leaveRoute` (the panel's "All
- * routes" and Escape).
+ * detour, with the changed keys), `writeSearch` (store -> query string:
+ * call it on each change of the saved routes) and `leaveRoute` (the
+ * panel's "All routes" and Escape).
  *
  * @param {ReturnType<import("./state.js").createState>} store
- * @param {(key: string | null) => boolean} isRoute whether the catalog has
- *   this route
+ * @param {object[]} routes routes.json
  * @returns {{readHash: () => void,
  *   writeHash: (state: object, changed: Set<string>) => void,
+ *   writeSearch: () => void,
  *   leaveRoute: () => void}}
  */
-export function wireHistory(store, isRoute) {
+export function wireHistory(store, routes) {
+  const keys = new Set(routes.map((route) => route.key));
+  // Store -> query string, replacing the entry: saving a route isn't a
+  // step Back undoes.
+  const writeSearch = () => {
+    const search = updatedSearch(window.location.search, store.get().saved, routes);
+    if (search !== null) {
+      const url = `${window.location.pathname}${search}${window.location.hash}`;
+      window.history.replaceState(window.history.state, "", url);
+    }
+  };
   // Hash -> state, on load and on Back/Forward. A route this catalog
   // doesn't have (an old link) is the overview. Both events can fire for
-  // one step; the second changes nothing, so it notifies no one.
+  // one step; the second changes nothing, so it notifies no one. Back to
+  // an entry from before a save brings that entry's older query string:
+  // the saves stand, so it's written over.
   const readHash = () => {
     const { focus, selectedDetour } = parseHash(window.location.hash);
-    store.focus(isRoute(focus) ? focus : null, selectedDetour);
+    store.focus(keys.has(focus) ? focus : null, selectedDetour);
+    writeSearch();
   };
   window.addEventListener("hashchange", readHash);
   window.addEventListener("popstate", readHash);
@@ -66,5 +82,5 @@ export function wireHistory(store, isRoute) {
       store.focus(null);
     }
   };
-  return { readHash, writeHash, leaveRoute };
+  return { readHash, writeHash, writeSearch, leaveRoute };
 }

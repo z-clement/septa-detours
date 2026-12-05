@@ -57,7 +57,7 @@ import {
   renderRouteList,
   renderRoutePanel,
 } from "./sidebar.js";
-import { parseSaved, savedFilter } from "./saved.js";
+import { formatSaved, parseSaved, savedFilter } from "./saved.js";
 import { share } from "./share.js";
 import { createState, toggledDetour } from "./state.js";
 
@@ -280,11 +280,18 @@ async function main() {
         onBack: () => leaveRoute(),
         onWholeRoute: () => fitRoute(map, routesByKey.get(store.get().focus), coverBottom()),
         onShare: shareRoute,
+        saved: state.saved.has(state.focus),
+        onSave: () => store.toggleSaved(store.get().focus),
       });
     }
   };
-  const shareRoute = () =>
-    share(shareData(routesByKey.get(store.get().focus), window.location.href), navigator);
+  // The route's link without the rider's saved routes: they're the
+  // sharer's own, not the route's.
+  const shareRoute = () => {
+    const url = new URL(window.location.href);
+    url.search = formatSaved(url.search, new Set(), site.routes);
+    return share(shareData(routesByKey.get(store.get().focus), url.href), navigator);
+  };
   const startLoading = (key) => {
     loaded = { key, detail: null, error: null };
     loadDetail(key)
@@ -374,9 +381,7 @@ async function main() {
 
   // --- The URL hash ---------------------------------------------------------
 
-  const { readHash, writeHash, leaveRoute } = wireHistory(store, (key) =>
-    routesByKey.has(key),
-  );
+  const { readHash, writeHash, writeSearch, leaveRoute } = wireHistory(store, site.routes);
 
   // --- State -> everything --------------------------------------------------
 
@@ -393,6 +398,9 @@ async function main() {
     }
     if (changed.has("focus") || changed.has("selectedDetour")) {
       writeHash(state, changed);
+    }
+    if (changed.has("saved")) {
+      writeSearch();
     }
     if (changed.has("focus")) {
       browseElement.hidden = state.focus !== null;
@@ -420,7 +428,7 @@ async function main() {
         listElement.scrollTop = 0; // "Near you" is at the top
       }
     }
-    if (["focus", "selectedDetour", "now"].some((key) => changed.has(key))) {
+    if (["focus", "selectedDetour", "now", "saved"].some((key) => changed.has(key))) {
       renderFocus(state);
     }
     if (changed.has("now")) {

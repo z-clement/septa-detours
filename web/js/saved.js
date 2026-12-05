@@ -56,6 +56,24 @@ export function formatSaved(search, saved, routes) {
 }
 
 /**
+ * The query string to write for `saved`, or null when `search` already
+ * names exactly those routes, so a bookmark the rider hasn't changed
+ * keeps its own spelling and order ("?routes=l1,47").
+ *
+ * @param {string} search the current `location.search`
+ * @param {Set<string>} saved route keys
+ * @param {object[]} routes routes.json
+ * @returns {string | null} as `formatSaved`, or null for no change
+ */
+export function updatedSearch(search, saved, routes) {
+  const named = parseSaved(search, routes);
+  if (named.size === saved.size && [...saved].every((key) => named.has(key))) {
+    return null;
+  }
+  return formatSaved(search, saved, routes);
+}
+
+/**
  * The routes the list starts from: the saved ones while they filter it
  * (some are saved and the rider hasn't pressed "Show all"), else all.
  *

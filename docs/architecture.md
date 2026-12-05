@@ -178,7 +178,7 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
 - `main.js` wires everything; `data.js` fetches and checks the contract;
   `mapview.js` is the only module that uses MapLibre; `sidebar.js` and
   `dom.js` build the sidebar; `sheetview.js` (the mobile sheet),
-  `history.js` (the URL hash and Back) and `freshness.js` (the data's
+  `history.js` (the URL and Back) and `freshness.js` (the data's
   age) wire their parts. `format`, `routes`, `detours`, `state`, `sheet`,
   `near`, `geo`, `saved` and `share` are pure and tested with
   `node --test`.
@@ -189,8 +189,13 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
 - Saved routes live in the query string, by short name
   (`?routes=21,47,L1`; `saved.js`), so a bookmark opens on just those.
   The query string, not the hash: it stays put while routes open and
-  close. They filter the sidebar's list only, not the map; "Show all"
-  lifts the filter for the visit without changing the URL.
+  close. The route panel's Save button rewrites it in place, so the
+  address bar is always the link to bookmark; saves aren't history, so
+  Back to an older entry keeps them, and Share leaves them out. They
+  filter the sidebar's list only, not the map, and only from a link
+  that has them: routes saved during a visit don't shrink the list
+  being picked from. "Show all" lifts the filter for the visit without
+  changing the URL.
 - The map draws only detours in effect now, by their dates and daily
   hours in Philadelphia time, refreshed every minute. Upcoming and ended
   detours stay in the route's panel. Below zoom 13 each route gets one

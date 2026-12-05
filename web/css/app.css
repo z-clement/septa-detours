@@ -571,6 +571,7 @@ body {
   .chip,
   .panel-header .back,
   .panel-header .whole-route,
+  .panel-header .save,
   .panel-header .share,
   .near-more {
     min-height: 36px;
@@ -807,10 +808,17 @@ body {
   padding: 8px 12px;
   border-bottom: 1px solid var(--color-border);
 }
+/* The tools go under Back when they don't fit beside it; a label never
+   breaks inside its button. */
 .panel-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+}
+.panel-actions button {
+  white-space: nowrap;
 }
 .panel-tools {
   display: flex;
@@ -819,6 +827,7 @@ body {
 /* The page's buttons (the route panel's, "Show N more", Reload): one
    look, white with an accent label. */
 .panel-header .whole-route,
+.panel-header .save,
 .panel-header .share,
 .near-more,
 #update button {
@@ -834,10 +843,16 @@ body {
   cursor: pointer;
 }
 .panel-header .whole-route:hover,
+.panel-header .save:hover,
 .panel-header .share:hover,
 .near-more:hover,
 #update button:hover {
   background: var(--color-hover);
+}
+/* A saved route: the chips' "on" look. */
+.panel-header .save[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 .panel-header .back {
   padding: 2px 0;

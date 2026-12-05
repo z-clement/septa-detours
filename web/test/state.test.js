@@ -38,11 +38,35 @@ test("createState starts on the overview with every mode on", () => {
       now: NOW,
       location: null,
       saved: [],
-      showAll: false,
+      showAll: true,
       sheet: HALF,
     },
   );
   assert.ok(Object.isFrozen(state));
+});
+
+test("createState: saved routes filter the list; none saved shows all", () => {
+  assert.equal(createState({ modes: MODES, now: NOW, saved: ["bus-21"] }).get().showAll, false);
+  assert.equal(createState({ modes: MODES, now: NOW, saved: [] }).get().showAll, true);
+});
+
+test("toggleSaved adds and removes a route with a new Set each time", () => {
+  const { store, calls } = recorded();
+  const before = store.get().saved;
+  store.toggleSaved("bus-47");
+  store.toggleSaved("bus-21");
+  store.toggleSaved("bus-47");
+  assert.deepEqual(
+    calls.map(([keys, state]) => [keys, [...state.saved]]),
+    [
+      [["saved"], ["bus-47"]],
+      [["saved"], ["bus-47", "bus-21"]],
+      [["saved"], ["bus-21"]],
+    ],
+  );
+  assert.deepEqual([...before], []);
+  // Saving leaves the list as the rider is browsing it.
+  assert.equal(store.get().showAll, true);
 });
 
 test("createState copies the modes and saved routes it's given", () => {
@@ -56,15 +80,15 @@ test("createState copies the modes and saved routes it's given", () => {
 });
 
 test("setShowAll notifies showAll; the same value again notifies no one", () => {
-  const { store, calls } = recorded();
-  store.setShowAll(true);
-  store.setShowAll(true);
+  const { store, calls } = recorded(); // none saved: shows all
   store.setShowAll(false);
+  store.setShowAll(false);
+  store.setShowAll(true);
   assert.deepEqual(
     calls.map(([keys, state]) => [keys, state.showAll]),
     [
-      [["showAll"], true],
       [["showAll"], false],
+      [["showAll"], true],
     ],
   );
 });

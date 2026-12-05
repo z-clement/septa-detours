@@ -37,7 +37,8 @@ import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
  * @param {{modes: Iterable<string>, now: Date, saved?: Iterable<string>}} initial
  *   every mode starts on, and the saved routes (none by default) filter
  *   the list; no route focused, blank search, no location, the sheet at
- *   `SHEET_START`
+ *   `SHEET_START`. With none saved, `showAll` starts on: routes saved
+ *   during the visit don't shrink the list the rider is picking them from
  * @returns {{
  *   get: () => State,
  *   subscribe: (listener: (state: State, changed: Set<string>) => void) => () => void,
@@ -46,6 +47,7 @@ import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
  *   toggleMode: (mode: string) => void,
  *   setNow: (now: Date) => void,
  *   setLocation: (point: {lon: number, lat: number}) => void,
+ *   toggleSaved: (key: string) => void,
  *   setShowAll: (on: boolean) => void,
  *   cycleSheet: (viewportHeight: number) => void,
  *   raiseSheet: (atLeast: number) => void,
@@ -53,6 +55,7 @@ import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
  * }}
  */
 export function createState({ modes, now, saved = [] }) {
+  const savedSet = new Set(saved);
   let state = Object.freeze({
     focus: null,
     selectedDetour: null,
@@ -60,8 +63,8 @@ export function createState({ modes, now, saved = [] }) {
     modes: new Set(modes),
     now,
     location: null,
-    saved: new Set(saved),
-    showAll: false,
+    saved: savedSet,
+    showAll: savedSet.size === 0,
     sheet: SHEET_START,
   });
   const listeners = new Set();
@@ -129,6 +132,16 @@ export function createState({ modes, now, saved = [] }) {
       if (now === null || now.lon !== lon || now.lat !== lat) {
         update({ location: Object.freeze({ lon, lat }) });
       }
+    },
+    // The route panel's Save button: a new Set each time, like `modes`.
+    toggleSaved(key) {
+      const saved = new Set(state.saved);
+      if (saved.has(key)) {
+        saved.delete(key);
+      } else {
+        saved.add(key);
+      }
+      update({ saved });
     },
     // The saved routes' bar: every route, or back to the saved ones.
     setShowAll(on) {

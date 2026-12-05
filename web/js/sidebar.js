@@ -424,9 +424,11 @@ function detourCard(detour, directions, selected, originalOpen, now) {
  * @param {() => void} onBack
  * @param {() => void} onWholeRoute
  * @param {() => Promise<string | null>} onShare see `shareButton`
+ * @param {boolean} saved whether the route is saved
+ * @param {() => void} onSave saves or unsaves it
  * @returns {HTMLElement}
  */
-function panelHeader(route, detail, onBack, onWholeRoute, onShare) {
+function panelHeader(route, detail, onBack, onWholeRoute, onShare, saved, onSave) {
   const header = element("header", "panel-header");
   const back = element("button", "back", "\u2190 All routes");
   back.type = "button";
@@ -443,7 +445,7 @@ function panelHeader(route, detail, onBack, onWholeRoute, onShare) {
     whole.addEventListener("click", onWholeRoute);
     tools.append(whole);
   }
-  tools.append(shareButton(onShare));
+  tools.append(saveButton(saved, onSave), shareButton(onShare));
   actions.append(tools);
   // The panel's label (index.html's aria-labelledby), and where keyboard
   // focus lands when a route is focused (tabindex -1: focusable from
@@ -465,7 +467,31 @@ function panelHeader(route, detail, onBack, onWholeRoute, onShare) {
   if (!route.has_shapes) {
     header.append(element("p", "panel-note", "No map lines for this route."));
   }
+  if (saved) {
+    // The link is the only place saved routes are kept.
+    header.append(element("p", "panel-note", "Bookmark this page to keep your saved routes."));
+  }
   return header;
+}
+
+/**
+ * The route panel's Save toggle: a star, empty or filled, and
+ * `aria-pressed` for screen readers (the star is decoration).
+ *
+ * @param {boolean} saved
+ * @param {() => void} onSave
+ * @returns {HTMLButtonElement}
+ */
+function saveButton(saved, onSave) {
+  const button = element("button", "save");
+  button.type = "button";
+  button.dataset.focusId = "save";
+  button.setAttribute("aria-pressed", String(saved));
+  const star = element("span", undefined, saved ? "\u2605" : "\u2606");
+  star.setAttribute("aria-hidden", "true");
+  button.append(star, ` ${saved ? "Saved" : "Save"}`);
+  button.addEventListener("click", onSave);
+  return button;
 }
 
 /** How long the Share button shows what happened ("Link copied"). */
@@ -517,10 +543,12 @@ function shareButton(onShare) {
  * @param {() => void} view.onBack
  * @param {() => void} view.onWholeRoute show the whole route on the map
  * @param {() => Promise<string | null>} view.onShare share the page's link
+ * @param {boolean} view.saved whether the route is saved
+ * @param {() => void} view.onSave save or unsave the route
  */
 export function renderRoutePanel(
   container,
-  { route, detail, error, now, selectedDetour, onBack, onWholeRoute, onShare },
+  { route, detail, error, now, selectedDetour, onBack, onWholeRoute, onShare, saved, onSave },
 ) {
   const endedWasOpen =
     container.dataset.key === route.key &&
@@ -572,7 +600,10 @@ export function renderRoutePanel(
       body.append(group);
     }
   }
-  container.replaceChildren(panelHeader(route, detail, onBack, onWholeRoute, onShare), body);
+  container.replaceChildren(
+    panelHeader(route, detail, onBack, onWholeRoute, onShare, saved, onSave),
+    body,
+  );
   if (focusId !== undefined) {
     container
       .querySelector(`[data-focus-id="${CSS.escape(focusId)}"]`)

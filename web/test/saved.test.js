@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatSaved, parseSaved, savedFilter } from "../js/saved.js";
+import { formatSaved, parseSaved, savedFilter, updatedSearch } from "../js/saved.js";
 
 /** routes.json entries in catalog order (metro, trolley, bus, rail), with
  * just a key and short name. */
@@ -89,6 +89,27 @@ test("formatSaved: none saved drops the parameter, and an empty query is ''", ()
 test("formatSaved and parseSaved round-trip", () => {
   const saved = new Set(["bus-B1_OWL", "bus-T3", "bus-124", "rail-AIR"]);
   assert.deepEqual(keys(parseSaved(formatSaved("", saved, CATALOG), CATALOG)), [...saved]);
+});
+
+// --- updatedSearch ------------------------------------------------------------
+
+test("updatedSearch: null when the link already names the saved routes", () => {
+  const saved = new Set(["bus-L1", "bus-47"]);
+  // Its own case and order, and a name the catalog lacks: all left as typed.
+  assert.equal(updatedSearch("?routes=47,l1,15", saved, CATALOG), null);
+  assert.equal(updatedSearch("", new Set(), CATALOG), null);
+});
+
+test("updatedSearch: a route added, removed or swapped rewrites the list", () => {
+  const search = "?routes=47,l1";
+  assert.equal(
+    updatedSearch(search, new Set(["bus-L1", "bus-47", "bus-2"]), CATALOG),
+    "?routes=L1,2,47",
+  );
+  assert.equal(updatedSearch(search, new Set(["bus-47"]), CATALOG), "?routes=47");
+  // Same count, a different route.
+  assert.equal(updatedSearch(search, new Set(["bus-L1", "bus-21"]), CATALOG), "?routes=L1,21");
+  assert.equal(updatedSearch(search, new Set(), CATALOG), "");
 });
 
 // --- savedFilter --------------------------------------------------------------
