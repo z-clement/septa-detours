@@ -57,7 +57,7 @@ import {
   renderRouteList,
   renderRoutePanel,
 } from "./sidebar.js";
-import { formatSaved, parseSaved, savedFilter, savedOnly } from "./saved.js";
+import { formatSaved, initialSaved, savedFilter, savedOnly } from "./saved.js";
 import { share } from "./share.js";
 import { createState, toggledDetour } from "./state.js";
 
@@ -89,6 +89,42 @@ function showStatus(message) {
 function showError(err) {
   console.error(err);
   document.getElementById("error").textContent = loadErrorText(err);
+}
+
+/** Where the browser keeps the saved routes, as `formatSaved` writes them. */
+const SAVED_STORAGE_KEY = "septa-detours:saved";
+
+/**
+ * The saved routes the browser kept, or null: none kept, or storage
+ * blocked (private browsing, site data off), leaving the link their only
+ * home.
+ *
+ * @returns {string | null}
+ */
+function readStoredSaved() {
+  try {
+    return window.localStorage.getItem(SAVED_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keep the saved routes in the browser; "" (none saved) removes them.
+ * Blocked storage is skipped: the link still has them.
+ *
+ * @param {string} text `formatSaved`'s query string
+ */
+function storeSaved(text) {
+  try {
+    if (text === "") {
+      window.localStorage.removeItem(SAVED_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(SAVED_STORAGE_KEY, text);
+    }
+  } catch {
+    console.warn("Couldn't keep the saved routes in this browser");
+  }
 }
 
 /** Build the map, load the data, draw it, and wire up the page. */
@@ -132,8 +168,17 @@ async function main() {
   const store = createState({
     modes: modeOrder,
     now: new Date(),
-    saved: parseSaved(window.location.search, site.routes),
+    saved: initialSaved(window.location.search, readStoredSaved(), site.routes),
   });
+  // The browser keeps the last saved routes used, a bookmark's included,
+  // so a visit without the link opens on them.
+  const keepSaved = ({ saved }) => {
+    const text = formatSaved("", saved, site.routes);
+    if (text !== (readStoredSaved() ?? "")) {
+      storeSaved(text);
+    }
+  };
+  keepSaved(store.get());
   const showStale = wireFreshness(
     site.status,
     { stale: document.getElementById("stale"), update: document.getElementById("update") },
@@ -420,6 +465,7 @@ async function main() {
     }
     if (changed.has("saved")) {
       writeSearch();
+      keepSaved(state);
     }
     if (changed.has("saved") || changed.has("showAll")) {
       showSaved(state);

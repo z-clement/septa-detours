@@ -197,6 +197,10 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
   drawn whether saved or not), and only from a link that has them:
   routes saved during a visit don't shrink the list being picked from.
   "Show all" lifts the filter for the visit without changing the URL.
+  `localStorage` keeps the last set used, in the same form: a link
+  with `?routes=` wins (and is kept), a visit without one opens on the
+  kept set and writes it into the address bar. Blocked storage leaves
+  the link as the only copy.
 - The map draws only detours in effect now, by their dates and daily
   hours in Philadelphia time, refreshed every minute. Upcoming and ended
   detours stay in the route's panel. Below zoom 13 each route gets one

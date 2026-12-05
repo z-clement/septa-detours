@@ -49,6 +49,11 @@ refused it before) and when you tap the locate button, to list the
 routes near you. It's used only in your browser: the site is static
 files, with no server to send it to, and the page doesn't store it.
 
+**Saved routes** (the stars) are kept in the page's link
+(`?routes=21,47`), so a bookmark opens on them, and in your browser's
+storage, so the page opens on them without the link too. Neither leaves
+your device.
+
 **A wrong map is worse than an incomplete one.** A notice that can't be
 read without guessing (an unclear location, streets that don't meet, a
 step that doesn't parse) is still listed, but isn't drawn. About two

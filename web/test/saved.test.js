@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
   formatSaved,
+  initialSaved,
   parseSaved,
   savedFilter,
   savedOnly,
@@ -67,6 +68,26 @@ test("parseSaved: no parameter, an empty one, or no query saves nothing", () => 
 
 test("parseSaved: the leading '?' is optional, other parameters ignored", () => {
   assert.deepEqual(keys(parseSaved("x=1&routes=47", CATALOG)), ["bus-47"]);
+});
+
+// --- initialSaved -------------------------------------------------------------
+
+test("initialSaved: the link's routes win over the stored ones", () => {
+  assert.deepEqual(keys(initialSaved("?routes=47", "?routes=21,L1", CATALOG)), ["bus-47"]);
+});
+
+test("initialSaved: a link that names none means none, not the stored", () => {
+  assert.deepEqual(keys(initialSaved("?routes=", "?routes=21", CATALOG)), []);
+});
+
+test("initialSaved: without the parameter, the stored routes", () => {
+  assert.deepEqual(keys(initialSaved("", "?routes=21,L1", CATALOG)), ["bus-L1", "bus-21"]);
+  assert.deepEqual(keys(initialSaved("?x=1", "?routes=AIR", CATALOG)), ["rail-AIR"]);
+});
+
+test("initialSaved: nothing stored (or storage blocked) is none", () => {
+  assert.deepEqual(keys(initialSaved("", null, CATALOG)), []);
+  assert.deepEqual(keys(initialSaved("", "", CATALOG)), []);
 });
 
 // --- formatSaved --------------------------------------------------------------

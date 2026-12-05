@@ -1,6 +1,8 @@
 // Saved routes: a rider's own routes, kept in the URL's query string
-// (`?routes=21,47,L1`), so a bookmark opens on just those. The query
-// string, not the hash: the hash changes with every route opened.
+// (`?routes=21,47,L1`), so a bookmark opens on just those, and in the
+// browser's storage in the same form, so a visit without the link (a
+// home screen icon) has them too. The query string, not the hash: the
+// hash changes with every route opened.
 //
 // PURE: no DOM, no `location` (main.js reads and writes the URL).
 
@@ -27,6 +29,24 @@ export function parseSaved(search, routes) {
   return new Set(
     routes.filter((route) => names.has(route.short_name.toLowerCase())).map((r) => r.key),
   );
+}
+
+/**
+ * The saved routes on load: the link's when it has the parameter (even
+ * empty: a link that says none means none), else the ones stored in the
+ * browser.
+ *
+ * @param {string} search `location.search`
+ * @param {string | null} stored what `formatSaved` wrote to storage, or
+ *   null when there's nothing (or storage is blocked)
+ * @param {object[]} routes routes.json
+ * @returns {Set<string>} keys, in catalog order
+ */
+export function initialSaved(search, stored, routes) {
+  if (new URLSearchParams(search).has(SAVED_PARAM)) {
+    return parseSaved(search, routes);
+  }
+  return parseSaved(stored ?? "", routes);
 }
 
 /**

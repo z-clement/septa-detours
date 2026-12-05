@@ -487,8 +487,10 @@ function panelHeader(route, detail, onBack, onWholeRoute, onShare, saved, onSave
     header.append(element("p", "panel-note", "No map lines for this route."));
   }
   if (saved) {
-    // The link is the only place saved routes are kept.
-    header.append(element("p", "panel-note", "Bookmark this page to keep your saved routes."));
+    // Where it's kept, and that the link carries it to another browser.
+    header.append(
+      element("p", "panel-note", "Saved in this browser. This page's link has your saved routes too."),
+    );
   }
   return header;
 }
