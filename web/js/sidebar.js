@@ -17,6 +17,7 @@ import {
   modesSummary,
   rejoinText,
   routeLabel,
+  savedText,
   stepText,
   timingHeading,
   timingSummary,
@@ -270,6 +271,33 @@ export function createModeChips(container, modeOrder, onToggle) {
     for (const { mode, chip } of chips) {
       chip.setAttribute("aria-pressed", String(on.has(mode)));
       chip.classList.toggle("unavailable", !available.has(mode));
+    }
+  };
+}
+
+/**
+ * Build the saved routes' bar once; returns the function that updates it.
+ *
+ * A line saying what the list shows and a button switching between the
+ * saved routes and all of them (`savedText`). Hidden while none are saved.
+ * Updated, not rebuilt, so the button keeps keyboard focus when pressed.
+ *
+ * @param {HTMLElement} container
+ * @param {() => void} onToggle called when the button is pressed
+ * @returns {(count: number, showAll: boolean) => void}
+ */
+export function createSavedBar(container, onToggle) {
+  const text = element("span", "saved-text");
+  const button = element("button", "saved-toggle");
+  button.type = "button";
+  button.addEventListener("click", onToggle);
+  container.replaceChildren(text, button);
+  return (count, showAll) => {
+    container.hidden = count === 0;
+    if (count > 0) {
+      const said = savedText(count, showAll);
+      text.textContent = said.text;
+      button.textContent = said.button;
     }
   };
 }

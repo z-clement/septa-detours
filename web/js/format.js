@@ -102,6 +102,22 @@ export function modesSummary(onCount, total) {
 }
 
 /**
+ * The saved routes' bar above the list: what it shows, and its button,
+ * which switches between the saved routes and all of them.
+ *
+ * @param {number} count saved routes (at least one: no bar without)
+ * @param {boolean} showAll whether the list shows every route
+ * @returns {{text: string, button: string}} e.g. "Showing 3 saved routes"
+ *   and "Show all"
+ */
+export function savedText(count, showAll) {
+  const routes = plural(count, "saved route");
+  return showAll
+    ? { text: "Showing all routes", button: `Show ${routes}` }
+    : { text: `Showing ${routes}`, button: "Show all" };
+}
+
+/**
  * "Route 21 Chestnut-Walnut", or "Route K" when there's no long name.
  *
  * @param {object} route a routes.json entry

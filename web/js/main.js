@@ -53,9 +53,11 @@ import {
   NEAR_SHOWN,
   createModeChips,
   createModesButton,
+  createSavedBar,
   renderRouteList,
   renderRoutePanel,
 } from "./sidebar.js";
+import { parseSaved, savedFilter } from "./saved.js";
 import { share } from "./share.js";
 import { createState, toggledDetour } from "./state.js";
 
@@ -127,7 +129,11 @@ async function main() {
   // The catalog's mode order (as the export wrote it), for the chips and
   // the list's groups: search ranking must not reorder the groups.
   const modeOrder = groupByMode(site.routes).map((group) => group.mode);
-  const store = createState({ modes: modeOrder, now: new Date() });
+  const store = createState({
+    modes: modeOrder,
+    now: new Date(),
+    saved: parseSaved(window.location.search, site.routes),
+  });
   const showStale = wireFreshness(
     site.status,
     { stale: document.getElementById("stale"), update: document.getElementById("update") },
@@ -194,19 +200,27 @@ async function main() {
     document.getElementById("mode-chips"),
     () => store.raiseSheet(SHEET_STOPS.half),
   );
+  const updateSavedBar = createSavedBar(document.getElementById("saved-bar"), () =>
+    store.setShowAll(!store.get().showAll),
+  );
   const nearFor = nearCache(site.network);
   // Whether "Show N more" was pressed; a new location starts short again.
   let nearAll = false;
-  const renderList = ({ search, modes, now, location }) => {
+  const renderList = ({ search, modes, now, location, saved, showAll }) => {
+    updateSavedBar(saved.size, showAll);
+    // The saved routes, while they filter the list, are all it searches.
+    const pool = savedFilter(site.routes, saved, showAll);
     // A chip is greyed when the search alone has none of its mode (the
     // other chips don't count, or switching one off would grey it).
-    const searched = searchRoutes(site.routes, search);
+    const searched = searchRoutes(pool, search);
     updateChips(modes, new Set(searched.map((route) => route.mode)));
     updateModesButton(modes.size, modeOrder.length);
-    // "Not on the map" only in the unfiltered list: its detours
-    // have no mode, and a search for "21" shouldn't end with route L's.
-    const filtered = search.trim() !== "" || modes.size < modeOrder.length;
-    const shown = visibleRoutes(site.routes, search, modes);
+    // "Not on the map" only in the unfiltered list: its detours have no
+    // mode, and a search for "21" (or saved routes) shouldn't end with
+    // route L's.
+    const filtered =
+      search.trim() !== "" || modes.size < modeOrder.length || pool !== site.routes;
+    const shown = visibleRoutes(pool, search, modes);
     renderRouteList(listElement, {
       routes: shown,
       near: location === null ? null : nearbyRows(nearFor(location), shown),
@@ -394,7 +408,9 @@ async function main() {
     // The list only while it's shown; returning to it redraws it.
     if (
       state.focus === null &&
-      ["focus", "search", "modes", "now", "location"].some((key) => changed.has(key))
+      ["focus", "search", "modes", "now", "location", "saved", "showAll"].some((key) =>
+        changed.has(key),
+      )
     ) {
       if (changed.has("location")) {
         nearAll = false;

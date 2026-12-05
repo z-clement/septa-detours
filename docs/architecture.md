@@ -180,11 +180,17 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
   `dom.js` build the sidebar; `sheetview.js` (the mobile sheet),
   `history.js` (the URL hash and Back) and `freshness.js` (the data's
   age) wire their parts. `format`, `routes`, `detours`, `state`, `sheet`,
-  `near`, `geo` and `share` are pure and tested with `node --test`.
+  `near`, `geo`, `saved` and `share` are pure and tested with
+  `node --test`.
 - One store (`state.js`) holds the focused route, the selected detour,
   search, modes, the sheet and the clock; the URL hash mirrors the focus
   (`#route=bus-21&detour=<source_key>`), so links can be shared, and Back
   closes a route the page opened.
+- Saved routes live in the query string, by short name
+  (`?routes=21,47,L1`; `saved.js`), so a bookmark opens on just those.
+  The query string, not the hash: it stays put while routes open and
+  close. They filter the sidebar's list only, not the map; "Show all"
+  lifts the filter for the visit without changing the URL.
 - The map draws only detours in effect now, by their dates and daily
   hours in Philadelphia time, refreshed every minute. Upcoming and ended
   detours stay in the route's panel. Below zoom 13 each route gets one

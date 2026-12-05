@@ -29,17 +29,44 @@ function recorded() {
 test("createState starts on the overview with every mode on", () => {
   const state = createState({ modes: MODES, now: NOW }).get();
   assert.deepEqual(
-    { ...state, modes: [...state.modes] },
-    { focus: null, selectedDetour: null, search: "", modes: MODES, now: NOW, location: null, sheet: HALF },
+    { ...state, modes: [...state.modes], saved: [...state.saved] },
+    {
+      focus: null,
+      selectedDetour: null,
+      search: "",
+      modes: MODES,
+      now: NOW,
+      location: null,
+      saved: [],
+      showAll: false,
+      sheet: HALF,
+    },
   );
   assert.ok(Object.isFrozen(state));
 });
 
-test("createState copies the modes it's given", () => {
+test("createState copies the modes and saved routes it's given", () => {
   const modes = new Set(MODES);
-  const store = createState({ modes, now: NOW });
+  const saved = new Set(["bus-21", "bus-47"]);
+  const store = createState({ modes, now: NOW, saved });
   modes.delete("bus");
+  saved.delete("bus-21");
   assert.ok(store.get().modes.has("bus"));
+  assert.deepEqual([...store.get().saved], ["bus-21", "bus-47"]);
+});
+
+test("setShowAll notifies showAll; the same value again notifies no one", () => {
+  const { store, calls } = recorded();
+  store.setShowAll(true);
+  store.setShowAll(true);
+  store.setShowAll(false);
+  assert.deepEqual(
+    calls.map(([keys, state]) => [keys, state.showAll]),
+    [
+      [["showAll"], true],
+      [["showAll"], false],
+    ],
+  );
 });
 
 test("focus sets the route and the detour, and notifies both keys", () => {

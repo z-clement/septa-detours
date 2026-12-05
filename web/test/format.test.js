@@ -24,6 +24,7 @@ import {
   plural,
   rejoinText,
   routeLabel,
+  savedText,
   shareData,
   STALE_AFTER_MS,
   loadErrorText,
@@ -232,6 +233,20 @@ test("modeLabel: an unknown mode shows as itself", () => {
   assert.equal(modeLabel("ferry"), "ferry");
   // Not an Object method found through the prototype chain.
   assert.equal(modeLabel("toString"), "toString");
+});
+
+// --- savedText ---------------------------------------------------------------
+
+test("savedText: the saved routes, or all of them, with the button to switch", () => {
+  assert.deepEqual(savedText(3, false), {
+    text: "Showing 3 saved routes",
+    button: "Show all",
+  });
+  assert.deepEqual(savedText(3, true), {
+    text: "Showing all routes",
+    button: "Show 3 saved routes",
+  });
+  assert.deepEqual(savedText(1, false), { text: "Showing 1 saved route", button: "Show all" });
 });
 
 // --- modesSummary ------------------------------------------------------------

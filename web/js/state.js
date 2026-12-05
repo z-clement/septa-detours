@@ -17,6 +17,9 @@ import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
  * @property {Date} now the time detour timing is computed at
  * @property {{lon: number, lat: number} | null} location where the rider
  *   is, once they've asked (the locate button); null until then
+ * @property {ReadonlySet<string>} saved the saved routes' keys (saved.js)
+ * @property {boolean} showAll the list shows every route, not only the
+ *   saved ones
  * @property {number} sheet the mobile bottom sheet's height, a fraction of
  *   the viewport's (sheet.js); kept on wide screens too, where it does
  *   nothing
@@ -31,8 +34,10 @@ import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
  * new state and the set of keys that changed; an action that changes
  * nothing notifies no one.
  *
- * @param {{modes: Iterable<string>, now: Date}} initial every mode starts on;
- *   no route focused, blank search, no location, the sheet at `SHEET_START`
+ * @param {{modes: Iterable<string>, now: Date, saved?: Iterable<string>}} initial
+ *   every mode starts on, and the saved routes (none by default) filter
+ *   the list; no route focused, blank search, no location, the sheet at
+ *   `SHEET_START`
  * @returns {{
  *   get: () => State,
  *   subscribe: (listener: (state: State, changed: Set<string>) => void) => () => void,
@@ -41,12 +46,13 @@ import { SHEET_START, SHEET_STOPS, nextStop } from "./sheet.js";
  *   toggleMode: (mode: string) => void,
  *   setNow: (now: Date) => void,
  *   setLocation: (point: {lon: number, lat: number}) => void,
+ *   setShowAll: (on: boolean) => void,
  *   cycleSheet: (viewportHeight: number) => void,
  *   raiseSheet: (atLeast: number) => void,
  *   setSheet: (fraction: number) => void,
  * }}
  */
-export function createState({ modes, now }) {
+export function createState({ modes, now, saved = [] }) {
   let state = Object.freeze({
     focus: null,
     selectedDetour: null,
@@ -54,6 +60,8 @@ export function createState({ modes, now }) {
     modes: new Set(modes),
     now,
     location: null,
+    saved: new Set(saved),
+    showAll: false,
     sheet: SHEET_START,
   });
   const listeners = new Set();
@@ -121,6 +129,10 @@ export function createState({ modes, now }) {
       if (now === null || now.lon !== lon || now.lat !== lat) {
         update({ location: Object.freeze({ lon, lat }) });
       }
+    },
+    // The saved routes' bar: every route, or back to the saved ones.
+    setShowAll(on) {
+      update({ showAll: on });
     },
     // The sheet's handle: the next stop up (sheet.js's `nextStop`, which
     // compares in pixels, hence the viewport).

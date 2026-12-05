@@ -290,6 +290,32 @@ body {
   background: var(--color-surface);
 }
 
+/* The saved routes' bar: what the list shows, and a link-like button to
+   switch, on the accent's soft tint so a filtered list is never mistaken
+   for the whole network. */
+#saved-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-accent-soft);
+  font-size: var(--text-sm);
+}
+.saved-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* The scrolling part. `min-height: 0` lets a flex item shrink below its
    content's height; without it the list grows past the window instead
    of scrolling. */
