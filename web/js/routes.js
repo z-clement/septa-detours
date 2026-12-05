@@ -72,9 +72,11 @@ export function timingCounts(route, now) {
 /**
  * The sidebar's "Detoured now": routes with at least one active detour.
  *
- * Most active detours first; ties keep catalog order (`sort` is stable).
- * Routes whose detours are all resting, upcoming, ended or unknown aren't here;
- * they're still in their mode's group with their counts.
+ * In the order given (the catalog's: by mode, then route number), so a
+ * rider scanning for their route finds it where the mode groups below
+ * would put it. Routes whose detours are all resting, upcoming, ended or
+ * unknown aren't here; they're still in their mode's group with their
+ * counts.
  *
  * @param {object[]} routes routes.json
  * @param {Date} now
@@ -83,8 +85,7 @@ export function timingCounts(route, now) {
 export function detouredNow(routes, now) {
   return routes
     .map((route) => ({ route, active: timingCounts(route, now).active }))
-    .filter((row) => row.active > 0)
-    .sort((a, b) => b.active - a.active);
+    .filter((row) => row.active > 0);
 }
 
 /**

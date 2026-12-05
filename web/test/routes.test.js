@@ -141,19 +141,20 @@ test("timingCounts: depends on now", () => {
   assert.equal(timingCounts(windowed("bus-2", ROUTE_2_WINDOWS), atSnapshot).active, 3);
 });
 
-test("detouredNow: most active first, ties in catalog order, inactive left out", () => {
-  // Catalog order, deliberately not alphabetical by key.
-  const bus64 = windowed("bus-64", [ACTIVE, UPCOMING]); // 1 active
+test("detouredNow: catalog order, not by count, inactive left out", () => {
+  // Catalog order (numbers by value, not as text: 108 after 64), with the
+  // most active route last, so a sort by count shows.
   const bus2 = windowed("bus-2", ROUTE_2_WINDOWS); // 2 active
   const bus19 = windowed("bus-19", [UPCOMING, ENDED, UNKNOWN]); // none active
   const bus21 = windowed("bus-21", []);
+  const bus64 = windowed("bus-64", [ACTIVE, UPCOMING]); // 1 active
   const bus108 = windowed("bus-108", [ENDED, ACTIVE]); // 1 active
   const rail = windowed("rail-AIR", [ACTIVE, ACTIVE, ACTIVE]); // 3 active
-  assert.deepEqual(detouredNow([bus64, bus2, bus19, bus21, bus108, rail], NOW), [
-    { route: rail, active: 3 },
+  assert.deepEqual(detouredNow([bus2, bus19, bus21, bus64, bus108, rail], NOW), [
     { route: bus2, active: 2 },
     { route: bus64, active: 1 },
     { route: bus108, active: 1 },
+    { route: rail, active: 3 },
   ]);
 });
 
