@@ -141,6 +141,15 @@ snapshots`).
   inset when installed) isn't confirmed on a phone yet. If it works,
   decide what the band shows (the site name?) and leave room for it in
   the map's fit padding.
+- **Saved routes on a real phone** (only emulated so far): that a
+  home-screen install opens on them. iOS may keep an installed app's
+  storage apart from Safari's, so routes saved in Safari would need
+  saving again inside the app; if so, say so where the stars are.
+- **Saved routes, small gaps.** A saved route with no detours shows on
+  the filtered map only as the faint network line, easy to miss. The
+  "saved in this browser" note shows only on a route's panel, not when
+  starring from the list. Each row's star is its own Tab stop, doubling
+  the list's stops (a roving tabindex would fix it).
 - **The search placeholder is cut off on phones** beside "Modes · 4"
   ("Search routes: 21, Market, o").
 - **New layers**: stops, live vehicles, rail status, each fed by a new

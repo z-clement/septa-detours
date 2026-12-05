@@ -183,24 +183,25 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
   `near`, `geo`, `saved` and `share` are pure and tested with
   `node --test`.
 - One store (`state.js`) holds the focused route, the selected detour,
-  search, modes, the sheet and the clock; the URL hash mirrors the focus
+  search, modes, the rider's location, the saved routes, the sheet and
+  the clock; the URL hash mirrors the focus
   (`#route=bus-21&detour=<source_key>`), so links can be shared, and Back
   closes a route the page opened.
-- Saved routes live in the query string, by short name
-  (`?routes=21,47,L1`; `saved.js`), so a bookmark opens on just those.
-  The query string, not the hash: it stays put while routes open and
+- Saved routes (`saved.js`) live in the query string, by short name
+  (`?routes=21,47,L1`), so a bookmark opens on just those; the query
+  string, not the hash, because it stays put while routes open and
   close. The list's stars and the route panel's Save button rewrite it
-  in place, so the
-  address bar is always the link to bookmark; saves aren't history, so
-  Back to an older entry keeps them, and Share leaves them out. They
-  filter the list and the overview map (`savedOnly`; an open route is
-  drawn whether saved or not), and only from a link that has them:
-  routes saved during a visit don't shrink the list being picked from.
-  "Show all" lifts the filter for the visit without changing the URL.
-  `localStorage` keeps the last set used, in the same form: a link
-  with `?routes=` wins (and is kept), a visit without one opens on the
-  kept set and writes it into the address bar. Blocked storage leaves
-  the link as the only copy.
+  in place, so the address bar is always the link to bookmark. Saves
+  aren't history: Back to an older entry keeps them, and Share leaves
+  them out. `localStorage` keeps the last set used, in the same form: a
+  link with `?routes=` wins (and is kept); a visit without one opens on
+  the kept set and writes it into the address bar. Blocked storage
+  leaves the link as the only copy.
+- Saved routes on load filter the list and the overview map
+  (`savedOnly`; an open route is drawn whether saved or not). Routes
+  saved during a visit that started with none don't, so the list being
+  picked from doesn't shrink. "Show all" lifts the filter for the visit
+  without changing the URL.
 - The map draws only detours in effect now, by their dates and daily
   hours in Philadelphia time, refreshed every minute. Upcoming and ended
   detours stay in the route's panel. Below zoom 13 each route gets one
