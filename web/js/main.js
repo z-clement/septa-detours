@@ -57,7 +57,7 @@ import {
   renderRouteList,
   renderRoutePanel,
 } from "./sidebar.js";
-import { formatSaved, parseSaved, savedFilter } from "./saved.js";
+import { formatSaved, parseSaved, savedFilter, savedOnly } from "./saved.js";
 import { share } from "./share.js";
 import { createState, toggledDetour } from "./state.js";
 
@@ -101,7 +101,7 @@ async function main() {
   const routesByKey = new Map(site.routes.map((route) => [route.key, route]));
   const loadDetail = routeDetailLoader(site.status.generated_at);
 
-  const { showFocus, setInEffect, setMarkers, setHoveredDot, setSelectedDot } =
+  const { showFocus, setInEffect, setSavedRoutes, setMarkers, setHoveredDot, setSelectedDot } =
     addOverviewLayers(map, site);
   // The locate button: the location goes to the store (the "Near you"
   // group reads it), and the camera, clear of the sheet. One found on load
@@ -148,20 +148,31 @@ async function main() {
     ...site.paths.features,
   ];
   // The map key follows what's drawn: "Stop closed" only when a closed
-  // stop is, so it's redone when the focus or the clock changes it.
+  // stop is, so it's redone when the focus, the saved routes or the clock
+  // changes it.
   let effectKeys = new Set();
-  const updateLegend = (focus) => {
+  const updateLegend = ({ focus, saved, showAll }) => {
     showLegendFor(
       focus === null ? null : routesByKey.get(focus),
-      showsClosure(site.starts.features, effectKeys, focus),
+      showsClosure(
+        site.starts.features,
+        effectKeys,
+        focus === null ? savedOnly(saved, showAll) : new Set([focus]),
+      ),
     );
   };
   const showInEffect = (now) => {
     effectKeys = inEffectKeys(detourFeatures, now);
     setInEffect(effectKeys);
     setMarkers(routeMarkers(site.starts.features, effectKeys, site.routes));
-    updateLegend(store.get().focus);
+    updateLegend(store.get());
   };
+  // The overview draws only the saved routes while they filter the list.
+  const showSaved = (state) => {
+    setSavedRoutes(savedOnly(state.saved, state.showAll));
+    updateLegend(state);
+  };
+  showSaved(store.get());
   showInEffect(store.get().now);
 
   // --- The mobile sheet -----------------------------------------------------
@@ -176,10 +187,12 @@ async function main() {
     narrow: NARROW,
   });
 
-  // Zoom to the detoured routes; with none, to the whole network. No
-  // bounds at all (no shapes) leaves the map on Philadelphia. Before the
-  // hash is read, so a shared route link then moves on to its route.
-  const bounds = routesBounds(detouredRoutes(site.routes)) ?? routesBounds(site.routes);
+  // Zoom to the detoured routes (of the saved ones, while they filter);
+  // with none, to all those routes. No bounds at all (no shapes) leaves
+  // the map on Philadelphia. Before the hash is read, so a shared route
+  // link then moves on to its route.
+  const listed = savedFilter(site.routes, store.get().saved, store.get().showAll);
+  const bounds = routesBounds(detouredRoutes(listed)) ?? routesBounds(listed);
   if (bounds !== null) {
     map.fitBounds(bounds, { padding: fitPadding(coverBottom()), duration: 0 });
   }
@@ -402,12 +415,15 @@ async function main() {
     if (changed.has("saved")) {
       writeSearch();
     }
+    if (changed.has("saved") || changed.has("showAll")) {
+      showSaved(state);
+    }
     if (changed.has("focus")) {
       browseElement.hidden = state.focus !== null;
       panelElement.hidden = state.focus === null;
       // The hovered card is gone (removed cards fire no mouseleave).
       setHoveredDot(null);
-      updateLegend(state.focus);
+      updateLegend(state);
       if (state.focus !== null) {
         // The camera moves when the detail arrives (frameFocus).
         startLoading(state.focus);

@@ -74,17 +74,27 @@ export function updatedSearch(search, saved, routes) {
 }
 
 /**
+ * The saved routes' keys while they filter the list and the map (some are
+ * saved and the rider hasn't pressed "Show all"), else null.
+ *
+ * @param {Set<string>} saved route keys
+ * @param {boolean} showAll
+ * @returns {Set<string> | null}
+ */
+export function savedOnly(saved, showAll) {
+  return saved.size === 0 || showAll ? null : saved;
+}
+
+/**
  * The routes the list starts from: the saved ones while they filter it
- * (some are saved and the rider hasn't pressed "Show all"), else all.
+ * (`savedOnly`), else all.
  *
  * @param {object[]} routes routes.json
  * @param {Set<string>} saved route keys
  * @param {boolean} showAll
- * @returns {object[]} in the order given
+ * @returns {object[]} in the order given; `routes` itself when not filtering
  */
 export function savedFilter(routes, saved, showAll) {
-  if (saved.size === 0 || showAll) {
-    return routes;
-  }
-  return routes.filter((route) => saved.has(route.key));
+  const only = savedOnly(saved, showAll);
+  return only === null ? routes : routes.filter((route) => only.has(route.key));
 }

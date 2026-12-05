@@ -411,7 +411,7 @@ test("groupByTiming: off-hours detours get their own group, after In effect", ()
   ]);
 });
 
-test("showsClosure: a closure in effect, on the focused route if any", () => {
+test("showsClosure: a closure in effect, on a route drawn", () => {
   const start = (key, sourceKey, kind) => ({ properties: { key, source_key: sourceKey, kind } });
   const features = [
     start("bus-64", "a", "detour"),
@@ -419,12 +419,16 @@ test("showsClosure: a closure in effect, on the focused route if any", () => {
     start("bus-2", "c", "stop_closure"),
   ];
   const all = new Set(["a", "b", "c"]);
+  const routes = (...keys) => new Set(keys);
   assert.equal(showsClosure(features, all, null), true);
-  assert.equal(showsClosure(features, all, "bus-64"), true);
-  assert.equal(showsClosure(features, all, "bus-21"), false); // none on it
+  assert.equal(showsClosure(features, all, routes("bus-64")), true);
+  assert.equal(showsClosure(features, all, routes("bus-21")), false); // none on it
+  // Saved routes: drawn when any of them has one.
+  assert.equal(showsClosure(features, all, routes("bus-21", "bus-2")), true);
+  assert.equal(showsClosure(features, all, routes()), false);
   // Not in effect: not drawn.
   assert.equal(showsClosure(features, new Set(["a"]), null), false);
-  assert.equal(showsClosure(features, new Set(["a", "c"]), "bus-64"), false);
-  assert.equal(showsClosure(features, new Set(["c"]), "bus-2"), true);
+  assert.equal(showsClosure(features, new Set(["a", "c"]), routes("bus-64")), false);
+  assert.equal(showsClosure(features, new Set(["c"]), routes("bus-2")), true);
   assert.equal(showsClosure([], all, null), false);
 });

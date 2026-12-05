@@ -184,6 +184,7 @@ export function createMap(container) {
  * @returns {{
  *   showFocus: (focus: {key: string, detail: object | null, rejoins: object | null} | null) => void,
  *   setInEffect: (keys: Set<string>) => void,
+ *   setSavedRoutes: (keys: Set<string> | null) => void,
  *   setMarkers: (markers: object) => void,
  *   setHoveredDot: (sourceKey: string | null) => void,
  *   setSelectedDot: (sourceKey: string | null) => void,
@@ -564,9 +565,25 @@ export function addOverviewLayers(map, site) {
 
   // The focused route's filter, or null on the overview.
   let only = null;
-  /** Detour layers: in effect, and on the focused route if one is. */
-  function applyDetourFilters() {
-    const filter = only === null ? inEffect : ["all", only, inEffect];
+  // The saved routes' filter while they filter the overview, or null.
+  let saved = null;
+  /**
+   * Which routes the layers draw. Focused: that route's lines and
+   * detours (saved or not). The overview: the saved routes' lines,
+   * detours and markers while they filter it, else every route's.
+   * Detour layers draw only detours in effect.
+   */
+  function applyFilters() {
+    const routes = only ?? saved;
+    map.setFilter(NETWORK_LAYER, only === null ? saved : null);
+    map.setFilter(
+      DETOURED_LAYER,
+      only ?? (saved === null ? detouredFilter : ["all", saved, detouredFilter]),
+    );
+    for (const layer of [MARKER_LAYER, MARKER_LABEL_LAYER]) {
+      map.setFilter(layer, saved);
+    }
+    const filter = routes === null ? inEffect : ["all", routes, inEffect];
     for (const layer of [
       STARTS_LAYER,
       CLOSURES_LAYER,
@@ -602,7 +619,6 @@ export function addOverviewLayers(map, site) {
       "line-opacity",
       focus === null ? NETWORK_OPACITY : NETWORK_OPACITY_FOCUSED,
     );
-    map.setFilter(DETOURED_LAYER, only ?? detouredFilter);
     map.setPaintProperty(
       DETOURED_LAYER,
       "line-color",
@@ -615,7 +631,7 @@ export function addOverviewLayers(map, site) {
       focus === null ? SKIPPED_OVERVIEW_OPACITY : SKIPPED_FADE_OPACITY,
     );
     map.setLayoutProperty(DETOURED_LAYER, "visibility", detail === null ? "visible" : "none");
-    applyDetourFilters();
+    applyFilters();
     // Focused, one route has nothing to untangle: its dots, stretches and
     // paths at every zoom, no markers. The overview: markers below
     // MARKER_ZOOM, the rest from it.
@@ -646,7 +662,18 @@ export function addOverviewLayers(map, site) {
    */
   function setInEffect(keys) {
     inEffect = sourceKeyIn(keys);
-    applyDetourFilters();
+    applyFilters();
+  }
+
+  /**
+   * Draw only these routes on the overview (`savedOnly`), or every route
+   * (null). A focused route is drawn either way.
+   *
+   * @param {Set<string> | null} keys route keys
+   */
+  function setSavedRoutes(keys) {
+    saved = keys === null ? null : ["in", ["get", "key"], ["literal", [...keys]]];
+    applyFilters();
   }
 
   /**
@@ -662,6 +689,7 @@ export function addOverviewLayers(map, site) {
   return {
     showFocus,
     setInEffect,
+    setSavedRoutes,
     setMarkers,
     setHoveredDot: dotStateSetter(map, "hover"),
     setSelectedDot: dotStateSetter(map, "selected"),

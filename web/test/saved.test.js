@@ -3,7 +3,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatSaved, parseSaved, savedFilter, updatedSearch } from "../js/saved.js";
+import {
+  formatSaved,
+  parseSaved,
+  savedFilter,
+  savedOnly,
+  updatedSearch,
+} from "../js/saved.js";
 
 /** routes.json entries in catalog order (metro, trolley, bus, rail), with
  * just a key and short name. */
@@ -110,6 +116,15 @@ test("updatedSearch: a route added, removed or swapped rewrites the list", () =>
   // Same count, a different route.
   assert.equal(updatedSearch(search, new Set(["bus-L1", "bus-21"]), CATALOG), "?routes=L1,21");
   assert.equal(updatedSearch(search, new Set(), CATALOG), "");
+});
+
+// --- savedOnly ----------------------------------------------------------------
+
+test("savedOnly: the saved keys while they filter, else null", () => {
+  const saved = new Set(["bus-21", "rail-AIR"]);
+  assert.equal(savedOnly(saved, false), saved);
+  assert.equal(savedOnly(saved, true), null);
+  assert.equal(savedOnly(new Set(), false), null);
 });
 
 // --- savedFilter --------------------------------------------------------------

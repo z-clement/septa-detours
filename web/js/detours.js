@@ -190,22 +190,23 @@ export function inEffectKeys(features, now) {
 }
 
 /**
- * Whether the map draws a stop closure: one in effect (`keys`), on the
- * focused route if there is one. The map key lists "Stop closed" only
- * then.
+ * Whether the map draws a stop closure: one in effect (`keys`), on a
+ * route it draws (the focused route, or the saved ones). The map key
+ * lists "Stop closed" only then.
  *
  * @param {object[]} features starts.geojson features (`key`,
  *   `source_key`, `kind`)
  * @param {Set<string>} keys `inEffectKeys`
- * @param {string | null} focus the focused route's key, or null
+ * @param {Set<string> | null} routes the routes drawn, or null for every
+ *   route
  * @returns {boolean}
  */
-export function showsClosure(features, keys, focus) {
+export function showsClosure(features, keys, routes) {
   return features.some(
     ({ properties }) =>
       properties.kind === "stop_closure" &&
       keys.has(properties.source_key) &&
-      (focus === null || properties.key === focus),
+      (routes === null || routes.has(properties.key)),
   );
 }
 

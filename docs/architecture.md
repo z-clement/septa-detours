@@ -192,10 +192,10 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
   close. The route panel's Save button rewrites it in place, so the
   address bar is always the link to bookmark; saves aren't history, so
   Back to an older entry keeps them, and Share leaves them out. They
-  filter the sidebar's list only, not the map, and only from a link
-  that has them: routes saved during a visit don't shrink the list
-  being picked from. "Show all" lifts the filter for the visit without
-  changing the URL.
+  filter the list and the overview map (`savedOnly`; an open route is
+  drawn whether saved or not), and only from a link that has them:
+  routes saved during a visit don't shrink the list being picked from.
+  "Show all" lifts the filter for the visit without changing the URL.
 - The map draws only detours in effect now, by their dates and daily
   hours in Philadelphia time, refreshed every minute. Upcoming and ended
   detours stay in the route's panel. Below zoom 13 each route gets one
