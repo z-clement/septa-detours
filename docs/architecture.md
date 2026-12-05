@@ -189,7 +189,8 @@ it would have to be vendored). The basemap is OpenFreeMap's Positron.
 - Saved routes live in the query string, by short name
   (`?routes=21,47,L1`; `saved.js`), so a bookmark opens on just those.
   The query string, not the hash: it stays put while routes open and
-  close. The route panel's Save button rewrites it in place, so the
+  close. The list's stars and the route panel's Save button rewrite it
+  in place, so the
   address bar is always the link to bookmark; saves aren't history, so
   Back to an older entry keeps them, and Share leaves them out. They
   filter the list and the overview map (`savedOnly`; an open route is

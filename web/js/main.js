@@ -238,6 +238,7 @@ async function main() {
       routes: shown,
       near: location === null ? null : nearbyRows(nearFor(location), shown),
       nearAll,
+      saved,
       now,
       modeOrder,
       emptyText: modes.size === 0 ? "No modes selected." : "No routes match.",
@@ -261,6 +262,11 @@ async function main() {
       listElement
         .querySelectorAll('.route-section[data-section="Near you"] .route-row')
         [NEAR_SHOWN]?.focus({ preventScroll: true });
+      return;
+    }
+    const star = event.target.closest(".row-star");
+    if (star !== null) {
+      store.toggleSaved(star.dataset.key);
       return;
     }
     const row = event.target.closest(".route-row");

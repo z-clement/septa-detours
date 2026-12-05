@@ -26,18 +26,21 @@ import {
 import { detouredNow, groupByMode, timingCounts } from "./routes.js";
 
 /**
- * One route's row: badge, long name, detour count by timing.
+ * One route's row: badge, long name, detour count by timing, then a star
+ * that saves it.
  *
- * A `<button>` so it's focusable and clickable; `data-key` names the
- * route for the click handler (main.js listens on the whole list). In
- * "Near you", the distance goes under the name.
+ * Two `<button>`s side by side (a button can't hold another): the row,
+ * which opens the route, and the star, a toggle (`aria-pressed`). Both
+ * carry `data-key` for the click handlers (main.js listens on the whole
+ * list). In "Near you", the distance goes under the name.
  *
  * @param {object} route a routes.json entry
  * @param {Date} now
+ * @param {Set<string>} saved the saved routes' keys
  * @param {number | null} [metres] how far away (the "Near you" rows)
- * @returns {HTMLButtonElement}
+ * @returns {HTMLElement}
  */
-function routeRow(route, now, metres = null) {
+function routeRow(route, now, saved, metres = null) {
   const row = element("button", "route-row");
   row.type = "button"; // not "submit", should it ever sit in a form
   row.dataset.key = route.key;
@@ -55,7 +58,15 @@ function routeRow(route, now, metres = null) {
     name,
     element("span", "count", timingSummary(timingCounts(route, now))),
   );
-  return row;
+  const star = element("button", "row-star", saved.has(route.key) ? "\u2605" : "\u2606");
+  star.type = "button";
+  star.dataset.key = route.key;
+  star.setAttribute("aria-label", `Save route ${route.short_name}`);
+  star.setAttribute("aria-pressed", String(saved.has(route.key)));
+  star.title = saved.has(route.key) ? "Saved" : "Save";
+  const item = element("div", "route-item");
+  item.append(row, star);
+  return item;
 }
 
 /** The "Near you" section's title (also its `data-section`). */
@@ -74,9 +85,10 @@ export const NEAR_SHOWN = 10;
  * @param {{route: object, metres: number}[]} rows from near.js's `nearbyRows`
  * @param {Date} now
  * @param {boolean} all every row, not just the first `NEAR_SHOWN`
+ * @param {Set<string>} saved the saved routes' keys
  * @returns {HTMLElement}
  */
-function nearSection(rows, now, all) {
+function nearSection(rows, now, all, saved) {
   const section = element("section", "route-section");
   section.dataset.section = NEAR_TITLE;
   section.append(element("h2", undefined, NEAR_TITLE));
@@ -84,7 +96,7 @@ function nearSection(rows, now, all) {
     section.append(element("p", "route-list-empty", "No routes within a mile."));
   }
   const shown = all ? rows : rows.slice(0, NEAR_SHOWN);
-  section.append(...shown.map(({ route, metres }) => routeRow(route, now, metres)));
+  section.append(...shown.map(({ route, metres }) => routeRow(route, now, saved, metres)));
   if (shown.length < rows.length) {
     const more = element("button", "near-more", `Show ${rows.length - shown.length} more`);
     more.type = "button";
@@ -99,12 +111,16 @@ function nearSection(rows, now, all) {
  * @param {string} title
  * @param {object[]} routes routes.json entries, in display order
  * @param {Date} now
+ * @param {Set<string>} saved the saved routes' keys
  * @returns {HTMLElement}
  */
-function routeSection(title, routes, now) {
+function routeSection(title, routes, now, saved) {
   const section = element("section", "route-section");
   section.dataset.section = title;
-  section.append(element("h2", undefined, title), ...routes.map((route) => routeRow(route, now)));
+  section.append(
+    element("h2", undefined, title),
+    ...routes.map((route) => routeRow(route, now, saved)),
+  );
   return section;
 }
 
@@ -154,20 +170,21 @@ function unmatchedSection(detours, now) {
 /**
  * A selector that finds `active` again in a rebuilt list, or null.
  *
- * A route row by its section and route (a route can be in two sections);
- * a "Not on the map" item's summary by its detour. Anything else isn't
- * restored.
+ * A route row or its star by its section and route (a route can be in
+ * two sections); a "Not on the map" item's summary by its detour.
+ * Anything else isn't restored.
  *
  * @param {Element} active the focused element, inside the list
  * @returns {string | null}
  */
 function focusSelector(active) {
-  const row = active.closest(".route-row");
-  if (row !== null) {
-    const section = row.closest(".route-section").dataset.section;
+  const button = active.closest(".route-row, .row-star");
+  if (button !== null) {
+    const section = button.closest(".route-section").dataset.section;
+    const kind = button.classList.contains("row-star") ? "row-star" : "route-row";
     return (
       `.route-section[data-section="${CSS.escape(section)}"] ` +
-      `.route-row[data-key="${CSS.escape(row.dataset.key)}"]`
+      `.${kind}[data-key="${CSS.escape(button.dataset.key)}"]`
     );
   }
   const item = active.closest("details.unmatched");
@@ -204,10 +221,12 @@ function focusSelector(active) {
  *   you" rows (near.js's `nearbyRows`), or null before the rider asks
  * @param {boolean} [view.nearAll] show every "Near you" row (its "Show N
  *   more" button, `.near-more`, was pressed: main.js listens)
+ * @param {Set<string>} view.saved the saved routes' keys, for the rows'
+ *   stars (`.row-star`: main.js listens)
  */
 export function renderRouteList(
   container,
-  { routes, now, modeOrder, emptyText, unmatched, near, nearAll = false },
+  { routes, now, modeOrder, emptyText, unmatched, near, nearAll = false, saved },
 ) {
   const opened = new Set(
     [...container.querySelectorAll("details.unmatched[open]")].map((d) => d.dataset.sourceKey),
@@ -222,14 +241,14 @@ export function renderRouteList(
   }
   const sections = [];
   if (near !== null) {
-    sections.push(nearSection(near, now, nearAll));
+    sections.push(nearSection(near, now, nearAll, saved));
   }
   const active = detouredNow(routes, now);
   if (active.length > 0) {
-    sections.push(routeSection("Detoured now", active.map((row) => row.route), now));
+    sections.push(routeSection("Detoured now", active.map((row) => row.route), now, saved));
   }
   for (const group of groupByMode(routes, modeOrder)) {
-    sections.push(routeSection(modeLabel(group.mode), group.routes, now));
+    sections.push(routeSection(modeLabel(group.mode), group.routes, now, saved));
   }
   if (unmatched.length > 0) {
     sections.push(unmatchedSection(unmatched, now));
