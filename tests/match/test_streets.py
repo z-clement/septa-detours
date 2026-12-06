@@ -5,6 +5,7 @@ from septa_detours.match import streets
 from septa_detours.match.streets import (
     ALERT_DIRECTION_LETTERS,
     DIRECTION_PREFIXES,
+    OSM_NAME_ALIASES,
     STREET_KEYS_SCHEMA,
     STREET_MATCH_SCHEMA,
     STREET_TYPES,
@@ -163,6 +164,69 @@ def test_osm_street_keys_strips_only_one_prefix() -> None:
         StreetName("north east", "avenue"),
         StreetName("east", "avenue"),
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        (
+            "Independence Mall East",
+            [("independence mall east", None), ("5th", "street")],
+        ),
+        # The alias's own prefix comes off too.
+        (
+            "North Christopher Columbus Boulevard",
+            [
+                ("north christopher columbus", "boulevard"),
+                ("christopher columbus", "boulevard"),
+                ("north columbus", "boulevard"),
+                ("columbus", "boulevard"),
+            ],
+        ),
+    ],
+)
+def test_osm_street_keys_adds_alias_keys_last(name: str, expected: list[tuple]) -> None:
+    assert osm_street_keys(name) == tuple(StreetName(*key) for key in expected)
+
+
+def test_osm_street_keys_alias_needs_the_exact_name() -> None:
+    assert osm_street_keys("independence mall east") == (
+        StreetName("independence mall east", None),
+    )
+
+
+# (alert piece, real OSM name it should match through OSM_NAME_ALIASES).
+# Alert pieces are real message text; 6th is route 17's "Left on 6th".
+NAME_ALIAS_EVIDENCE = [
+    ("5th St", "Independence Mall East"),
+    ("6th", "Independence Mall West"),
+    ("Columbus Blvd", "Christopher Columbus Boulevard"),
+    ("Columbus Blvd", "North Christopher Columbus Boulevard"),
+    ("Columbus Blvd", "South Christopher Columbus Boulevard"),
+]
+
+
+@pytest.mark.parametrize(("alert", "osm"), NAME_ALIAS_EVIDENCE)
+def test_name_aliased_alert_matches_osm(alert: str, osm: str) -> None:
+    assert alert_matches_osm(alert, osm)
+
+
+def test_every_name_alias_has_evidence() -> None:
+    assert set(OSM_NAME_ALIASES) == {osm for _, osm in NAME_ALIAS_EVIDENCE}
+
+
+@pytest.mark.parametrize(
+    ("alert", "osm"),
+    [
+        # Whole names: Columbus Road (NJ) is not Columbus Blvd.
+        ("Columbus Blvd", "Columbus Road"),
+        ("5th St", "Independence Mall"),
+        # The alias carries a type, and a given type must agree.
+        ("5th Ave", "Independence Mall East"),
+    ],
+)
+def test_name_alias_is_strict(alert: str, osm: str) -> None:
+    assert not alert_matches_osm(alert, osm)
 
 
 def test_osm_street_keys_rejects_blank() -> None:
@@ -328,6 +392,20 @@ def test_street_key_table_applies_aliases() -> None:
     ]
 
 
+def test_street_key_table_alias_keys_are_loose() -> None:
+    ways = make_ways(
+        [(9, "Independence Mall West"), (10, "North Christopher Columbus Boulevard")]
+    )
+    assert street_key_table(ways).rows() == [
+        (9, "independence mall west", None, False),
+        (9, "6th", "street", True),
+        (10, "north christopher columbus", "boulevard", False),
+        (10, "christopher columbus", "boulevard", True),
+        (10, "north columbus", "boulevard", True),
+        (10, "columbus", "boulevard", True),
+    ]
+
+
 def test_street_key_table_empty_ways() -> None:
     table = street_key_table(make_ways([]))
     assert table.is_empty()
@@ -364,6 +442,8 @@ BROAD_WAYS = [
     (6, "West Chester Pike"),
     (7, "Chester Pike"),
     (8, "John F. Kennedy Boulevard"),
+    (9, "North 5th Street"),
+    (10, "Independence Mall East"),
 ]
 
 
@@ -393,6 +473,9 @@ def broad_keys() -> pl.DataFrame:
         # The alert's one-letter prefix is the full word (full-name match).
         ("S Broad St", [(4, 3)]),
         ("N. Broad", [(1, 2)]),
+        # An alias is a loose key, like a prefix-less one.
+        ("5th St", [(9, 1), (10, 1)]),
+        ("Independence Mall East", [(10, 2)]),
     ],
 )
 def test_street_matches(broad_keys, name: str, expected: list[tuple[int, int]]) -> None:
@@ -463,6 +546,16 @@ def test_split_shared_ways_full_name_beats_prefix_less(broad_keys) -> None:
     )
     assert first.rows() == [(1, 2)]
     assert second.rows() == [(2, 2), (3, 2), (4, 0)]
+
+
+def test_split_shared_ways_own_name_beats_alias(broad_keys) -> None:
+    # "Independence Mall East & 5th St": way 10 stays with its own name.
+    first, second = split_shared_ways(
+        street_matches(broad_keys, "5th St"),
+        street_matches(broad_keys, "Independence Mall East"),
+    )
+    assert first.rows() == [(9, 1)]
+    assert second.rows() == [(10, 2)]
 
 
 def test_split_shared_ways_given_type_beats_none(broad_keys) -> None:

@@ -124,7 +124,10 @@ the same detour can be followed across snapshots; it isn't an identity
 Street names: alerts write `17th & Washington`, OSM has `South 17th
 Street` and `Washington Avenue`. `match/streets.py` normalizes both sides
 (dots, case, a few street types, a short alias table built from real
-typos) and drops OSM's direction prefixes. A street type may be left
+typos) and drops OSM's direction prefixes. A few OSM names also answer
+to the name alerts use for that street: 5th and 6th along Independence
+Mall are `Independence Mall East`/`West` in OSM, and Columbus Blvd is
+`Christopher Columbus Boulevard`. A street type may be left
 out, but one the alert gives must match (`JFK Blvd` isn't `JFK
 Drive`). Matching is exact after that, never fuzzy; the same name in
 another town is ruled out by the distance to the route.

@@ -1097,13 +1097,13 @@ REAL_STREETS = {
         3425014859,
         5372059859,
         "crossing",
-        False,
+        True,
     ),
     ("oldcity", f"{DEC5}__bus_route_57.json", 0): (
         109814377,
         110225794,
         "crossing",
-        False,
+        True,
     ),
 }
 
@@ -1156,6 +1156,27 @@ def test_real_u_turn_around_vine(street_excerpt, real_notice):
     assert path[-1] == node_point(reference, 110353283)  # 16th & Vine
     south, north = (node_point(reference, n) for n in (110352809, 110353218))
     assert path.index(south) < path.index(north)
+
+
+def test_real_independence_mall_and_columbus(street_excerpt, real_notice):
+    # Route 57 NB: up 5th along Independence Mall (OSM: Independence Mall
+    # East) to Race, then Columbus Blvd (OSM: North Christopher Columbus
+    # Boulevard) to Callowhill, back on the route at 3rd.
+    reference = street_excerpt("oldcity")
+    detour = match_notice(real_notice(f"{DEC5}__bus_route_57.json", 0), reference)
+    assert detour.match is not None
+    path = detour.match.path
+    assert path is not None
+    corners = [
+        3425015317,  # Market & 5th
+        110342146,  # 5th & Race
+        8818568510,  # Race & Columbus
+        109792949,  # Columbus & Callowhill
+    ]
+    indices = [path.index(node_point(reference, node)) for node in corners]
+    assert indices == sorted(indices)
+    assert path[0] == node_point(reference, 109814377)  # 3rd & Market
+    assert path[-1] == node_point(reference, 110225794)  # Callowhill & 3rd
 
 
 def test_real_u_turn_and_loop_on_tinicum(street_excerpt, real_notice):

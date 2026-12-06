@@ -109,6 +109,24 @@ def split_street_type(name: str) -> StreetName:
     return StreetName(" ".join(rest), street_type)
 
 
+OSM_NAME_ALIASES: dict[str, str] = {
+    # The blocks of 5th and 6th along Independence Mall: without these, 5th
+    # walked from Market stops at Arch. No direction prefix: the mall spans
+    # Market, the North/South divide.
+    "Independence Mall East": "5th Street",
+    "Independence Mall West": "6th Street",
+    # Alerts write "Columbus Blvd".
+    "Christopher Columbus Boulevard": "Columbus Boulevard",
+    "North Christopher Columbus Boulevard": "North Columbus Boulevard",
+    "South Christopher Columbus Boulevard": "South Columbus Boulevard",
+}
+"""Exact OSM name -> another name alerts give the same street.
+
+Whole names, unlike ``WORD_ALIASES``: ``"columbus"`` alone is also
+Columbus Road in New Jersey.
+"""
+
+
 DIRECTION_PREFIXES = frozenset({"north", "south", "east", "west"})
 """Leading words dropped from OSM names (normalized form).
 
@@ -133,9 +151,21 @@ def osm_street_keys(name: str) -> tuple[StreetName, ...]:
     must check candidates against the route. Alert text never goes
     through here: alert ``"South & 33rd"`` means South Street.
 
+    A name in ``OSM_NAME_ALIASES`` also gets its alias's keys, last:
+    ``"Independence Mall East"`` -> ``("independence mall east", None)``,
+    ``("5th", "street")``.
+
     Raises:
         ValueError: ``name`` has no words (see ``split_street_type``).
     """
+    keys = _own_keys(name)
+    if name in OSM_NAME_ALIASES:
+        keys += _own_keys(OSM_NAME_ALIASES[name])
+    return keys
+
+
+def _own_keys(name: str) -> tuple[StreetName, ...]:
+    """``osm_street_keys`` without aliases: the full key, then prefix-less."""
     full = split_street_type(name)
     first, *rest = full.base.split(" ")
     if first not in DIRECTION_PREFIXES or not rest:
@@ -148,12 +178,12 @@ STREET_KEYS_SCHEMA = pl.Schema(
         "way_id": pl.Int64,
         "base": pl.String,
         "street_type": pl.String,
-        "prefix_dropped": pl.Boolean,
+        "loose": pl.Boolean,
     }
 )
 """Columns of ``street_key_table``. ``street_type`` null = no type;
-``prefix_dropped`` = the key without the name's direction word (a looser
-match than the full name)."""
+``loose`` = a key other than the full name (without the direction word, or
+an ``OSM_NAME_ALIASES`` alias): a looser match."""
 
 
 def street_key_table(ways: pl.DataFrame) -> pl.DataFrame:
@@ -165,8 +195,8 @@ def street_key_table(ways: pl.DataFrame) -> pl.DataFrame:
 
     Returns:
         A ``STREET_KEYS_SCHEMA`` frame, one row per ``osm_street_keys`` key
-        of each way: in way order, the full key before the prefix-less
-        one. Geometry stays in ``ways``; join back on ``way_id``.
+        of each way: in way order, the full key before the loose ones.
+        Geometry stays in ``ways``; join back on ``way_id``.
 
     Raises:
         ValueError: A name has no words (only dots or whitespace), naming
@@ -183,7 +213,7 @@ def street_key_table(ways: pl.DataFrame) -> pl.DataFrame:
         except ValueError as error:
             way_id = ways.filter(pl.col("name") == name)["way_id"].first()
             raise ValueError(f"way {way_id}: {error}") from None
-        # osm_street_keys puts the full key first; any later one dropped a prefix.
+        # osm_street_keys puts the full key first; any later one is loose.
         rows.extend(
             (name, key.base, key.street_type, index > 0)
             for index, key in enumerate(keys)
@@ -194,7 +224,7 @@ def street_key_table(ways: pl.DataFrame) -> pl.DataFrame:
             "name": pl.String,
             "base": pl.String,
             "street_type": pl.String,
-            "prefix_dropped": pl.Boolean,
+            "loose": pl.Boolean,
         },
         orient="row",
     )
@@ -257,8 +287,8 @@ def street_matches(keys: pl.DataFrame, name: str) -> pl.DataFrame:
     Returns:
         A ``STREET_MATCH_SCHEMA`` frame, one row per matching way, in
         ``keys`` order. ``specificity`` ranks the match for
-        ``split_shared_ways``: 2 if it matched the way's full name (not the
-        prefix-less key), plus 1 if ``name`` gave a type. So 0..3.
+        ``split_shared_ways``: 2 if it matched the way's full name (not a
+        loose key), plus 1 if ``name`` gave a type. So 0..3.
 
     ``name`` goes through ``alert_street_name``: ``"S Broad St"`` matches
     ``South Broad Street`` by its full name.
@@ -271,7 +301,7 @@ def street_matches(keys: pl.DataFrame, name: str) -> pl.DataFrame:
     if wanted.street_type is not None:
         condition &= pl.col("street_type") == wanted.street_type
     typed = int(wanted.street_type is not None)
-    specificity = (~pl.col("prefix_dropped")).cast(pl.Int8) * 2 + typed
+    specificity = (~pl.col("loose")).cast(pl.Int8) * 2 + typed
     return keys.filter(condition).select(
         "way_id", specificity.cast(pl.Int8).alias("specificity")
     )
@@ -283,7 +313,7 @@ def split_shared_ways(
     """Give each way matched by both names of a pair to one side only.
 
     A way on both sides stays on the side with the higher ``specificity``
-    (full-name match beats prefix-less; then a given type beats none). On
+    (full-name match beats a loose key; then a given type beats none). On
     a tie it stays with ``first``: both names then describe the same
     street, and leaving ``second`` without it means a street is never found
     crossing itself.
