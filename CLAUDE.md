@@ -166,7 +166,9 @@ OSM ways).
 - Pins break on purpose: adding a fixture changes parse's `NOT_COMPLETE`
   and `STOP_CLOSURES`, match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`,
   `NOT_NEAR_ROUTE` and `START_OUTCOMES`, and the fixture sweeps. Review
-  the new items, then update the pins.
+  the new items, then update the pins. A route new to the fixtures also
+  needs its real IDs in match's `DIRECTION_NAMES`, `SHAPES` and
+  `BUS_ROUTE_IDS`.
 - Ruff: SIM300 wants a module constant on the right of `==`; RUF001
   flags literal en dashes and NBSPs, so write `"\u2013"` and `"\u00a0"`
   (`sed -i 's/\xc2\xa0/\\u00a0/g' <file>` fixes typed NBSPs).
