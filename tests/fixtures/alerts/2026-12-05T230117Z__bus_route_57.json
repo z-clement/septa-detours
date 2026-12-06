@@ -1,0 +1,42 @@
+{
+  "route": "57",
+  "route_id": "bus_route_57",
+  "route_name": "57",
+  "sequence": "1057",
+  "mode": "Bus",
+  "isadvisory": "No",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "Jun  1 2023  8:09AM",
+  "isSnow": "N",
+  "description": "Whitman Plaza to Rising Sun-Olney or Fern Rock Transportation Center",
+  "alert": "",
+  "advisory": "",
+  "detour": [
+    {
+      "location_start": "3rd & Market",
+      "location_end": "On 3rd btwn Market & Arch",
+      "start": "12/5/2026   5:30 AM",
+      "end": "12/5/2026   7:00 PM",
+      "message": "5:30am - 7pm on 12-5-26, NB via 3rd St, Left on Market St, Right on 5th St, Right on Race St, Left on Columbus Blvd, Left on Callowhill St, Right on 3rd St, Reg Rt",
+      "reason": "Old City Holiday Stroll"
+    },
+    {
+      "location_start": "American & Jefferson",
+      "location_end": "",
+      "start": "12/5/2026   3:31 PM",
+      "end": "12/6/2026   4:30 AM",
+      "message": "Until 6pm, SB Via American, Left on Jefferson, Right on 2nd, Reg Rt",
+      "reason": "Illegally Parked Auto"
+    }
+  ],
+  "elevator": []
+}

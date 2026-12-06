@@ -91,3 +91,14 @@ parade reroutes (11/26), posted ~14 hours before they start.
 | `bus_route_37` | 3 | LS (Tinicum & 90th) isn't on the path, which begins where the `via` street (Bartram) meets 89th | EB; a path from Bartram & 89th |
 | `bus_route_27` | 0, 1 | U-turn around Vine St's median ("Right on Vine, Left on 13th, Left on Vine"): both Vine carriageways are one crossing with 13th | NB; a path |
 | `bus_route_108` | 2, 3 | LS and LE are a place name ("PNC Center"), not a crossing | SB / NB; no start place |
+
+### Snapshot `2026-12-05T230117Z`
+
+Old City Holiday Stroll reroutes, around Independence Mall and Penn's
+Landing.
+
+| Route | # | What makes it ugly | Expected |
+| ----- | - | ------------------ | -------- |
+| `bus_route_17` | 0 | Stop closure, direction before the location ("24/7 SB 5th St & Market St"); "12/3126" | stop closure, SB |
+| `bus_route_17` | 2 | "Left on 6th": OSM names 6th from Arch to Market "Independence Mall West"; LE is an area ("JFK/15th to Market. Market/15th to 5th.") | SB; a path |
+| `bus_route_57` | 0 | "Right on 5th St": OSM names 5th from Arch to Race "Independence Mall East"; "Columbus Blvd" is "Christopher Columbus Boulevard" in OSM | NB; a path |

@@ -18,6 +18,7 @@ from septa_detours.parse.times import SEPTA_ZONE
 
 OLD = "2026-11-25T025344Z"
 NEW = "2026-11-25T121123Z"
+DEC5 = "2026-12-05T230117Z"
 
 ROUTE_31 = "bus_route_31"
 BROAD_WALNUT = "Broad & Walnut"  # route 31 #4
@@ -631,6 +632,7 @@ STOP_CLOSURES = {
     (f"{OLD}__bus_route_9.json", 0),
     (f"{OLD}__rr_route_mfo.json", 2),
     (f"{OLD}__rr_route_mfo.json", 3),
+    (f"{DEC5}__bus_route_17.json", 0),
 }
 """Every fixture item that's a stop closure (the rest: ``"detour"``; the
 BSO relocation #0-1 among them, decided: unclear draws as a detour)."""
@@ -667,7 +669,7 @@ def test_parse_detour_fixture_summary_is_pinned(
     """A parser change that alters any item's quality shows up here. Adding a
     fixture changes the count on purpose: review its items, then update."""
     notices = parse_all_fixtures(read_alert_fixture, alert_fixture_names)
-    assert len(notices) == 75
+    assert len(notices) == 80
     not_complete = {
         key: (notice.status, notice.issues)
         for key, notice in notices.items()

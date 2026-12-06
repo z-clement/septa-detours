@@ -1,0 +1,50 @@
+{
+  "route": "17",
+  "route_id": "bus_route_17",
+  "route_name": "17",
+  "sequence": "1017",
+  "mode": "Bus",
+  "isadvisory": "No",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "May 25 2023 10:46AM",
+  "isSnow": "N",
+  "description": "Front-Market to 20th-Johnston and Broad-Pattison",
+  "alert": "",
+  "advisory": "",
+  "detour": [
+    {
+      "location_start": "5th St & Market",
+      "location_end": "5th St & Market",
+      "start": "9/16/2026   1:14 PM",
+      "end": "9/17/2027   4:30 AM",
+      "message": "24/7 SB 5th St & Market St, Transit Stop discontinued, until 12/3126",
+      "reason": "Construction "
+    },
+    {
+      "location_start": "Market & 8th",
+      "location_end": "JFK/15th to Market. Market/15th to 5th.",
+      "start": "12/5/2026   5:05 PM",
+      "end": "12/5/2026  10:00 PM",
+      "message": "505pm to 10pm on 12/5/26, NB via Market, Right on 8th, Left on Chestnut, Left on 3rd, Right on 2nd, Right on Walnut, Right on 3rd, Right on Market Reg Rt",
+      "reason": "Chanuka Menorah Parade "
+    },
+    {
+      "location_start": "Arch & 6th",
+      "location_end": "JFK/15th to Market. Market/15th to 5th.",
+      "start": "12/5/2026   5:05 PM",
+      "end": "12/5/2026  10:00 PM",
+      "message": "505 pm to 10pm on 12/5/26, SB via Arch, Left on 6th, Right on Market, Reg Rte",
+      "reason": "Chanuka Menorah Parade "
+    }
+  ],
+  "elevator": []
+}

@@ -30,3 +30,4 @@ uv run python tests/fixtures/streets/extract.py NAME WEST SOUTH EAST NORTH ROUTE
 | ---- | --- | ------ | ------------------ |
 | `tinicum` | `-75.2515 39.8830 -75.2440 39.8910` | 37, 108 | Tinicum Blvd is divided (U-turns via 90th St); at 89th St its ways meet only through a small loop OSM names 89th St |
 | `vine` | `-75.1675 39.9525 -75.1598 39.9600` | 27 | Vine St's two carriageways are one crossing with 13th St (a U-turn across the expressway) |
+| `oldcity` | `-75.1520 39.9495 -75.1375 39.9585` | 17, 57 | OSM names 5th and 6th along Independence Mall after the mall, and Columbus Blvd "Christopher Columbus Boulevard" |

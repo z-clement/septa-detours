@@ -49,6 +49,7 @@ DIRECTION_NAMES = {
     "6": ("Southbound", "Northbound"),
     "7": ("Southbound", "Northbound"),
     "9": ("Southbound", "Northbound"),
+    "17": ("Northbound", "Southbound"),
     "24": ("Northbound", "Southbound"),
     "27": ("Southbound", "Northbound"),
     "31": ("Eastbound", "Westbound"),
@@ -57,6 +58,7 @@ DIRECTION_NAMES = {
     "44": ("Eastbound", "Westbound"),
     "49": ("Southbound", "Northbound"),
     "55": ("Northbound", "Southbound"),
+    "57": ("Southbound", "Northbound"),
     "61": ("Southbound", "Northbound"),
     "64": ("Westbound", "Eastbound"),
     "68": ("Northbound", "Southbound"),
@@ -74,6 +76,7 @@ SHAPES = {
     "6": (("317697",), ("317699",)),
     "7": (("317828",), ("317834",)),
     "9": (("317920",), ("317922",)),
+    "17": (("317262",), ("317276",)),
     "24": (
         ("317352", "317355", "317353", "317354"),
         ("317356", "317359", "317358", "317357"),
@@ -88,6 +91,7 @@ SHAPES = {
         ("317626", "317630", "317631", "317628", "317629", "317627"),
         ("317636", "317638", "317633", "317634", "317635", "317637"),
     ),
+    "57": (("320007",), ("320008",)),
     "61": (("319808",), ("319928",)),
     "64": (("317767",), ("317769",)),
     "68": (("317809",), ("317820",)),
@@ -908,7 +912,7 @@ NOT_NEAR_ROUTE = {
 START_OUTCOMES = {
     "placed": 3,
     "not near route": 4,
-    "not in OSM": 55,
+    "not in OSM": 60,
     "segment": 2,
     "no start place": 11,
 }
@@ -932,7 +936,7 @@ def expected_start(key: tuple[str, int], notice: DetourNotice) -> tuple[str, str
 def test_fixture_sweep(
     alert_fixture_names: list[str], fixture_notices, reference: MatchReference
 ):
-    """All 75 fixture items: route matched; shapes or a pinned reason; the
+    """All 80 fixture items: route matched; shapes or a pinned reason; the
     start point placed, or the issue its pinned outcome predicts.
 
     Shapes must all carry the direction_id whose real name is the notice's
@@ -973,7 +977,7 @@ def test_fixture_sweep(
                 SHAPES[detour.match.route_id][direction_id], direction_id
             )
             assert expected == detour.match.shapes
-    assert count == 75
+    assert count == 80
     assert no_shapes == NO_SHAPES
     assert outcomes == START_OUTCOMES
 
@@ -1055,6 +1059,7 @@ def test_batch_propagates_non_value_errors(mini_notices, reference: MatchReferen
 # --- Real streets ------------------------------------------------------------
 
 NEW = "2026-11-25T121123Z"
+DEC5 = "2026-12-05T230117Z"
 
 # Each fixture item matched against a real street excerpt: (excerpt, file,
 # index) -> (start node, rejoin node, rejoin_by, path drawn). A change to
@@ -1088,6 +1093,18 @@ REAL_STREETS = {
     ("tinicum", f"{NEW}__bus_route_108.json", 3): (None, None, None, False),
     ("vine", f"{NEW}__bus_route_27.json", 0): (110402230, None, None, False),
     ("vine", f"{NEW}__bus_route_27.json", 1): (110402230, 110353283, "crossing", True),
+    ("oldcity", f"{DEC5}__bus_route_17.json", 2): (
+        3425014859,
+        5372059859,
+        "crossing",
+        False,
+    ),
+    ("oldcity", f"{DEC5}__bus_route_57.json", 0): (
+        109814377,
+        110225794,
+        "crossing",
+        False,
+    ),
 }
 
 
