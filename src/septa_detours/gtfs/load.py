@@ -114,6 +114,7 @@ def read_table(
     """Read one GTFS table from one feed as all-string columns.
 
     Keeps only ``columns`` (in that order) and adds a ``feed`` column.
+    Empty strings in GTFS mean "no value"; they become nulls here.
 
     Args:
         feed: Which feed to read.
@@ -121,11 +122,11 @@ def read_table(
         columns: Columns to keep.
         root: Directory containing the feed directories.
 
-    Edge cases:
-        - A requested column missing from this feed's file should raise a
-          clear error naming the feed and table, with the column name in the attached
-          original error, rather than a confusing failure later in a join.
-        - Empty strings in GTFS mean "no value"; they become nulls here.
+    Raises:
+        FileNotFoundError: The feed has no ``<table>.txt``.
+        ValueError: A column in ``columns`` is missing from the file. The
+            message names the feed and table, the chained error the
+            column: clearer than a failed join later.
     """
     source = feed_dir(feed, root) / f"{table}.txt"
     try:
