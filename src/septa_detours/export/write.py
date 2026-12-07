@@ -6,7 +6,7 @@ atomically. ``web/data/`` is pipeline output, gitignored.
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
 from septa_detours.export.site import is_route_key
@@ -41,9 +41,12 @@ def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[P
        last (the page reads it first, so it should describe a finished
        export). A failure part-way leaves some files new and some old:
        accepted (plain overwrite), and the next export fixes it.
-    4. Delete stale route files: ``routes/*.json`` with a route-file name
-       that wasn't written now (a route gone from GTFS). Other files are
-       left alone.
+    4. Delete stale files: ``routes/*.json`` with a route-file name
+       that wasn't written now (a route gone from GTFS), and top-level
+       ``*.json`` and ``*.geojson`` files not in ``SITE_FILES`` (from an
+       older contract, which ``export deploy`` would otherwise publish).
+       Other files and folders are left alone, so a wrong ``root`` can't
+       lose much.
 
     Args:
         files: Relative path (``"routes/bus-21.json"``) -> JSON value.
@@ -70,13 +73,26 @@ def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[P
         path = root / name
         write_bytes_atomic(encoded[name], path)
         written.append(path)
+    _delete_stale(root, encoded.keys())
+    return written
+
+
+def _delete_stale(root: Path, written: Collection[str]) -> None:
+    """Delete ``write_site``'s stale files (its step 4).
+
+    ``written`` holds the paths just written, relative to ``root``.
+    """
     routes_dir = root / "routes"
     if routes_dir.is_dir():
         for path in routes_dir.iterdir():
-            stale = f"routes/{path.name}" not in encoded
+            stale = f"routes/{path.name}" not in written
             if stale and path.is_file() and _is_route_file(path.name):
                 path.unlink()
-    return written
+    if root.is_dir():
+        for path in root.iterdir():
+            data = path.name.endswith((".json", ".geojson"))
+            if data and path.name not in SITE_FILES and path.is_file():
+                path.unlink()
 
 
 def _is_site_file(name: str) -> bool:

@@ -62,8 +62,9 @@ mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
   `network.geojson`, `starts.geojson`, `skipped.geojson`,
   `paths.geojson`, and `routes/<feed>-<route_id>.json` per route; the
   types are in `src/septa_detours/export/contract.py`). Files are
-  replaced in place, and route files of routes gone from GTFS are
-  deleted. About 9 s and 350 MB of RAM.
+  replaced in place; route files of routes gone from GTFS, and other
+  `*.json` and `*.geojson` files directly in `web/data/` (an older
+  contract's), are deleted. About 9 s and 350 MB of RAM.
 - **`python -m http.server -d web`**: serves the map at
   http://localhost:8000, reading what `export site` wrote.
 

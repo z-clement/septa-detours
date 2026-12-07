@@ -102,6 +102,48 @@ def test_write_site_deletes_stale_route_files_only(tmp_path: Path) -> None:
     ]
 
 
+def test_write_site_deletes_old_top_level_data_files_only(tmp_path: Path) -> None:
+    for name in (
+        "bus-21.geojson",  # an older contract's per-route file
+        "detours.json",
+        "skipped.geojson",  # a contract file, even when not written now
+        "status.json.bak",
+        "notes.txt",
+        "README.md",
+        "data.JSON",
+    ):
+        (tmp_path / name).write_text("old")
+    (tmp_path / "old.json").mkdir()  # a directory with a data-file name
+    (tmp_path / "stops").mkdir()
+    (tmp_path / "stops" / "bus-21.json").write_text("old")
+    write_site(SITE, tmp_path)
+    assert sorted(
+        path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*")
+    ) == [
+        "README.md",
+        "data.JSON",
+        "network.geojson",
+        "notes.txt",
+        "old.json",
+        "routes",
+        "routes.json",
+        "routes/bus-21.json",
+        "routes/rail-AIR.json",
+        "skipped.geojson",
+        "starts.geojson",
+        "status.json",
+        "status.json.bak",
+        "stops",
+        "stops/bus-21.json",
+    ]
+    assert (tmp_path / "skipped.geojson").read_text() == "old"
+
+
+def test_write_site_with_nothing_to_write_creates_nothing(tmp_path: Path) -> None:
+    assert write_site({}, tmp_path / "data") == []
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_write_site_without_route_files(tmp_path: Path) -> None:
     write_site({"status.json": {}, "routes.json": []}, tmp_path)
     assert sorted(files_under(tmp_path)) == ["routes.json", "status.json"]
@@ -145,6 +187,7 @@ def test_write_site_failed_write_keeps_stale_files(tmp_path: Path, monkeypatch) 
     routes = tmp_path / "routes"
     routes.mkdir()
     (routes / "bus-9.json").write_text("old")
+    (tmp_path / "bus-9.geojson").write_text("old")
     real_write = write.write_bytes_atomic
 
     def fail_on_network(content: bytes, path: Path) -> None:
@@ -156,4 +199,5 @@ def test_write_site_failed_write_keeps_stale_files(tmp_path: Path, monkeypatch) 
     with pytest.raises(OSError, match="disk full"):
         write_site(SITE, tmp_path)
     assert (routes / "bus-9.json").read_text() == "old"
+    assert (tmp_path / "bus-9.geojson").read_text() == "old"
     assert not (tmp_path / "status.json").exists()
