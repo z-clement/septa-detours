@@ -5,8 +5,7 @@
 ``google_bus.zip`` and ``google_rail.zip``, each a flat set of ``.txt``
 tables. This extracts the tables ``gtfs/load.py`` reads
 (``load.TABLE_SCHEMAS``) into ``data/gtfs/bus/`` and ``data/gtfs/rail/``;
-the rest (the bus feed's ``stop_times.txt`` alone is over 100 MB) is
-left in the zip.
+the rest, the large ``stop_times.txt`` included, stays in the zip.
 
 The zip comes from the internet, so only those exact names are written
 (no paths, no hidden files), and the new tree replaces the old one only
