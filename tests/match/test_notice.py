@@ -914,7 +914,7 @@ NOT_NEAR_ROUTE = {
 START_OUTCOMES = {
     "placed": 3,
     "not near route": 4,
-    "not in OSM": 64,
+    "not in OSM": 65,
     "segment": 2,
     "no start place": 11,
 }
@@ -938,7 +938,7 @@ def expected_start(key: tuple[str, int], notice: DetourNotice) -> tuple[str, str
 def test_fixture_sweep(
     alert_fixture_names: list[str], fixture_notices, reference: MatchReference
 ):
-    """All 84 fixture items: route matched; shapes or a pinned reason; the
+    """All 85 fixture items: route matched; shapes or a pinned reason; the
     start point placed, or the issue its pinned outcome predicts.
 
     Shapes must all carry the direction_id whose real name is the notice's
@@ -979,7 +979,7 @@ def test_fixture_sweep(
                 SHAPES[detour.match.route_id][direction_id], direction_id
             )
             assert expected == detour.match.shapes
-    assert count == 84
+    assert count == 85
     assert no_shapes == NO_SHAPES
     assert outcomes == START_OUTCOMES
 
@@ -1062,6 +1062,7 @@ def test_batch_propagates_non_value_errors(mini_notices, reference: MatchReferen
 
 NEW = "2026-11-25T121123Z"
 DEC5 = "2026-12-05T230117Z"
+DEC7 = "2026-12-07T161607Z"
 
 # Each fixture item matched against a real street excerpt: (excerpt, file,
 # index) -> (start node, rejoin node, rejoin_by, path drawn). A change to
@@ -1114,6 +1115,7 @@ REAL_STREETS = {
         True,
     ),
     ("haverford66", f"{DEC5}__bus_route_65.json", 3): (110018280, None, None, False),
+    ("societyhill", f"{DEC7}__bus_route_57.json", 0): (3425015344, None, None, False),
 }
 
 

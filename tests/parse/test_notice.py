@@ -671,7 +671,7 @@ def test_parse_detour_fixture_summary_is_pinned(
     """A parser change that alters any item's quality shows up here. Adding a
     fixture changes the count on purpose: review its items, then update."""
     notices = parse_all_fixtures(read_alert_fixture, alert_fixture_names)
-    assert len(notices) == 84
+    assert len(notices) == 85
     not_complete = {
         key: (notice.status, notice.issues)
         for key, notice in notices.items()

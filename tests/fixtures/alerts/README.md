@@ -105,3 +105,11 @@ Landing; an overnight closure at Haverford & 66th.
 | `bus_route_65` | 0, 1 | Hours after the days ("6am - 6pm Mon - Fri"); LE "MalvernAve btwn 64th & Wynnewood" | NB / SB; weekdays 06:00-18:00 |
 | `bus_route_65` | 2 | LS (Haverford & 66th) is ~280 m off the route, which turns off 66th at Lansdowne; "Landsdowne" typo for Lansdowne | SB; a path, with a lead-in down 66th |
 | `bus_route_65` | 3 | The steps contradict themselves: "NB via 66th, Right on Haverford, Left on 66th" (66th and Haverford cross once) | NB; no path |
+
+### Snapshot `2026-12-07T161607Z`
+
+A PGW job on 4th St in Society Hill.
+
+| Route | # | What makes it ugly | Expected |
+| ----- | - | ------------------ | -------- |
+| `bus_route_57` | 0 | "Left on Washington" means Washington Ave, ~1.4 km down 6th; South Washington Square crosses 6th first. LE (4th & Spruce) is on the skipped stretch, not the rejoin | SB; a path back to 4th & Washington |

@@ -1,0 +1,34 @@
+{
+  "route": "57",
+  "route_id": "bus_route_57",
+  "route_name": "57",
+  "sequence": "1057",
+  "mode": "Bus",
+  "isadvisory": "No",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "Jun  1 2023  8:09AM",
+  "isSnow": "N",
+  "description": "Whitman Plaza to Rising Sun-Olney or Fern Rock Transportation Center",
+  "alert": "",
+  "advisory": "",
+  "detour": [
+    {
+      "location_start": "4th & Walnut",
+      "location_end": "4th & Spruce",
+      "start": "12/7/2026   8:52 AM",
+      "end": "12/7/2026  11:59 PM",
+      "message": "until 1159 12/7/26, SB via 4th, Right on Walnut, Left on 6th, Left on Washington, Reg Rt",
+      "reason": "PGW"
+    }
+  ],
+  "elevator": []
+}
