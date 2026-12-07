@@ -21,7 +21,6 @@ from septa_detours.geo import (
     LocalProjection,
     LonLat,
     NearLine,
-    distance_to_segment,
 )
 
 
@@ -67,11 +66,7 @@ def simplify_line(line: Line, tolerance_m: float) -> list[Position]:
     pending = [(0, len(line) - 1)]
     while pending:
         first, last = pending.pop()
-        farthest, farthest_m = None, -1.0
-        for index in range(first + 1, last):
-            distance = _distance_to_chord(flat[index], flat[first], flat[last])
-            if distance > farthest_m:
-                farthest, farthest_m = index, distance
+        farthest, farthest_m = _farthest_from_chord(flat, first, last)
         if farthest is not None and farthest_m > tolerance_m:
             keep[farthest] = True
             pending.append((first, farthest))
@@ -113,13 +108,35 @@ def round_line(line: Line, decimals: int) -> list[Position]:
     return rounded
 
 
-def _distance_to_chord(
-    point: tuple[float, float], a: tuple[float, float], b: tuple[float, float]
-) -> float:
-    """Distance from ``point`` to segment ``a``-``b`` (all flat metres)."""
-    return distance_to_segment(
-        (a[0] - point[0], a[1] - point[1]), (b[0] - point[0], b[1] - point[1])
-    )
+def _farthest_from_chord(
+    flat: Sequence[tuple[float, float]], first: int, last: int
+) -> tuple[int | None, float]:
+    """The point strictly between ``first`` and ``last`` farthest from their chord.
+
+    Returns:
+        ``(index, metres)``, the earlier index on a tie; ``(None, -1.0)``
+        when no point lies between.
+    """
+    # geo.distance_to_segment inlined, the same operations in the same
+    # order (so the same floats): a call per point is most of the cost.
+    first_x, first_y = flat[first]
+    last_x, last_y = flat[last]
+    farthest, farthest_m = None, -1.0
+    for index in range(first + 1, last):
+        x, y = flat[index]
+        ax, ay = first_x - x, first_y - y
+        dx, dy = (last_x - x) - ax, (last_y - y) - ay
+        length_squared = dx * dx + dy * dy
+        if length_squared == 0:
+            distance = math.hypot(ax, ay)
+        else:
+            t = -(ax * dx + ay * dy) / length_squared
+            t = t if t < 1.0 else 1.0
+            t = t if t > 0.0 else 0.0
+            distance = math.hypot(ax + t * dx, ay + t * dy)
+        if distance > farthest_m:
+            farthest, farthest_m = index, distance
+    return farthest, farthest_m
 
 
 def covering_shapes(lines: Mapping[str, Line], tolerance_m: float = 20.0) -> list[str]:
