@@ -7,7 +7,7 @@ repo root: run the commands from there.
 
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 RAW_ALERTS_DIR = Path("data/raw/alerts")
@@ -45,7 +45,9 @@ first."""
 _SNAPSHOT_FORMAT = "%Y-%m-%dT%H%M%SZ.json"
 _SNAPSHOT_NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.json")
 _DETOURS_PREFIX = "detours-"
-_GTFS_RELEASE_NAME = re.compile(r"gtfs_public-v([0-9]{8})([0-9]+)\.zip")
+_GTFS_DATE = re.compile(r"([0-9]{4})([0-9]{2})([0-9]{2})")
+_GTFS_TAG = r"v([0-9]{8})([0-9]+)"
+_GTFS_RELEASE_NAME = re.compile(rf"gtfs_public-{_GTFS_TAG}\.zip")
 
 
 def snapshot_name(fetched_at: datetime) -> str:
@@ -134,6 +136,36 @@ def is_extract_name(name: str, region: str) -> bool:
 def gtfs_release_name(tag: str) -> str:
     """A SEPTA GTFS release's file name, e.g. ``gtfs_public-v202611220.zip``."""
     return f"gtfs_public-{tag}.zip"
+
+
+def gtfs_date(text: str) -> date | None:
+    """A GTFS ``YYYYMMDD`` date, or ``None`` if not 8 digits or not a real day.
+
+    ASCII digits only, as in the tags: not other scripts' (Arabic-Indic, say).
+    """
+    match = _GTFS_DATE.fullmatch(text)
+    if match is None:
+        return None
+    year, month, day = (int(part) for part in match.groups())
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def gtfs_release_tag(tag: str) -> tuple[date, int] | None:
+    """A release tag's ``(service start date, revision)``, or ``None``.
+
+    The tag must be exactly ``v<YYYYMMDD><n>`` with a real date
+    (``gtfs_date``), e.g. ``v202611220`` gives 2026-11-22 and revision 0.
+    """
+    match = re.fullmatch(_GTFS_TAG, tag)
+    if match is None:
+        return None
+    start = gtfs_date(match.group(1))
+    if start is None:
+        return None
+    return start, int(match.group(2))
 
 
 def gtfs_release_order(name: str) -> tuple[str, int] | None:

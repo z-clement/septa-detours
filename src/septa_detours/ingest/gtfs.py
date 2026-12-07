@@ -24,7 +24,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from septa_detours.io import write_chunks_atomic
-from septa_detours.paths import RAW_GTFS_DIR, gtfs_release_name
+from septa_detours.paths import RAW_GTFS_DIR, gtfs_release_name, gtfs_release_tag
 
 RELEASES_URL = "https://api.github.com/repos/septadev/GTFS/releases"
 
@@ -34,9 +34,6 @@ _RELEASES_PER_PAGE = 30
 """Newest first; the feed in effect is among the newest few."""
 
 _SHA256_DIGEST = re.compile(r"sha256:([0-9a-f]{64})")
-
-_TAG = re.compile(r"v([0-9]{4})([0-9]{2})([0-9]{2})([0-9]+)")
-"""``v`` + service start date + revision; ASCII digits only."""
 
 
 class _GitHubModel(BaseModel):
@@ -111,14 +108,10 @@ def pick_release(releases: Sequence[Release], today: date) -> GtfsRelease:
         if release.draft or release.prerelease:
             continue
         asset = next((a for a in release.assets if a.name == GTFS_ASSET), None)
-        match = _TAG.fullmatch(release.tag_name)
-        if asset is None or match is None:
+        tag = gtfs_release_tag(release.tag_name)
+        if asset is None or tag is None:
             continue
-        year, month, day, revision = (int(part) for part in match.groups())
-        try:
-            start = date(year, month, day)
-        except ValueError:
-            continue
+        start, revision = tag
         if start <= today:
             digest = _SHA256_DIGEST.fullmatch(asset.digest or "")
             candidates.append(
