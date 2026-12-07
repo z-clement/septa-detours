@@ -5,6 +5,7 @@ Pure functions: no file I/O (that's ``write.py``).
 
 import re
 from collections.abc import Callable, Container, Iterable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Final, NamedTuple
 
@@ -455,18 +456,22 @@ def route_shapes(
             (row["feed"], row["shape_id"], row["trip_count"])
         )
 
-    shapes: dict[str, list[RouteShape]] = {}
-    for (key, direction_id), members in sorted(
+    ordered = sorted(
         groups.items(),
         key=lambda item: (item[0][0], item[0][1] is None, item[0][1] or 0),
-    ):
+    )
+
+    def direction_shapes(
+        item: tuple[tuple[str, int | None], list[tuple[str, str, int]]],
+    ) -> list[RouteShape]:
+        (_, direction_id), members = item
         lines = {
             shape_id: simplified[(feed, shape_id)] for feed, shape_id, _ in members
         }
         trip_counts = {shape_id: trip_count for _, shape_id, trip_count in members}
         covering = covering_shapes(lines, COVERING_TOLERANCE_M)
         pieces = distinct_pieces([lines[shape_id] for shape_id in covering])
-        shapes.setdefault(key, []).extend(
+        return [
             RouteShape(
                 shape_id=covering[index],
                 direction_id=direction_id,
@@ -476,7 +481,17 @@ def route_shapes(
                 ),
             )
             for index, piece in pieces
-        )
+        ]
+
+    shapes: dict[str, list[RouteShape]] = {}
+    # Threads, because shapely releases the GIL: most of the time is
+    # distinct_pieces' buffers, and those of different directions run at
+    # once. map keeps the order, so the result doesn't depend on timing.
+    with ThreadPoolExecutor() as pool:
+        for ((key, _), _), pieces in zip(
+            ordered, pool.map(direction_shapes, ordered), strict=True
+        ):
+            shapes.setdefault(key, []).extend(pieces)
     return shapes
 
 
