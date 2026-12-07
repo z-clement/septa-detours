@@ -14,13 +14,12 @@ from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
 import networkx as nx
-import polars as pl
 
-from septa_detours.geo import Line, distance_to_line_m
+from septa_detours.geo import NearLine
 from septa_detours.match.crossings import find_crossings
-from septa_detours.match.place import REJOIN_RADIUS_M
-from septa_detours.match.streets import split_shared_ways, street_matches
-from septa_detours.match.walk import street_graph, turn_side, walk_street
+from septa_detours.match.lookup import StreetLookup
+from septa_detours.match.streets import split_shared_ways
+from septa_detours.match.walk import turn_side, walk_street
 from septa_detours.model import RoutePoint, Step, Turn
 
 
@@ -60,9 +59,8 @@ def detour_path(
     steps: Sequence[Step],
     start: RoutePoint,
     rejoin: RoutePoint | None,
-    ways: pl.DataFrame,
-    keys: pl.DataFrame,
-    lines: Sequence[Line],
+    streets: StreetLookup,
+    lines: Sequence[NearLine],
 ) -> DetourPath | None:
     """Walk a detour's message from its start back onto its route.
 
@@ -86,9 +84,8 @@ def detour_path(
             (``place.find_rejoin_point``), or ``None``. One at the start itself
             (a two-street path's last two streets cross at the start) is
             treated as ``None``.
-        ways: The street cache.
-        keys: ``street_key_table(ways)``.
-        lines: The affected shapes, as ``[lon, lat]`` lists.
+        streets: The run's street cache.
+        lines: The affected shapes, prepared at ``REJOIN_RADIUS_M``.
 
     Returns:
         The path, or ``None`` (never a guess) when there are fewer than
@@ -100,18 +97,18 @@ def detour_path(
     rejoin_node = None if rejoin is None else rejoin.node_id
     if rejoin_node == start.node_id:
         rejoin_node = None
-    walked = walk_turns(steps, {start.node_id}, ways, keys)
+    walked = walk_turns(steps, {start.node_id}, streets)
     ending = None
     if walked is not None:
-        ending = _walk_ending(steps, *walked, ways, keys, lines, rejoin_node)
+        ending = _walk_ending(steps, *walked, streets, lines, rejoin_node)
     if ending is None:
-        ending = _walk_further(steps, start.node_id, ways, keys, lines, rejoin_node)
+        ending = _walk_further(steps, start.node_id, streets, lines, rejoin_node)
     if ending is None:
         return None
     *legs, last = ending
     if len(_join(ending)) < 2:
         return None
-    lead_in = walk_lead_in(steps, start.node_id, ways, keys, lines)
+    lead_in = walk_lead_in(steps, start.node_id, streets, lines)
     first = legs[0] if legs else last
     if lead_in is not None and _turn_agrees(lead_in, first, steps[1].turn):
         line = _join((lead_in, *legs, last))
@@ -128,9 +125,8 @@ def _walk_ending(
     steps: Sequence[Step],
     legs: tuple[Leg, ...],
     corner: Iterable[int],
-    ways: pl.DataFrame,
-    keys: pl.DataFrame,
-    lines: Sequence[Line],
+    streets: StreetLookup,
+    lines: Sequence[NearLine],
     rejoin_node: int | None,
 ) -> tuple[Leg, ...] | None:
     """``legs`` and the last street walked from ``corner`` back to the route.
@@ -138,7 +134,7 @@ def _walk_ending(
     ``None`` when ``walk_to_route`` fails or the turn onto the last street
     disagrees with the message.
     """
-    last = walk_to_route(steps, corner, ways, keys, lines, rejoin_node)
+    last = walk_to_route(steps, corner, streets, lines, rejoin_node)
     if last is None:
         return None
     if legs and not _turn_agrees(legs[-1], last, steps[-1].turn):
@@ -149,9 +145,8 @@ def _walk_ending(
 def _walk_further(
     steps: Sequence[Step],
     start: int,
-    ways: pl.DataFrame,
-    keys: pl.DataFrame,
-    lines: Sequence[Line],
+    streets: StreetLookup,
+    lines: Sequence[NearLine],
     rejoin_node: int | None,
 ) -> tuple[Leg, ...] | None:
     """Every leg, turning onto the last street wherever it leads back.
@@ -168,19 +163,19 @@ def _walk_further(
     (a U-turn: ``_walk_back``'s case), or unless exactly one crossing
     works.
     """
-    if len(steps) < 3 or _same_street(keys, steps[-3].street, steps[-1].street):
+    if len(steps) < 3 or _same_street(streets, steps[-3].street, steps[-1].street):
         return None
-    walked = walk_turns(steps[:-1], {start}, ways, keys)
+    walked = walk_turns(steps[:-1], {start}, streets)
     if walked is None:
         return None
     legs, corner = walked
     step = steps[-2]
     street, last_street = split_shared_ways(
-        street_matches(keys, step.street), street_matches(keys, steps[-1].street)
+        streets.matches(step.street), streets.matches(steps[-1].street)
     )
-    graph = street_graph(ways, street)
+    graph = streets.graph(street)
     endings = []
-    for crossing in find_crossings(ways, street, last_street):
+    for crossing in find_crossings(streets.ways, street, last_street):
         nodes = walk_street(graph, corner, crossing.node_ids)
         if nodes is None:
             continue
@@ -188,7 +183,7 @@ def _walk_further(
         if legs and not _turn_agrees(legs[-1], leg, step.turn):
             continue
         ending = _walk_ending(
-            steps, (*legs, leg), crossing.node_ids, ways, keys, lines, rejoin_node
+            steps, (*legs, leg), crossing.node_ids, streets, lines, rejoin_node
         )
         if ending is not None:
             endings.append(ending)
@@ -208,8 +203,7 @@ def _join(legs: Iterable[Leg]) -> tuple[tuple[float, float], ...]:
 def walk_turns(
     steps: Sequence[Step],
     sources: Iterable[int],
-    ways: pl.DataFrame,
-    keys: pl.DataFrame,
+    streets: StreetLookup,
 ) -> tuple[tuple[Leg, ...], frozenset[int]] | None:
     """Walk the streets between the route and the last one: ``steps[1:-1]``.
 
@@ -221,8 +215,7 @@ def walk_turns(
     Args:
         steps: The notice's ``route_steps``.
         sources: Where the walk starts: the start point's node(s).
-        ways: The street cache.
-        keys: ``street_key_table(ways)``.
+        streets: The run's street cache.
 
     A street that leads back onto the one before it (``"Left on 90th,
     Left on Tinicum"`` from Tinicum) is a U-turn across a divided road
@@ -243,13 +236,13 @@ def walk_turns(
     corner = frozenset(sources)
     for index, (step, following) in enumerate(itertools.pairwise(steps[1:]), 1):
         street, next_street = split_shared_ways(
-            street_matches(keys, step.street), street_matches(keys, following.street)
+            streets.matches(step.street), streets.matches(following.street)
         )
-        crossings = find_crossings(ways, street, next_street)
-        graph = street_graph(ways, street)
+        crossings = find_crossings(streets.ways, street, next_street)
+        graph = streets.graph(street)
         targets = frozenset(node for c in crossings for node in c.node_ids)
         walk = _Walk(graph, corner, step)
-        if _same_street(keys, steps[index - 1].street, following.street):
+        if _same_street(streets, steps[index - 1].street, following.street):
             back = _walk_back(
                 walk,
                 targets,
@@ -286,14 +279,14 @@ class _Walk(NamedTuple):
     step: Step
 
 
-def _same_street(keys: pl.DataFrame, first: str, second: str) -> bool:
+def _same_street(streets: StreetLookup, first: str, second: str) -> bool:
     """Whether two names are one street: they match an OSM way in common.
 
     Not the same set: ``"Vine St"`` and ``"Vine"`` are one street, though
     ``"Vine"`` also matches a Vine Avenue elsewhere.
     """
-    return not set(street_matches(keys, first)["way_id"]).isdisjoint(
-        street_matches(keys, second)["way_id"]
+    return not set(streets.matches(first)["way_id"]).isdisjoint(
+        streets.matches(second)["way_id"]
     )
 
 
@@ -369,9 +362,8 @@ def _turn_agrees(before: Leg, after: Leg, turn: Turn) -> bool:
 def walk_to_route(
     steps: Sequence[Step],
     corner: Iterable[int],
-    ways: pl.DataFrame,
-    keys: pl.DataFrame,
-    lines: Sequence[Line],
+    streets: StreetLookup,
+    lines: Sequence[NearLine],
     rejoin_node: int | None,
 ) -> Leg | None:
     """Walk the last street from ``corner`` back onto the route.
@@ -391,9 +383,8 @@ def walk_to_route(
             street and the one before it, which ``corner`` is on).
         corner: Where the bus turns onto the last street (from
             ``walk_turns``).
-        ways: The street cache.
-        keys: ``street_key_table(ways)``.
-        lines: The affected shapes, as ``[lon, lat]`` lists.
+        streets: The run's street cache.
+        lines: The affected shapes, prepared at ``REJOIN_RADIUS_M``.
         rejoin_node: The known rejoin's node, or ``None``.
 
     Returns:
@@ -404,9 +395,9 @@ def walk_to_route(
     """
     corner = frozenset(corner)
     _, last = split_shared_ways(
-        street_matches(keys, steps[-2].street), street_matches(keys, steps[-1].street)
+        streets.matches(steps[-2].street), streets.matches(steps[-1].street)
     )
-    graph = street_graph(ways, last)
+    graph = streets.graph(last)
     if rejoin_node is not None:
         targets: set[int] = {rejoin_node}
     else:
@@ -422,9 +413,8 @@ def walk_to_route(
 def walk_lead_in(
     steps: Sequence[Step],
     start: int,
-    ways: pl.DataFrame,
-    keys: pl.DataFrame,
-    lines: Sequence[Line],
+    streets: StreetLookup,
+    lines: Sequence[NearLine],
 ) -> Leg | None:
     """Walk the ``via`` street from where it leaves the route to the start.
 
@@ -444,9 +434,8 @@ def walk_lead_in(
         steps: The notice's ``route_steps``; at least two (the ``via``
             street and the one turned onto at the start).
         start: The start point's node.
-        ways: The street cache.
-        keys: ``street_key_table(ways)``.
-        lines: The affected shapes, as ``[lon, lat]`` lists.
+        streets: The run's street cache.
+        lines: The affected shapes, prepared at ``REJOIN_RADIUS_M``.
 
     Returns:
         The lead-in leg in travel order, ending at ``start``; or ``None``
@@ -455,9 +444,9 @@ def walk_lead_in(
         doesn't reach the route (or reaches two places equally near).
     """
     via, _ = split_shared_ways(
-        street_matches(keys, steps[0].street), street_matches(keys, steps[1].street)
+        streets.matches(steps[0].street), streets.matches(steps[1].street)
     )
-    graph = street_graph(ways, via)
+    graph = streets.graph(via)
     targets = _near_route(graph, lines)
     if start in targets:
         return None
@@ -467,13 +456,10 @@ def walk_lead_in(
     return _leg(graph, steps[0].street, nodes[::-1])
 
 
-def _near_route(graph: nx.Graph, lines: Sequence[Line]) -> set[int]:
-    """The nodes of ``graph`` within ``REJOIN_RADIUS_M`` of any of ``lines``."""
+def _near_route(graph: nx.Graph, lines: Sequence[NearLine]) -> set[int]:
+    """The nodes of ``graph`` near (``NearLine.is_near``) any of ``lines``."""
     return {
         node
         for node, data in graph.nodes(data=True)
-        if any(
-            distance_to_line_m(data["lon"], data["lat"], line) <= REJOIN_RADIUS_M
-            for line in lines
-        )
+        if any(line.is_near(data["lon"], data["lat"]) for line in lines)
     }

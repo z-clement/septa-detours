@@ -17,18 +17,12 @@ from shapely.ops import nearest_points, substring
 
 from septa_detours.export.geojson import Position
 from septa_detours.geo import (
-    EARTH_RADIUS_M,
     Line,
     LocalProjection,
     LonLat,
-    distance_to_line_m,
+    NearLine,
     distance_to_segment,
 )
-
-_METRES_PER_DEGREE = EARTH_RADIUS_M * math.pi / 180
-
-type _Box = tuple[float, float, float, float]
-"""``(west, south, east, north)`` in degrees."""
 
 
 def simplify_line(line: Line, tolerance_m: float) -> list[Position]:
@@ -162,12 +156,12 @@ def covering_shapes(lines: Mapping[str, Line], tolerance_m: float = 20.0) -> lis
     longest_first = sorted(
         lines, key=lambda shape_id: _length_m(lines[shape_id]), reverse=True
     )
-    kept: list[tuple[str, Line, _Box]] = []
+    kept: list[tuple[str, NearLine]] = []
     for shape_id in longest_first:
         line = lines[shape_id]
-        if not all(_is_drawn(point, kept, tolerance_m) for point in line):
-            kept.append((shape_id, line, _widened_box(line, tolerance_m)))
-    return [shape_id for shape_id, _, _ in kept]
+        if not all(_is_drawn(point, kept) for point in line):
+            kept.append((shape_id, NearLine(line, tolerance_m)))
+    return [shape_id for shape_id, _ in kept]
 
 
 def distinct_pieces(
@@ -290,36 +284,6 @@ def _length_m(line: Line) -> float:
     )
 
 
-def _widened_box(line: Line, tolerance_m: float) -> _Box:
-    """The line's bounding box, grown by at least ``tolerance_m`` on every side.
-
-    A degree of longitude shrinks towards the poles, so the east-west
-    margin is sized at the highest latitude the box reaches: never too
-    small, so a point outside the box is always too far from the line.
-    """
-    lons = [point[0] for point in line]
-    lats = [point[1] for point in line]
-    lat_margin = tolerance_m / _METRES_PER_DEGREE
-    widest_lat = max(abs(lat) for lat in lats) + lat_margin
-    lon_margin = lat_margin / math.cos(math.radians(widest_lat))
-    return (
-        min(lons) - lon_margin,
-        min(lats) - lat_margin,
-        max(lons) + lon_margin,
-        max(lats) + lat_margin,
-    )
-
-
-def _is_drawn(
-    point: LonLat,
-    kept: Sequence[tuple[str, Line, _Box]],
-    tolerance_m: float,
-) -> bool:
-    """Whether ``point`` is within ``tolerance_m`` of any kept line."""
-    lon, lat = point[0], point[1]
-    return any(
-        west <= lon <= east
-        and south <= lat <= north
-        and distance_to_line_m(lon, lat, line) <= tolerance_m
-        for _, line, (west, south, east, north) in kept
-    )
+def _is_drawn(point: LonLat, kept: Sequence[tuple[str, NearLine]]) -> bool:
+    """Whether ``point`` is near (``NearLine.is_near``) any kept line."""
+    return any(line.is_near(point[0], point[1]) for _, line in kept)

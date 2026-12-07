@@ -1,25 +1,25 @@
 """Turn ``DetourNotice`` objects into ``Detour`` objects by matching to GTFS."""
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import polars as pl
 
-from septa_detours.geo import Line
+from septa_detours.geo import Line, NearLine
 from septa_detours.gtfs.load import Feed
 from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.match.directions import find_direction_id
+from septa_detours.match.lookup import StreetLookup
 from septa_detours.match.path import DetourPath, detour_path
 from septa_detours.match.place import (
+    REJOIN_RADIUS_M,
     find_rejoin_point,
     find_start_point,
     find_turn_off_point,
 )
 from septa_detours.match.routes import find_gtfs_route
 from septa_detours.match.skipped import skipped_stretch
-from septa_detours.match.streets import street_key_table, street_matches
-from septa_detours.match.walk import street_graph
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -39,25 +39,38 @@ type ShapeLines = Mapping[tuple[Feed, str], Line]
 class MatchReference:
     """Everything matching reads besides the notice; built once per run.
 
-    Keyword-only, so five frames of the same type can't be passed in the
+    Keyword-only, so frames of the same type can't be passed in the
     wrong order. Build it with ``build_match_reference``, which derives
-    ``street_keys`` and ``shape_lines``.
+    ``streets`` and ``shape_lines``. It remembers what matching builds
+    from them (``streets``, ``near_line``), so share one for a whole run.
 
     Attributes:
         routes: Output of ``load.load_routes``.
         trips: Output of ``load.load_trips``.
         directions: Output of ``load.load_directions``.
-        ways: The street cache (``streets.cache.read_street_cache``).
-        street_keys: ``streets.street_key_table(ways)``.
+        streets: The street cache (``streets.cache.read_street_cache``),
+            as a ``lookup.StreetLookup``.
         shape_lines: Every loaded shape's points.
     """
 
     routes: pl.DataFrame
     trips: pl.DataFrame
     directions: pl.DataFrame
-    ways: pl.DataFrame
-    street_keys: pl.DataFrame
+    streets: StreetLookup
     shape_lines: ShapeLines
+    _near_lines: dict[tuple[Feed, str], NearLine] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+
+    def near_line(self, feed: Feed, shape_id: str) -> NearLine:
+        """A shape's line prepared at ``REJOIN_RADIUS_M``, once per reference.
+
+        Raises ``KeyError`` for a shape missing from ``shape_lines``.
+        """
+        key = (feed, shape_id)
+        if key not in self._near_lines:
+            self._near_lines[key] = NearLine(self.shape_lines[key], REJOIN_RADIUS_M)
+        return self._near_lines[key]
 
 
 def build_match_reference(
@@ -89,8 +102,7 @@ def build_match_reference(
         routes=routes,
         trips=trips,
         directions=directions,
-        ways=ways,
-        street_keys=street_key_table(ways),
+        streets=StreetLookup(ways),
         shape_lines=shape_lines,
     )
 
@@ -138,21 +150,20 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
     )
     start_point, start_issues = find_start_point(
         notice.start_place,
-        reference.ways,
-        reference.street_keys,
+        reference.streets,
         _route_lines(feed, route_id, reference),
     )
     affected_lines = [reference.shape_lines[(feed, shape.shape_id)] for shape in shapes]
     turn_off = find_turn_off_point(
-        notice.route_steps, reference.ways, reference.street_keys, affected_lines
+        notice.route_steps, reference.streets, affected_lines
     )
     if notice.start_place is None:
         start_point = turn_off
     rejoin_point = find_rejoin_point(
-        notice.route_steps, reference.ways, reference.street_keys, affected_lines
+        notice.route_steps, reference.streets, affected_lines
     )
     rejoin_by: RejoinBy | None = None if rejoin_point is None else "crossing"
-    path = _path(notice, start_point, turn_off, rejoin_point, affected_lines, reference)
+    path = _path(notice, start_point, turn_off, rejoin_point, feed, shapes, reference)
     if path is not None and rejoin_point is None:
         rejoin_point, rejoin_by = path.rejoin, "walk"
     skipped = _skipped(feed, shapes, start_point, rejoin_point, reference)
@@ -188,7 +199,8 @@ def _path(
     start: RoutePoint | None,
     turn_off: RoutePoint | None,
     rejoin: RoutePoint | None,
-    lines: Sequence[Line],
+    feed: Feed,
+    shapes: Sequence[AffectedShape],
     reference: MatchReference,
 ) -> DetourPath | None:
     """The detour's path (``path.detour_path``), from the start if it can.
@@ -204,16 +216,15 @@ def _path(
     steps = notice.route_steps
     if len(steps) < 2 or (rejoin is None and not notice.rejoin_stated):
         return None
-    first_turn = street_matches(reference.street_keys, steps[1].street)
-    if start is not None and start.node_id in street_graph(reference.ways, first_turn):
+    first_turn = reference.streets.graph(reference.streets.matches(steps[1].street))
+    if start is not None and start.node_id in first_turn:
         origin = start
     elif turn_off is not None:
         origin = turn_off
     else:
         return None
-    return detour_path(
-        steps, origin, rejoin, reference.ways, reference.street_keys, lines
-    )
+    lines = [reference.near_line(feed, shape.shape_id) for shape in shapes]
+    return detour_path(steps, origin, rejoin, reference.streets, lines)
 
 
 def _skipped(

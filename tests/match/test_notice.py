@@ -21,13 +21,14 @@ import pytest
 from polars.exceptions import ColumnNotFoundError
 
 from septa_detours.gtfs.load import SHAPES_SCHEMA
+from septa_detours.match.lookup import StreetLookup
 from septa_detours.match.notice import (
     MatchReference,
     build_match_reference,
     match_notice,
     match_notices,
 )
-from septa_detours.match.place import find_rejoin_point
+from septa_detours.match.place import REJOIN_RADIUS_M, find_rejoin_point
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -563,8 +564,7 @@ def test_path_finds_a_rejoin_tier_b_cannot(fixture_notices, reference: MatchRefe
     assert (
         find_rejoin_point(
             notice.route_steps,
-            reference.ways,
-            reference.street_keys,
+            reference.streets,
             [reference.shape_lines[("bus", SHAPES["2"][0][0])]],
         )
         is None
@@ -785,8 +785,7 @@ def test_unmatched_route_skips_shape_lookup(fixture_notices, reference: MatchRef
         reference,
         trips=broken,
         directions=broken,
-        ways=broken,
-        street_keys=broken,
+        streets=StreetLookup(broken, broken),
         shape_lines={},
     )
     detour = match_notice(notice, unreadable)
@@ -818,7 +817,7 @@ def build_with(reference: MatchReference, **overrides) -> MatchReference:
         "trips": reference.trips,
         "directions": reference.directions,
         "shapes": pl.DataFrame(schema=SHAPES_SCHEMA),
-        "ways": reference.ways,
+        "ways": reference.streets.ways,
     }
     return build_match_reference(**(inputs | overrides))
 
@@ -856,6 +855,27 @@ def test_reference_shape_lines_are_ordered_lon_lat_per_feed():
     }
 
 
+def test_reference_near_line_is_the_shape_prepared_once_per_reference():
+    shapes = pl.DataFrame(
+        [("1", 39.94, -75.17, 1, "bus"), ("1", 39.95, -75.16, 2, "bus")],
+        schema=SHAPES_SCHEMA,
+        orient="row",
+    )
+    reference = build_match_reference(
+        routes=pl.DataFrame(),
+        trips=pl.DataFrame(),
+        directions=pl.DataFrame(),
+        shapes=shapes,
+        ways=pl.DataFrame(schema=STREET_WAYS_SCHEMA),
+    )
+    near = reference.near_line("bus", "1")
+    assert near.line is reference.shape_lines[("bus", "1")]
+    assert near.radius_m == REJOIN_RADIUS_M
+    assert reference.near_line("bus", "1") is near
+    with pytest.raises(KeyError):
+        reference.near_line("rail", "1")
+
+
 def test_reference_street_keys_come_from_ways(reference: MatchReference):
     ways = pl.DataFrame(
         [(7, "South 17th Street", "residential", [1, 2], [[-75.17, 39.93]] * 2)],
@@ -863,8 +883,8 @@ def test_reference_street_keys_come_from_ways(reference: MatchReference):
         orient="row",
     )
     rebuilt = build_with(reference, ways=ways)
-    assert rebuilt.ways is ways
-    assert rebuilt.street_keys.rows() == [
+    assert rebuilt.streets.ways is ways
+    assert rebuilt.streets.keys.rows() == [
         (7, "south 17th", "street", False),
         (7, "17th", "street", True),
     ]
@@ -1151,7 +1171,7 @@ def test_real_streets(street_excerpt, real_notice, key, expected):
 def node_point(reference: MatchReference, node_id: int) -> tuple[float, float]:
     """A node's ``(lon, lat)``, from the excerpt's ways."""
     row = (
-        reference.ways.select("node_ids", "coordinates")
+        reference.streets.ways.select("node_ids", "coordinates")
         .explode("node_ids", "coordinates")
         .filter(pl.col("node_ids") == node_id)
         .row(0)

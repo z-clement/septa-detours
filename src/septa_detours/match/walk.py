@@ -47,7 +47,8 @@ def street_graph(ways: pl.DataFrame, selected: pl.DataFrame) -> nx.Graph:
 
     Returns:
         The graph; empty when no way is selected. A way's lone node (a
-        one-node way) is a node with no edges.
+        one-node way) is a node with no edges. Nothing changes a graph
+        once built, so one can be shared (``lookup.StreetLookup``).
     """
     graph = nx.Graph()
     rows = ways.join(selected.select("way_id"), on="way_id", how="semi")

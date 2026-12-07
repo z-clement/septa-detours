@@ -1,13 +1,13 @@
 import polars as pl
 import pytest
 
+from septa_detours.match.lookup import StreetLookup
 from septa_detours.match.place import (
     REJOIN_RADIUS_M,
     find_rejoin_point,
     find_start_point,
     find_turn_off_point,
 )
-from septa_detours.match.streets import street_key_table
 from septa_detours.model import Intersection, RoutePoint, Segment, Step
 from septa_detours.streets.load import STREET_WAYS_SCHEMA
 
@@ -62,7 +62,7 @@ def place_intersection(
     lines: list[list[list[float]]],
 ) -> tuple[RoutePoint | None, tuple[str, ...]]:
     place = Intersection(streets=streets)
-    return find_start_point(place, ways, street_key_table(ways), lines)
+    return find_start_point(place, StreetLookup(ways), lines)
 
 
 # --- Placed ---------------------------------------------------------------------
@@ -136,8 +136,8 @@ def test_crossing_of_several_nodes_uses_its_representative_node():
 
 
 def test_no_place_gives_no_point_and_no_issue():
-    keys = street_key_table(SEVENTEENTH_WASHINGTON)
-    result = find_start_point(None, SEVENTEENTH_WASHINGTON, keys, [ROUTE_ON_17TH])
+    streets = StreetLookup(SEVENTEENTH_WASHINGTON)
+    result = find_start_point(None, streets, [ROUTE_ON_17TH])
     assert result == (None, ())
 
 
@@ -146,8 +146,8 @@ def test_no_place_gives_no_point_and_no_issue():
 
 def test_segment_is_not_placed_yet():
     place = Segment(street="17th", between=("Washington", "Ellsworth"))
-    keys = street_key_table(SEVENTEENTH_WASHINGTON)
-    result = find_start_point(place, SEVENTEENTH_WASHINGTON, keys, [ROUTE_ON_17TH])
+    streets = StreetLookup(SEVENTEENTH_WASHINGTON)
+    result = find_start_point(place, streets, [ROUTE_ON_17TH])
     assert result == (None, ("start: segments are not placed yet",))
 
 
@@ -235,7 +235,7 @@ def rejoin(
         Step(turn="via" if index == 0 else "left", street=street)
         for index, street in enumerate(streets)
     ]
-    return find_rejoin_point(steps, ways, street_key_table(ways), lines)
+    return find_rejoin_point(steps, StreetLookup(ways), lines)
 
 
 # 2 m west of 17th, inside the rejoin radius; 50 m west, outside it.
@@ -321,7 +321,7 @@ def turn_off(
         Step(turn="via" if index == 0 else "left", street=street)
         for index, street in enumerate(streets)
     ]
-    return find_turn_off_point(steps, ways, street_key_table(ways), lines)
+    return find_turn_off_point(steps, StreetLookup(ways), lines)
 
 
 def test_turn_off_is_the_first_two_streets_crossing_on_the_route():
