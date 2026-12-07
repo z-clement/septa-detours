@@ -108,8 +108,12 @@ the same detour can be followed across snapshots; it isn't an identity
   3. **Detour path**: each street of the message walked (networkx
      shortest path along that street's OSM ways, plus the ways of other
      names up to 50 m long that join it to itself at a junction) to its
-     crossing with the next one, from the start, or from the turn-off
-     when the start isn't on the first street turned onto. Turns are
+     nearest crossing with the next one, from the start, or from the
+     turn-off when the start isn't on the first street turned onto. If
+     the path then can't get back to the route, the turn onto the last
+     street is tried at each further crossing, and kept when exactly
+     one leads back ("Left on 6th, Left on Washington": South
+     Washington Square crosses 6th before Washington Avenue). Turns are
      read about 100 m from each corner and must agree with the
      message's left/right (two kinds of turn aren't
      checked yet: see the backlog). A street that leads back onto the

@@ -74,6 +74,14 @@ snapshots`).
   how far the bus goes. NB "Right on 90th": Tinicum & 90th isn't within
   30 m of the NB shapes, so no turn-off. Fixture: route 108 #2 and #3,
   with the `tinicum` street excerpt.
+- **A wrong nearest crossing before the last turn**: each street is
+  walked to its nearest crossing with the next, and only the turn onto
+  the last street is retried at a further crossing (`_walk_further` in
+  `match/path.py`). A street without a type in the alert matches any
+  type in OSM (`"Washington"` is also `South Washington Square`), so an
+  earlier turn can land on the wrong street too, and the path fails.
+  None seen yet. Retrying there has a weaker check (no "leads back to
+  the route"), so it needs real examples first.
 - **Untested: last two streets that cross twice**, one crossing off the
   route, in a path whose message doesn't end in `Reg Rt`.
 - **Bus Revolution renames (H, L, R, XH)** stay "not matched to a
