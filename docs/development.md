@@ -55,7 +55,7 @@ mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
 - **`septa-detours match [snapshot]`**: reads the newest snapshot (or
   the one given), the bus GTFS and the street cache; writes
   `data/processed/detours-<stamp>.json` and prints how many detours it
-  matched to a route and placed on the map. About 2 s.
+  matched to a route and placed on the map. A few seconds.
 - **`septa-detours export site [detours.json]`**: reads the newest
   `detours-<stamp>.json` (or the one given) and both GTFS feeds; writes
   the data contract to `web/data/` (`status.json`, `routes.json`,
@@ -64,7 +64,8 @@ mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
   types are in `src/septa_detours/export/contract.py`). Files are
   replaced in place; route files of routes gone from GTFS, and other
   `*.json` and `*.geojson` files directly in `web/data/` (an older
-  contract's), are deleted. About 9 s and 350 MB of RAM.
+  contract's), are deleted. About 3 s, and from about 450 MB of RAM
+  (more with more cores, since it prepares route shapes in threads).
 - **`python -m http.server -d web`**: serves the map at
   http://localhost:8000, reading what `export site` wrote.
 

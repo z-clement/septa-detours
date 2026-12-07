@@ -162,7 +162,7 @@ OSM ways).
   way, with `node --test web/test/*.test.js`.
 - A pure refactor passes the existing tests unchanged, and the real
   pipeline output stays byte-identical: run `tools/golden.sh` before and
-  after (about 3.5 min, with the real data in `data/`; usage in its
+  after (about 2 min, with the real data in `data/`; usage in its
   header) and `diff -r` the two. If the output changes, show what changed
   and ask before keeping it.
 - Pins break on purpose: adding a fixture changes parse's `NOT_COMPLETE`
