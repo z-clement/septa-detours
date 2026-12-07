@@ -2,6 +2,7 @@
 
 import gzip
 import hashlib
+import os
 import re
 from collections.abc import Callable, Iterator
 
@@ -347,10 +348,9 @@ def test_fetch_extract_saves_verified_body_under_dated_name(tmp_path):
     log: list[str] = []
     root = tmp_path / "data" / "raw" / "osm"
     with geofabrik_client(geofabrik_routes(log), log) as client:
-        path = fetch_extract(client, "delaware", root)
+        assert fetch_extract(client, "delaware", root) == (root / DATED_NAME, True)
 
-    assert path == root / DATED_NAME
-    assert path.read_bytes() == BODY
+    assert (root / DATED_NAME).read_bytes() == BODY
     assert [p.name for p in root.iterdir()] == [DATED_NAME]
     # The checksum is fetched before a single body byte is read.
     assert log == HAPPY_LOG
@@ -377,7 +377,7 @@ def test_fetch_extract_reports_progress_with_the_size(tmp_path, monkeypatch):
     )
     reports: list[tuple[int, int | None]] = []
     with geofabrik_client(routes, log) as client:
-        path = fetch_extract(
+        path, _ = fetch_extract(
             client, "delaware", tmp_path, report=lambda *a: reports.append(a)
         )
     assert path.read_bytes() == BODY
@@ -415,13 +415,47 @@ def test_progress_line_says_how_far_and_how_fast(monkeypatch, capsys):
     )
 
 
-def test_fetch_extract_replaces_existing_file(tmp_path):
-    (tmp_path / DATED_NAME).write_bytes(b"older copy of the same extract")
+def test_fetch_extract_replaces_a_corrupt_existing_file(tmp_path):
+    (tmp_path / DATED_NAME).write_bytes(BODY[:-1])
     log: list[str] = []
     with geofabrik_client(geofabrik_routes(log), log) as client:
-        fetch_extract(client, "delaware", tmp_path)
+        assert fetch_extract(client, "delaware", tmp_path) == (
+            tmp_path / DATED_NAME,
+            True,
+        )
     assert (tmp_path / DATED_NAME).read_bytes() == BODY
     assert [p.name for p in tmp_path.iterdir()] == [DATED_NAME]
+    assert log == HAPPY_LOG
+
+
+def test_fetch_extract_skips_an_extract_already_saved(tmp_path):
+    path = tmp_path / DATED_NAME
+    path.write_bytes(BODY)
+    os.utime(path, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+    log: list[str] = []
+    with geofabrik_client(geofabrik_routes(log), log) as client:
+        assert fetch_extract(client, "delaware", tmp_path) == (path, False)
+    # The checksum is fetched, the body never read, the file left alone.
+    assert log == HAPPY_LOG[:-1]
+    assert path.read_bytes() == BODY
+    assert path.stat().st_mtime_ns == 1_700_000_000_000_000_000
+    assert [p.name for p in tmp_path.iterdir()] == [DATED_NAME]
+
+
+def test_fetch_extract_skip_checks_the_dated_name(tmp_path):
+    # Yesterday's extract, even with today's bytes, isn't today's file.
+    (tmp_path / "delaware-261123.osm.pbf").write_bytes(BODY)
+    log: list[str] = []
+    with geofabrik_client(geofabrik_routes(log), log) as client:
+        assert fetch_extract(client, "delaware", tmp_path) == (
+            tmp_path / DATED_NAME,
+            True,
+        )
+    assert log == HAPPY_LOG
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "delaware-261123.osm.pbf",
+        DATED_NAME,
+    ]
 
 
 def test_fetch_extract_saves_decoded_body_when_gzip_encoded(tmp_path):
@@ -432,7 +466,7 @@ def test_fetch_extract_saves_decoded_body_when_gzip_encoded(tmp_path):
         200, content=gzip.compress(BODY), headers={"content-encoding": "gzip"}
     )
     with geofabrik_client(routes, log) as client:
-        path = fetch_extract(client, "delaware", tmp_path)
+        path, _ = fetch_extract(client, "delaware", tmp_path)
     assert path.read_bytes() == BODY
 
 
@@ -462,7 +496,7 @@ def test_fetch_extract_streams_to_disk(tmp_path):
     routes = geofabrik_routes(log, md5_body=md5_line(digest))
     routes[DATED] = lambda: httpx.Response(200, stream=body)
     with geofabrik_client(routes, log) as client:
-        path = fetch_extract(client, "delaware", tmp_path)
+        path, _ = fetch_extract(client, "delaware", tmp_path)
     assert sizes == [len(DiskCheckingBody.first)]
     assert path.read_bytes() == content
 
@@ -643,8 +677,8 @@ def fetching_line(region: str) -> str:
     return f"fetching {region} ({US}/{region}-latest.osm.pbf)\n"
 
 
-def wrote_line(region: str) -> str:
-    return f"wrote {RAW_OSM_DIR / f'{region}-261124.osm.pbf'}\n"
+def wrote_line(region: str, verb: str = "wrote") -> str:
+    return f"{verb} {RAW_OSM_DIR / f'{region}-261124.osm.pbf'}\n"
 
 
 def test_main_osm_writes_every_region(in_tmp_repo, monkeypatch, capsys):
@@ -661,6 +695,22 @@ def test_main_osm_writes_every_region(in_tmp_repo, monkeypatch, capsys):
     )
     for region in GEOFABRIK_REGIONS:
         assert (root / f"{region}-261124.osm.pbf").read_bytes() == region_body(region)
+
+
+def test_main_osm_says_have_for_an_extract_already_saved(
+    in_tmp_repo, monkeypatch, capsys
+):
+    root = in_tmp_repo / RAW_OSM_DIR
+    root.mkdir(parents=True)
+    (root / "new-jersey-261124.osm.pbf").write_bytes(region_body("new-jersey"))
+    log: list[str] = []
+    patch_client(monkeypatch, all_regions_client(log))
+    assert ingest_main.main(["osm"]) == 0
+    assert capsys.readouterr().out == (
+        wrote_line("pennsylvania")
+        + wrote_line("new-jersey", "have")
+        + wrote_line("delaware")
+    )
 
 
 @pytest.mark.parametrize(
@@ -758,7 +808,7 @@ def test_main_source_picks_the_fetcher(in_tmp_repo, monkeypatch, argv, expected)
 
     def fake_osm(client, region, report=None):
         called.append("osm")
-        return RAW_OSM_DIR / "unused"
+        return RAW_OSM_DIR / "unused", True
 
     patch_client(monkeypatch, httpx.Client())
     monkeypatch.setattr(ingest_main, "save_alerts_snapshot", fake_alerts)

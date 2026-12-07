@@ -9,8 +9,9 @@ Usage (from the repo root)::
 
 What each reads and writes: ``docs/development.md``.
 
-Output: ``wrote <path>`` on stdout for each file written (``gtfs``:
-``wrote``/``have <path> (<tag>, in effect since <date>)``; ``store``:
+Output: ``wrote <path>`` on stdout for each file written (``osm``:
+``wrote``/``have <path>``, ``have`` for an extract already saved;
+``gtfs``: ``wrote``/``have <path> (<tag>, in effect since <date>)``; ``store``:
 ``stored <name> on snapshots (<id>)`` or ``unchanged: ...``); progress
 (``fetching ...``; for ``osm``, ``<region>: <MB> of <MB> MB, <rate> MB/s``
 every 50 MB) and errors on stderr.
@@ -174,12 +175,14 @@ def _fetch_osm() -> int:
         for region in GEOFABRIK_REGIONS:
             print(f"fetching {region} ({extract_url(region)})", file=sys.stderr)
             try:
-                path = fetch_extract(client, region, report=_progress(region))
+                path, downloaded = fetch_extract(
+                    client, region, report=_progress(region)
+                )
             except _FETCH_ERRORS as exc:
                 print(f"error: {region}: {exc}", file=sys.stderr)
                 failed.append(region)
                 continue
-            print(f"wrote {path}")
+            print(f"{'wrote' if downloaded else 'have'} {path}")
 
     if failed:
         total = len(GEOFABRIK_REGIONS)

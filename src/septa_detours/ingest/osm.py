@@ -177,7 +177,7 @@ def fetch_extract(
     region: str,
     root: Path = RAW_OSM_DIR,
     report: Callable[[int, int | None], None] | None = None,
-) -> Path:
+) -> tuple[Path, bool]:
     """Download one region's latest extract, verify its MD5, and save it.
 
     Steps, in this order so that cheap failures come before the big download:
@@ -186,8 +186,10 @@ def fetch_extract(
         2. Take the dated name from the final URL (``dated_extract_name``).
         3. GET ``<final url>.md5``, the checksum of *that* dated file (not
            of ``-latest``, which could move on mid-download), and parse it.
-        4. Only now read the body, streaming it through an MD5 check into
-           ``root / <dated name>`` with ``write_chunks_atomic``.
+        4. If ``root / <dated name>`` exists with that MD5, stop: the
+           body is never read. Otherwise read the body, streaming it
+           through an MD5 check into ``root / <dated name>`` with
+           ``write_chunks_atomic``.
 
     Anything failing in steps 1-3 means the body is never read and nothing
     is written (not even ``root``). A failure in step 4 (dropped connection,
@@ -198,8 +200,8 @@ def fetch_extract(
     content-type or empty-body checks: an error page or empty body can't
     match the MD5.
 
-    A second fetch of the same dated extract downloads it again and
-    replaces the (identical) file.
+    An existing file with the wrong MD5 (a corrupt copy) is downloaded
+    again and replaced.
 
     Args:
         client: An open client that follows redirects.
@@ -210,7 +212,8 @@ def fetch_extract(
             ``PROGRESS_STEP_BYTES`` arrive: a download can take minutes.
 
     Returns:
-        The path the extract was written to.
+        The extract's path, and whether it was downloaded now (False: the
+        file was already there with the right MD5).
 
     Raises:
         httpx.HTTPError: Network failure, timeout, or non-2xx status (for
@@ -228,6 +231,9 @@ def fetch_extract(
         expected_md5 = parse_md5_file(md5_response.content, name)
 
         path = root / name
+        if path.is_file() and _file_md5(path) == expected_md5:
+            return path, False
+
         chunks: Iterable[bytes] = response.iter_bytes()
         if report is not None:
             size = response.headers.get("content-length")
@@ -236,7 +242,15 @@ def fetch_extract(
                 chunks, PROGRESS_STEP_BYTES, lambda done: report(done, total)
             )
         write_chunks_atomic(_verified_chunks(chunks, expected_md5, name), path)
-    return path
+    return path, True
+
+
+def _file_md5(path: Path) -> str:
+    """The MD5 hex digest of the file at ``path``."""
+    with path.open("rb") as file:
+        return hashlib.file_digest(
+            file, lambda: hashlib.md5(usedforsecurity=False)
+        ).hexdigest()
 
 
 def _counted_chunks(
