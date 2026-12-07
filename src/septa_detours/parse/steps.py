@@ -11,7 +11,7 @@ import re
 
 from septa_detours.model import Step, Turn
 
-_VIA = re.compile(r"\bvia\b|\bvia(?=[A-Z])", re.IGNORECASE)
+VIA = re.compile(r"\bvia\b|\bvia(?=[A-Z])", re.IGNORECASE)
 """Where the path starts: the word ``via`` (also glued on: ``viaTasker``)."""
 
 _REJOIN = re.compile(
@@ -66,10 +66,9 @@ def parse_route_steps(message: str) -> tuple[Step, ...]:
             ``MAX_STREET_WORDS`` words, or not plain words (e.g. ``"Vare
             Layover on Vare until 1900"``).
     """
-    via = _VIA.search(message)
+    via, rejoin = _via_and_rejoin(message)
     if via is None:
         raise ValueError("no 'via' in message")
-    rejoin = _REJOIN.search(message, via.end())
     if rejoin is None:
         path = message[via.end() :]
         if _PARENTHESES.search(path):
@@ -101,8 +100,15 @@ def states_rejoin(message: str) -> bool:
     Without one, the path runs to the message's end and its last street
     may or may not be the route: ``match/`` must check, never assume.
     """
-    via = _VIA.search(message)
-    return via is not None and _REJOIN.search(message, via.end()) is not None
+    return _via_and_rejoin(message)[1] is not None
+
+
+def _via_and_rejoin(message: str) -> tuple[re.Match[str] | None, re.Match[str] | None]:
+    """The first ``via`` and the first ``Reg Rt`` after it (each ``None`` if absent)."""
+    via = VIA.search(message)
+    if via is None:
+        return None, None
+    return via, _REJOIN.search(message, via.end())
 
 
 def _clean_street(piece: str) -> str:

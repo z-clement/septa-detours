@@ -16,9 +16,7 @@ import re
 from datetime import time
 
 from septa_detours.model import DailyHours
-
-_VIA = re.compile(r"\bvia\b|\bvia(?=[A-Z])", re.IGNORECASE)
-"""Where the path starts (as ``steps._VIA``: ``viaTasker`` too)."""
+from septa_detours.parse.steps import VIA
 
 _TIME = r"(?:\d{1,2}(?::?\d{2})?\s*[ap]\.?\s*m\b\.?|\d{1,2}:\d{2})"
 """A time: with am/pm (``7am``, ``8:30am``, ``330pm``, ``7:00PM``,
@@ -77,7 +75,7 @@ def parse_daily_hours(message: str) -> DailyHours | None:
             time with no am/pm that could be either (``"9am -11:59"``), an
             impossible time, or a start equal to its end.
     """
-    via = _VIA.search(message)
+    via = VIA.search(message)
     head = message if via is None else message[: via.start()]
     # Date labels before commas go: "Fri, 12/26/26" ends a day range.
     head = _DATE_LABEL.sub(" ", head).replace(",", " ")
