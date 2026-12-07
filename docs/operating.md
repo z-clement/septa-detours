@@ -28,7 +28,8 @@ that verifies the domain on the account. The old
      never keeps riders on old data.
 
   Any failed step before the deploy stops the run, and the last good
-  site stays up.
+  site stays up. Every download tries a failed connection twice more
+  (`ingest/client.py`); a bad status fails at once.
 - **The trigger** (`cloudflare/trigger/worker.js`; **not deployed yet**:
   until it is, only GitHub's own schedule runs `publish`): a Cloudflare
   Worker whose Cron Trigger (`*/15 * * * *`) starts `publish` through the
