@@ -44,6 +44,7 @@ addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 88          # ruff/black default; matches the formatter
+extend-exclude = [".claude"]   # no Python; Claude's sandbox mounts unreadable files there
 
 [tool.ruff.lint]
 select = [
