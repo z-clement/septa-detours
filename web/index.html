@@ -44,26 +44,18 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#ffffff" />
 
-    <!-- MapLibre GL JS, pinned to an exact version. Stylesheet and script must match.
-         Deliberately v5, not v6: v6 is ESM-only and starts its web worker
-         from a separate file, which browsers refuse to load cross-origin
-         from a CDN. v5's single UMD file bundles the worker and defines the
-         global `maplibregl`. Moving to v6 means vendoring it into web/.
-         `integrity`: the browser refuses a file whose hash differs from
-         these (checked against jsDelivr's hashes of the same npm release),
-         so a changed CDN file can't run here. A new version needs new ones:
-         curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A -->
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"
-      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
-      crossorigin="anonymous"
-    />
-    <script
-      src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"
-      integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp"
-      crossorigin="anonymous"
-    ></script>
+    <!-- MapLibre GL JS, an exact version served from this site: the npm
+         release's dist/maplibre-gl.js and .css, in a folder named after
+         the version, with its LICENSE.txt. A new version goes in a new
+         folder, so a browser never pairs a cached file with a new one;
+         the stylesheet and script must match. Version 5, not 6: v5's
+         single UMD file bundles the web worker and defines the global
+         `maplibregl` that mapview.js uses; v6 is ESM-only and loads its
+         worker from a separate file, so moving to it changes how the
+         page loads MapLibre.
+         docs/operating.md, "Updating MapLibre", has the steps. -->
+    <link rel="stylesheet" href="vendor/maplibre-gl-5.24.0/maplibre-gl.css" />
+    <script src="vendor/maplibre-gl-5.24.0/maplibre-gl.js"></script>
 
     <link rel="stylesheet" href="css/app.css" />
   </head>

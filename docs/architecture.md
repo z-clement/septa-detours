@@ -178,9 +178,9 @@ for a reload.
 
 ## The page
 
-Plain JavaScript ES modules with no build step, and MapLibre GL JS 5
-from unpkg (version 6 needs its worker served from the same origin, so
-it would have to be vendored). The basemap is OpenFreeMap's Positron.
+Plain JavaScript ES modules with no build step, and MapLibre GL JS 5,
+served from `web/vendor/` (version 6 is ESM-only and loads its worker
+from a separate file). The basemap is OpenFreeMap's Positron.
 
 - `main.js` wires everything; `data.js` fetches and checks the contract;
   `mapview.js` is the only module that uses MapLibre; `sidebar.js` and
