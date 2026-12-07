@@ -520,7 +520,13 @@ async function main() {
         listElement.scrollTop = 0; // "Near you" is at the top
       }
     }
-    if (["focus", "selectedDetour", "now", "saved"].some((key) => changed.has(key))) {
+    // The clock moves only a focused route's timings and rejoin dots: on
+    // the overview a tick leaves this alone (`showInEffect` redraws what
+    // the clock changes there).
+    if (
+      ["focus", "selectedDetour", "saved"].some((key) => changed.has(key)) ||
+      (changed.has("now") && state.focus !== null)
+    ) {
       renderFocus(state);
     }
     if (changed.has("now")) {
