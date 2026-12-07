@@ -487,6 +487,8 @@ def route_shapes(
     # Threads, because shapely releases the GIL: most of the time is
     # distinct_pieces' buffers, and those of different directions run at
     # once. map keeps the order, so the result doesn't depend on timing.
+    # The default pool grows with the core count, and so do speed and peak
+    # memory; max_workers caps both.
     with ThreadPoolExecutor() as pool:
         for ((key, _), _), pieces in zip(
             ordered, pool.map(direction_shapes, ordered), strict=True
