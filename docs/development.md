@@ -24,8 +24,9 @@ rebuilding.
   unless it's already saved there. Set `GITHUB_TOKEN` to lift GitHub's
   limit of 60 API requests an hour.
 - **`septa-detours gtfs unpack [release_zip]`**: reads the newest saved
-  release (or the one given); replaces `data/gtfs/{bus,rail}/` with its
-  tables.
+  release (or the one given); replaces `data/gtfs/{bus,rail}/` with the
+  tables the loaders read (`TABLE_SCHEMAS` in `gtfs/load.py`); the rest,
+  such as `stop_times.txt`, stay in the zip.
 - **`septa-detours gtfs check`**: reads each feed's `feed_info.txt`;
   prints its end date, or a `::warning::` line when it ends within 14
   days or has ended. Always exits 0.

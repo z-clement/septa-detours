@@ -3,29 +3,29 @@
 ``ingest gtfs`` saves SEPTA's release untouched as
 ``data/raw/gtfs/gtfs_public-<tag>.zip``: an outer zip holding
 ``google_bus.zip`` and ``google_rail.zip``, each a flat set of ``.txt``
-tables. This turns it into ``data/gtfs/bus/*.txt`` and
-``data/gtfs/rail/*.txt``, the layout ``gtfs/load.py`` reads.
+tables. This extracts the tables ``gtfs/load.py`` reads
+(``load.TABLE_SCHEMAS``) into ``data/gtfs/bus/`` and ``data/gtfs/rail/``;
+the rest (the bus feed's ``stop_times.txt`` alone is over 100 MB) is
+left in the zip.
 
-The zip comes from the internet, so only flat table names are written
+The zip comes from the internet, so only those exact names are written
 (no paths, no hidden files), and the new tree replaces the old one only
 once both feeds have been extracted. Where releases live and how
 they're named: ``paths.py``.
 """
 
 import io
-import re
 import shutil
 import tempfile
 import zipfile
 from pathlib import Path
 
-from septa_detours.gtfs.load import ALL_FEEDS
+from septa_detours.gtfs.load import ALL_FEEDS, TABLE_SCHEMAS
 from septa_detours.paths import GTFS_DIR, RAW_GTFS_DIR, gtfs_release_order
 
 INGEST_COMMAND = "uv run septa-detours ingest gtfs"
 
-_TABLE_NAME = re.compile(r"[A-Za-z0-9_]+\.txt")
-"""A flat table name: no directories, no ``..``, no leading dot."""
+_READ_TABLES = frozenset(f"{table}.txt" for table in TABLE_SCHEMAS)
 
 
 def find_latest_gtfs_zip(raw_root: Path = RAW_GTFS_DIR) -> Path:
@@ -55,13 +55,16 @@ def unpack_gtfs(release_zip: Path, root: Path = GTFS_DIR) -> list[str]:
 
     Each feed's ``google_<feed>.zip`` inside ``release_zip`` gives
     ``root/<feed>/<name>.txt``; feeds in ``ALL_FEEDS`` order, names sorted.
-    Only flat table names are extracted; anything else in the inner zips
-    is skipped. The tree is built in a temporary directory beside
-    ``root`` and swapped in at the end, so tables dropped from a release
-    are dropped here too, and a failure leaves ``root`` as it was.
+    Only the tables in ``load.TABLE_SCHEMAS`` are extracted; anything else
+    in the inner zips is skipped. A feed missing some of them still
+    unpacks (its loader raises ``FileNotFoundError`` later). The tree is
+    built in a temporary directory beside ``root`` and swapped in at the
+    end, so tables dropped from a release are dropped here too, and a
+    failure leaves ``root`` as it was.
 
     Raises:
-        ValueError: A feed's inner zip is missing or holds no tables.
+        ValueError: A feed's inner zip is missing or holds none of the
+            tables read.
         zipfile.BadZipFile: ``release_zip`` (or an inner zip) isn't a zip.
         OSError: ``release_zip`` can't be read, or ``root`` can't be written.
     """
@@ -77,7 +80,7 @@ def unpack_gtfs(release_zip: Path, root: Path = GTFS_DIR) -> list[str]:
 
 
 def _extract_feeds(release_zip: Path, staging: Path) -> list[str]:
-    """Extract every feed's tables into ``staging/<feed>/``."""
+    """Extract every feed's read tables into ``staging/<feed>/``."""
     tables = []
     with zipfile.ZipFile(release_zip) as outer:
         inner_names = set(outer.namelist())
@@ -88,12 +91,11 @@ def _extract_feeds(release_zip: Path, staging: Path) -> list[str]:
                 raise ValueError(msg)
             inner_bytes = io.BytesIO(outer.read(inner_name))
             with zipfile.ZipFile(inner_bytes) as inner:
-                # Directory entries end in "/", so they never match.
-                names = sorted(
-                    name for name in inner.namelist() if _TABLE_NAME.fullmatch(name)
-                )
+                names = sorted(_READ_TABLES.intersection(inner.namelist()))
                 if not names:
-                    msg = f"{release_zip.name}: {inner_name} has no .txt tables"
+                    msg = (
+                        f"{release_zip.name}: {inner_name} has none of the tables read"
+                    )
                     raise ValueError(msg)
                 feed_dir = staging / feed
                 feed_dir.mkdir()

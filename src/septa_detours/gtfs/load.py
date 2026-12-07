@@ -9,7 +9,7 @@ Every returned frame has a ``feed`` column ("bus" or "rail"), because IDs
 are only unique within a single feed.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -84,6 +84,20 @@ FEED_INFO_SCHEMA = pl.Schema(
     }
 )
 
+TABLE_SCHEMAS: Mapping[str, pl.Schema] = {
+    "routes": ROUTES_SCHEMA,
+    "trips": TRIPS_SCHEMA,
+    "directions": DIRECTIONS_SCHEMA,
+    "stops": STOPS_SCHEMA,
+    "shapes": SHAPES_SCHEMA,
+    "feed_info": FEED_INFO_SCHEMA,
+}
+"""Every table a loader reads (name without ``.txt``), with its schema.
+
+``gtfs unpack`` extracts only these tables: a new loader adds its table
+here (``stop_times`` too, once something reads it).
+"""
+
 
 def feed_dir(feed: Feed, root: Path = GTFS_DIR) -> Path:
     """Return the directory that holds ``feed``'s ``.txt`` files.
@@ -130,10 +144,10 @@ def read_table(
 def _load(
     feeds: Sequence[Feed],
     table: str,
-    schema: pl.Schema,
     root: Path = GTFS_DIR,
 ) -> pl.DataFrame:
-    """Load ``table`` for ``feeds``, stacked into one frame and cast to ``schema``."""
+    """Load ``table`` for ``feeds``, stacked into one frame and cast to its schema."""
+    schema = TABLE_SCHEMAS[table]
     columns = [name for name in schema if name != "feed"]
     frames = [read_table(feed, table, columns, root) for feed in feeds]
     return pl.concat(frames, how="vertical").cast(schema)
@@ -149,7 +163,7 @@ def load_routes(
     lines (L1, B1, route_type 1), so filter by ``route_type``, not by
     ``feed``, when you mean a mode.
     """
-    return _load(feeds, "routes", ROUTES_SCHEMA, root)
+    return _load(feeds, "routes", root)
 
 
 def load_trips(
@@ -160,7 +174,7 @@ def load_trips(
 
     Columns and dtypes: ``TRIPS_SCHEMA`` (``shape_id`` stays a string).
     """
-    return _load(feeds, "trips", TRIPS_SCHEMA, root)
+    return _load(feeds, "trips", root)
 
 
 def load_directions(
@@ -181,7 +195,7 @@ def load_directions(
     the file raises ``FileNotFoundError``: if SEPTA drops the extension,
     we should notice.
     """
-    return _load(feeds, "directions", DIRECTIONS_SCHEMA, root)
+    return _load(feeds, "directions", root)
 
 
 def load_stops(
@@ -199,7 +213,7 @@ def load_stops(
     nulls themselves. ``location_type`` isn't loaded: the rail feed lacks
     the column, and only shared columns are loaded.
     """
-    return _load(feeds, "stops", STOPS_SCHEMA, root)
+    return _load(feeds, "stops", root)
 
 
 def load_shapes(
@@ -211,7 +225,7 @@ def load_shapes(
     Columns and dtypes: ``SHAPES_SCHEMA``. Does not sort; ordering is the
     caller's job (see ``shapes.shape_coordinates``).
     """
-    return _load(feeds, "shapes", SHAPES_SCHEMA, root)
+    return _load(feeds, "shapes", root)
 
 
 def load_feed_info(
@@ -228,4 +242,4 @@ def load_feed_info(
     ``feed_info.txt`` is optional in GTFS: a feed without it raises
     ``FileNotFoundError``, and the caller decides what that means.
     """
-    return _load(feeds, "feed_info", FEED_INFO_SCHEMA, root)
+    return _load(feeds, "feed_info", root)

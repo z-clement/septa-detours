@@ -2,8 +2,9 @@
 
 Release zips are built in ``tmp_path`` in SEPTA's layout (an outer
 ``gtfs_public.zip`` holding ``google_bus.zip`` and ``google_rail.zip``),
-with real headers and CRLF endings. Bus has three tables, rail two, so a
-dropped or swapped feed shows.
+with real headers and CRLF endings. Bus has three of the tables read,
+rail two, so a dropped or swapped feed shows; each also has tables that
+nothing reads, which stay in the zip.
 """
 
 import io
@@ -27,10 +28,13 @@ BUS = {
     "routes.txt": b"route_id,route_short_name\r\n21,21\r\nL1,L1\r\n",
     "stops.txt": b"stop_id,stop_name\r\n1,Broad St & Washington Av\r\n",
     "feed_info.txt": FEED_INFO.format(version="v202611220").encode(),
+    "stop_times.txt": b"trip_id,arrival_time,stop_id\r\n1,05:00:00,1\r\n",
+    "calendar_dates.txt": b"service_id,date,exception_type\r\n1,20261225,2\r\n",
 }
 RAIL = {
     "trips.txt": b"route_id,trip_id,shape_id\r\nAIR,101,001005\r\n",
     "feed_info.txt": FEED_INFO.format(version="v202611150").encode(),
+    "stop_times.txt": b"trip_id,arrival_time,stop_id\r\n101,04:30:00,90815\r\n",
 }
 TABLES = [
     "bus/feed_info.txt",
@@ -83,8 +87,11 @@ def test_unpacks_each_feed_into_its_directory(release: Path, tmp_path: Path) -> 
     root = tmp_path / "data" / "gtfs"
     assert unpack_gtfs(release, root) == TABLES
     assert tree(root) == {
-        **{f"bus/{name}": content for name, content in BUS.items()},
-        **{f"rail/{name}": content for name, content in RAIL.items()},
+        "bus/feed_info.txt": BUS["feed_info.txt"],
+        "bus/routes.txt": BUS["routes.txt"],
+        "bus/stops.txt": BUS["stops.txt"],
+        "rail/feed_info.txt": RAIL["feed_info.txt"],
+        "rail/trips.txt": RAIL["trips.txt"],
     }
     assert load_feed_info(root=root)["feed_version"].to_list() == [
         "v202611220",
@@ -114,6 +121,9 @@ def test_leaves_no_temporary_directories(release: Path, tmp_path: Path) -> None:
     "unsafe",
     [
         "../evil.txt",
+        "../routes.txt",
+        "sub/routes.txt",
+        "ROUTES.txt",
         "../../evil.txt",
         "/tmp/evil.txt",
         "sub/evil.txt",
@@ -147,7 +157,12 @@ def test_only_flat_table_names_are_written(tmp_path: Path, unsafe: str) -> None:
         (
             BUS,
             {"README.md": b"no tables\n"},
-            r"gtfs_public-v202611220.zip: google_rail.zip has no \.txt tables",
+            "gtfs_public-v202611220.zip: google_rail.zip has none of the tables read",
+        ),
+        (
+            BUS,
+            {"stop_times.txt": RAIL["stop_times.txt"]},
+            "gtfs_public-v202611220.zip: google_rail.zip has none of the tables read",
         ),
     ],
 )
