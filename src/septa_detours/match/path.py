@@ -4,8 +4,9 @@
 17th, Reg Rt"``: from the start (17th & Washington), along Washington to
 Broad, Broad to Reed, Reed to 17th, then 17th back onto the route. Each
 leg follows one street's OSM ways (``walk.py``) to its nearest crossing
-with the next street (``crossings.py``); every turn must agree with the
-message. Any doubt: no path, never a guess.
+with the next street (``crossings.py``), or, for the turn onto the last
+street, the one crossing that leads back to the route; every turn must
+agree with the message. Any doubt: no path, never a guess.
 """
 
 import itertools
@@ -66,7 +67,9 @@ def detour_path(
     """Walk a detour's message from its start back onto its route.
 
     ``walk_turns`` for the streets in between, ``walk_to_route`` for the
-    last one; the turn onto the last street must agree too. The legs
+    last one; the turn onto the last street must agree too. If that
+    fails, ``_walk_further`` tries turning onto the last street at a
+    crossing past the nearest one. The legs
     join into one line: a corner shared by two legs appears once (a wide
     crossing's two nodes both stay: a jump of a few metres).
 
@@ -98,15 +101,15 @@ def detour_path(
     if rejoin_node == start.node_id:
         rejoin_node = None
     walked = walk_turns(steps, {start.node_id}, ways, keys)
-    if walked is None:
+    ending = None
+    if walked is not None:
+        ending = _walk_ending(steps, *walked, ways, keys, lines, rejoin_node)
+    if ending is None:
+        ending = _walk_further(steps, start.node_id, ways, keys, lines, rejoin_node)
+    if ending is None:
         return None
-    legs, corner = walked
-    last = walk_to_route(steps, corner, ways, keys, lines, rejoin_node)
-    if last is None:
-        return None
-    if legs and not _turn_agrees(legs[-1], last, steps[-1].turn):
-        return None
-    if len(_join((*legs, last))) < 2:
+    *legs, last = ending
+    if len(_join(ending)) < 2:
         return None
     lead_in = walk_lead_in(steps, start.node_id, ways, keys, lines)
     first = legs[0] if legs else last
@@ -119,6 +122,77 @@ def detour_path(
         line=line,
         rejoin=RoutePoint(node_id=last.nodes[-1], lon=lon, lat=lat),
     )
+
+
+def _walk_ending(
+    steps: Sequence[Step],
+    legs: tuple[Leg, ...],
+    corner: Iterable[int],
+    ways: pl.DataFrame,
+    keys: pl.DataFrame,
+    lines: Sequence[Line],
+    rejoin_node: int | None,
+) -> tuple[Leg, ...] | None:
+    """``legs`` and the last street walked from ``corner`` back to the route.
+
+    ``None`` when ``walk_to_route`` fails or the turn onto the last street
+    disagrees with the message.
+    """
+    last = walk_to_route(steps, corner, ways, keys, lines, rejoin_node)
+    if last is None:
+        return None
+    if legs and not _turn_agrees(legs[-1], last, steps[-1].turn):
+        return None
+    return (*legs, last)
+
+
+def _walk_further(
+    steps: Sequence[Step],
+    start: int,
+    ways: pl.DataFrame,
+    keys: pl.DataFrame,
+    lines: Sequence[Line],
+    rejoin_node: int | None,
+) -> tuple[Leg, ...] | None:
+    """Every leg, turning onto the last street wherever it leads back.
+
+    For when the nearest crossing of the last two streets doesn't:
+    ``"Right on Walnut, Left on 6th, Left on Washington"`` means
+    Washington Avenue, but South Washington Square crosses 6th first.
+    Each crossing the street before the last one reaches is tried; only a
+    single one from which ``_walk_ending`` succeeds, with the turn onto
+    that street agreeing too, counts.
+
+    ``None`` with fewer than three steps (no street between the route and
+    the last one), when the last street is the one two steps before it
+    (a U-turn: ``_walk_back``'s case), or unless exactly one crossing
+    works.
+    """
+    if len(steps) < 3 or _same_street(keys, steps[-3].street, steps[-1].street):
+        return None
+    walked = walk_turns(steps[:-1], {start}, ways, keys)
+    if walked is None:
+        return None
+    legs, corner = walked
+    step = steps[-2]
+    street, last_street = split_shared_ways(
+        street_matches(keys, step.street), street_matches(keys, steps[-1].street)
+    )
+    graph = street_graph(ways, street)
+    endings = []
+    for crossing in find_crossings(ways, street, last_street):
+        nodes = walk_street(graph, corner, crossing.node_ids)
+        if nodes is None:
+            continue
+        leg = _leg(graph, step.street, nodes)
+        if legs and not _turn_agrees(legs[-1], leg, step.turn):
+            continue
+        ending = _walk_ending(
+            steps, (*legs, leg), crossing.node_ids, ways, keys, lines, rejoin_node
+        )
+        if ending is not None:
+            endings.append(ending)
+    return endings[0] if len(endings) == 1 else None
 
 
 def _join(legs: Iterable[Leg]) -> tuple[tuple[float, float], ...]:

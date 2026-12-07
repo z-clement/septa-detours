@@ -1115,7 +1115,12 @@ REAL_STREETS = {
         True,
     ),
     ("haverford66", f"{DEC5}__bus_route_65.json", 3): (110018280, None, None, False),
-    ("societyhill", f"{DEC7}__bus_route_57.json", 0): (3425015344, None, None, False),
+    ("societyhill", f"{DEC7}__bus_route_57.json", 0): (
+        3425015344,
+        3424291154,
+        "walk",
+        True,
+    ),
 }
 
 

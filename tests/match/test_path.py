@@ -588,6 +588,71 @@ def test_last_street_failing_is_no_path() -> None:
     )
 
 
+# Route on Broad; the detour goes west on Washington, down 17th and east on
+# Reed back to Broad. Reed Square, a dead end, crosses 17th first, like
+# South Washington Square for route 57's "Left on 6th, Left on Washington".
+FURTHER = [
+    (1, "South 17th Street", [(0, y) for y in SOUTH]),
+    (2, "South Broad Street", [(2, y) for y in SOUTH]),
+    (3, "Washington Avenue", [(x, 2) for x in EAST]),
+    (4, "Reed Square", [(-1, 1), (0, 1)]),
+    (5, "Reed Street", [(0, 0), (1, 0), (2, 0)]),
+]
+VIA_BROAD_FROM_WASHINGTON = steps(
+    ("via", "Broad"), ("right", "Washington"), ("left", "17th"), ("left", "Reed")
+)
+
+
+def further_path(
+    path: list[Step], ways: list[tuple[int, str, list[tuple[int, int]]]]
+) -> DetourPath | None:
+    frame = make_ways(ways)
+    keys = street_key_table(frame)
+    return detour_path(path, start_at(2, 2), None, frame, keys, [ON_BROAD])
+
+
+def test_the_last_turn_is_at_the_crossing_that_leads_back() -> None:
+    assert further_path(VIA_BROAD_FROM_WASHINGTON, FURTHER) == DetourPath(
+        line=line_of((2, 2), (1, 2), (0, 2), (0, 1), (0, 0), (1, 0), (2, 0)),
+        rejoin=start_at(2, 0),
+    )
+
+
+def test_a_crossing_the_street_doesnt_reach_is_skipped() -> None:
+    # Another 17th and Reed, which the 17th walked never reaches.
+    elsewhere = [
+        (6, "17th Street", [(3, -1), (3, -2)]),
+        (7, "Reed Avenue", [(3, -2), (1, -2)]),
+    ]
+    assert further_path(VIA_BROAD_FROM_WASHINGTON, [*FURTHER, *elsewhere]) == (
+        further_path(VIA_BROAD_FROM_WASHINGTON, FURTHER)
+    )
+
+
+def test_two_crossings_that_lead_back_are_no_path() -> None:
+    also = (6, "Reed Avenue", [(0, -1), (1, -1), (2, -1)])
+    assert further_path(VIA_BROAD_FROM_WASHINGTON, [*FURTHER, also]) is None
+
+
+def test_a_further_crossing_checks_the_turn_before_it() -> None:
+    # West on Washington, then south on 17th: a left, not a right.
+    wrong = [*VIA_BROAD_FROM_WASHINGTON[:2], Step(turn="right", street="17th")]
+    assert further_path([*wrong, VIA_BROAD_FROM_WASHINGTON[3]], FURTHER) is None
+
+
+def test_a_further_crossing_checks_the_turn_onto_the_last_street() -> None:
+    # South on 17th, then east on Reed: a left, not a right.
+    wrong = [*VIA_BROAD_FROM_WASHINGTON[:3], Step(turn="right", street="Reed")]
+    assert further_path(wrong, FURTHER) is None
+
+
+def test_no_further_crossing_back_onto_the_street_before() -> None:
+    # Back onto Washington, which 17th crosses once: _walk_back's case,
+    # never a U-turn walked as two legs of one street.
+    back = [*VIA_BROAD_FROM_WASHINGTON[:3], Step(turn="left", street="Washington")]
+    assert further_path(back, FURTHER) is None
+
+
 def test_a_single_point_is_no_path() -> None:
     # Node 9999 sits exactly on the start (OSM has such duplicates): walking
     # to it goes nowhere.
