@@ -3,7 +3,7 @@
 // in index.html).
 
 import { element, routeBadge } from "./dom.js";
-import { choiceText, legendRows } from "./format.js";
+import { choiceText, legendRows, loadErrorText } from "./format.js";
 import { clickChoices, detouredKeys, withRouteLabels } from "./routes.js";
 
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -1055,7 +1055,8 @@ function chooserContent(choices, routesByKey, loadDetail, onPick) {
           text.textContent = choiceText(choice, route, detail);
         })
         .catch((err) => {
-          text.textContent = err.message;
+          console.error(err);
+          text.textContent = loadErrorText(err, "This route's detours");
         });
     }
   }
