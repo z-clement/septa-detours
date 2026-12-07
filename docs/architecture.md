@@ -41,8 +41,10 @@ models in `src/septa_detours/model.py`:
 Shared modules, not stages, hold what several stages need: `gtfs/`
 (tables), `streets/` (the OSM street cache), `paths.py` (where files
 live and how they're named), `io.py` (atomic writes), `clock.py`
-(SEPTA's time zone and today's date in it) and `geo.py` (lon/lat types,
-the local projection, distances). They never import a stage.
+(SEPTA's time zone and today's date in it), `feeds.py` (the GTFS feeds'
+names, apart from `gtfs/` so the models don't import polars) and
+`geo.py` (lon/lat types, the local projection, distances). They never
+import a stage.
 
 ## Never guess
 

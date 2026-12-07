@@ -11,16 +11,14 @@ are only unique within a single feed.
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Literal
 
 import polars as pl
 from polars.exceptions import ColumnNotFoundError
 
+# Re-exported (``X as X``): callers import them from here.
+from septa_detours.feeds import ALL_FEEDS as ALL_FEEDS
+from septa_detours.feeds import Feed as Feed
 from septa_detours.paths import GTFS_DIR
-
-type Feed = Literal["bus", "rail"]
-
-ALL_FEEDS: tuple[Feed, ...] = ("bus", "rail")
 
 # What each loader returns: the columns kept from its table, with their
 # dtypes once loaded, then ``feed``. Only columns present in BOTH feeds
