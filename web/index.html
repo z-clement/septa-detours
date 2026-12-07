@@ -119,6 +119,11 @@
          error means nothing loaded, and the reload offer replaces the
          old-data warning. -->
     <div id="error" class="banner" role="alert"></div>
+    <!-- Not inside #error: with scripts on, a <noscript> there would
+         stop it being :empty, and its empty banner would show. -->
+    <noscript>
+      <div id="no-script" class="banner">The map needs JavaScript. Turn it on to see the detours.</div>
+    </noscript>
     <!-- Old data (format.staleNotice). -->
     <div id="stale" class="banner" role="status"></div>
     <!-- Newer detours are out (main.js asks every few minutes): a Reload
