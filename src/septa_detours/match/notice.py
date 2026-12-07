@@ -1,17 +1,18 @@
 """Turn ``DetourNotice`` objects into ``Detour`` objects by matching to GTFS."""
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import polars as pl
 
-from septa_detours.geo import Line
+from septa_detours.geo import Line, NearLine
 from septa_detours.gtfs.load import Feed
 from septa_detours.gtfs.routes import route_shape_ids
 from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.match.directions import find_direction_id
 from septa_detours.match.path import DetourPath, detour_path
 from septa_detours.match.place import (
+    REJOIN_RADIUS_M,
     find_rejoin_point,
     find_start_point,
     find_turn_off_point,
@@ -58,6 +59,19 @@ class MatchReference:
     ways: pl.DataFrame
     street_keys: pl.DataFrame
     shape_lines: ShapeLines
+    _near_lines: dict[tuple[Feed, str], NearLine] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+
+    def near_line(self, feed: Feed, shape_id: str) -> NearLine:
+        """A shape's line prepared at ``REJOIN_RADIUS_M``, once per reference.
+
+        Raises ``KeyError`` for a shape missing from ``shape_lines``.
+        """
+        key = (feed, shape_id)
+        if key not in self._near_lines:
+            self._near_lines[key] = NearLine(self.shape_lines[key], REJOIN_RADIUS_M)
+        return self._near_lines[key]
 
 
 def build_match_reference(
@@ -152,7 +166,7 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
         notice.route_steps, reference.ways, reference.street_keys, affected_lines
     )
     rejoin_by: RejoinBy | None = None if rejoin_point is None else "crossing"
-    path = _path(notice, start_point, turn_off, rejoin_point, affected_lines, reference)
+    path = _path(notice, start_point, turn_off, rejoin_point, feed, shapes, reference)
     if path is not None and rejoin_point is None:
         rejoin_point, rejoin_by = path.rejoin, "walk"
     skipped = _skipped(feed, shapes, start_point, rejoin_point, reference)
@@ -188,7 +202,8 @@ def _path(
     start: RoutePoint | None,
     turn_off: RoutePoint | None,
     rejoin: RoutePoint | None,
-    lines: Sequence[Line],
+    feed: Feed,
+    shapes: Sequence[AffectedShape],
     reference: MatchReference,
 ) -> DetourPath | None:
     """The detour's path (``path.detour_path``), from the start if it can.
@@ -211,6 +226,7 @@ def _path(
         origin = turn_off
     else:
         return None
+    lines = [reference.near_line(feed, shape.shape_id) for shape in shapes]
     return detour_path(
         steps, origin, rejoin, reference.ways, reference.street_keys, lines
     )

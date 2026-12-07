@@ -16,9 +16,8 @@ from typing import NamedTuple
 import networkx as nx
 import polars as pl
 
-from septa_detours.geo import Line, distance_to_line_m
+from septa_detours.geo import NearLine
 from septa_detours.match.crossings import find_crossings
-from septa_detours.match.place import REJOIN_RADIUS_M
 from septa_detours.match.streets import split_shared_ways, street_matches
 from septa_detours.match.walk import street_graph, turn_side, walk_street
 from septa_detours.model import RoutePoint, Step, Turn
@@ -62,7 +61,7 @@ def detour_path(
     rejoin: RoutePoint | None,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Line],
+    lines: Sequence[NearLine],
 ) -> DetourPath | None:
     """Walk a detour's message from its start back onto its route.
 
@@ -88,7 +87,7 @@ def detour_path(
             treated as ``None``.
         ways: The street cache.
         keys: ``street_key_table(ways)``.
-        lines: The affected shapes, as ``[lon, lat]`` lists.
+        lines: The affected shapes, prepared at ``REJOIN_RADIUS_M``.
 
     Returns:
         The path, or ``None`` (never a guess) when there are fewer than
@@ -130,7 +129,7 @@ def _walk_ending(
     corner: Iterable[int],
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Line],
+    lines: Sequence[NearLine],
     rejoin_node: int | None,
 ) -> tuple[Leg, ...] | None:
     """``legs`` and the last street walked from ``corner`` back to the route.
@@ -151,7 +150,7 @@ def _walk_further(
     start: int,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Line],
+    lines: Sequence[NearLine],
     rejoin_node: int | None,
 ) -> tuple[Leg, ...] | None:
     """Every leg, turning onto the last street wherever it leads back.
@@ -371,7 +370,7 @@ def walk_to_route(
     corner: Iterable[int],
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Line],
+    lines: Sequence[NearLine],
     rejoin_node: int | None,
 ) -> Leg | None:
     """Walk the last street from ``corner`` back onto the route.
@@ -393,7 +392,7 @@ def walk_to_route(
             ``walk_turns``).
         ways: The street cache.
         keys: ``street_key_table(ways)``.
-        lines: The affected shapes, as ``[lon, lat]`` lists.
+        lines: The affected shapes, prepared at ``REJOIN_RADIUS_M``.
         rejoin_node: The known rejoin's node, or ``None``.
 
     Returns:
@@ -424,7 +423,7 @@ def walk_lead_in(
     start: int,
     ways: pl.DataFrame,
     keys: pl.DataFrame,
-    lines: Sequence[Line],
+    lines: Sequence[NearLine],
 ) -> Leg | None:
     """Walk the ``via`` street from where it leaves the route to the start.
 
@@ -446,7 +445,7 @@ def walk_lead_in(
         start: The start point's node.
         ways: The street cache.
         keys: ``street_key_table(ways)``.
-        lines: The affected shapes, as ``[lon, lat]`` lists.
+        lines: The affected shapes, prepared at ``REJOIN_RADIUS_M``.
 
     Returns:
         The lead-in leg in travel order, ending at ``start``; or ``None``
@@ -467,13 +466,10 @@ def walk_lead_in(
     return _leg(graph, steps[0].street, nodes[::-1])
 
 
-def _near_route(graph: nx.Graph, lines: Sequence[Line]) -> set[int]:
-    """The nodes of ``graph`` within ``REJOIN_RADIUS_M`` of any of ``lines``."""
+def _near_route(graph: nx.Graph, lines: Sequence[NearLine]) -> set[int]:
+    """The nodes of ``graph`` near (``NearLine.is_near``) any of ``lines``."""
     return {
         node
         for node, data in graph.nodes(data=True)
-        if any(
-            distance_to_line_m(data["lon"], data["lat"], line) <= REJOIN_RADIUS_M
-            for line in lines
-        )
+        if any(line.is_near(data["lon"], data["lat"]) for line in lines)
     }

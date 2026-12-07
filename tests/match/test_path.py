@@ -10,6 +10,7 @@ which runs diagonally).
 import polars as pl
 import pytest
 
+from septa_detours.geo import Line, NearLine
 from septa_detours.match.path import (
     DetourPath,
     Leg,
@@ -18,6 +19,7 @@ from septa_detours.match.path import (
     walk_to_route,
     walk_turns,
 )
+from septa_detours.match.place import REJOIN_RADIUS_M
 from septa_detours.match.streets import street_key_table
 from septa_detours.model import RoutePoint, Step, Turn
 from septa_detours.streets.load import STREET_WAYS_SCHEMA
@@ -385,6 +387,11 @@ def test_a_u_turn_that_two_corners_agree_on_is_no_path() -> None:
     assert walk_turns(path, {21, 22}, VINE, VINE_KEYS) is None
 
 
+def route(*lines: Line) -> list[NearLine]:
+    """The affected shapes as the matcher passes them."""
+    return [NearLine(line, REJOIN_RADIUS_M) for line in lines]
+
+
 # walk_to_route. Route lines as [lon, lat] lists, along grid streets.
 ON_17TH = [list(point(0, 2)), list(point(0, -2))]
 ON_BROAD = [list(point(2, 2)), list(point(2, -2))]
@@ -393,20 +400,20 @@ ON_BROAD = [list(point(2, 2)), list(point(2, -2))]
 def test_known_rejoin_at_the_corner_is_a_one_node_leg() -> None:
     # Route 2: "..., Right on Reed, Left on 17th": back on 17th at Reed.
     rejoin = node(0, -1)
-    assert walk_to_route(ROUTE_2, {rejoin}, GRID, KEYS, [ON_17TH], rejoin) == leg(
+    assert walk_to_route(ROUTE_2, {rejoin}, GRID, KEYS, route(ON_17TH), rejoin) == leg(
         "17th", (0, -1)
     )
 
 
 def test_known_rejoin_further_along_the_last_street() -> None:
     assert walk_to_route(
-        ROUTE_2, {node(0, -1)}, GRID, KEYS, [ON_17TH], node(0, -2)
+        ROUTE_2, {node(0, -1)}, GRID, KEYS, route(ON_17TH), node(0, -2)
     ) == leg("17th", (0, -1), (0, -2))
 
 
 def test_known_rejoin_off_the_last_street_is_no_leg() -> None:
     assert (
-        walk_to_route(ROUTE_2, {node(0, -1)}, GRID, KEYS, [ON_17TH], node(2, -1))
+        walk_to_route(ROUTE_2, {node(0, -1)}, GRID, KEYS, route(ON_17TH), node(2, -1))
         is None
     )
 
@@ -419,44 +426,46 @@ VIA_BROAD = steps(
 
 
 def test_no_rejoin_walks_the_last_street_back_to_the_route() -> None:
-    assert walk_to_route(VIA_BROAD, {node(0, -1)}, GRID, KEYS, [ON_BROAD], None) == leg(
-        "Reed", (0, -1), (1, -1), (2, -1)
-    )
+    assert walk_to_route(
+        VIA_BROAD, {node(0, -1)}, GRID, KEYS, route(ON_BROAD), None
+    ) == leg("Reed", (0, -1), (1, -1), (2, -1))
 
 
 def test_no_rejoin_the_route_counts_within_the_rejoin_radius() -> None:
     # A line 0.0002 deg (~17 m) east of Broad: Broad's nodes are in reach.
     near = [[lon + 0.0002, lat] for lon, lat in ON_BROAD]
-    assert walk_to_route(VIA_BROAD, {node(0, -1)}, GRID, KEYS, [near], None) == leg(
-        "Reed", (0, -1), (1, -1), (2, -1)
-    )
+    assert walk_to_route(
+        VIA_BROAD, {node(0, -1)}, GRID, KEYS, route(near), None
+    ) == leg("Reed", (0, -1), (1, -1), (2, -1))
     # ~51 m east (0.0006 deg): out of reach, and so is x=3 (~34 m beyond).
     far = [[lon + 0.0006, lat] for lon, lat in ON_BROAD]
-    assert walk_to_route(VIA_BROAD, {node(0, -1)}, GRID, KEYS, [far], None) is None
+    assert walk_to_route(VIA_BROAD, {node(0, -1)}, GRID, KEYS, route(far), None) is None
 
 
 def test_no_rejoin_any_line_will_do() -> None:
     assert walk_to_route(
-        VIA_BROAD, {node(0, -1)}, GRID, KEYS, [ON_17TH[:1] * 2, ON_BROAD], None
+        VIA_BROAD, {node(0, -1)}, GRID, KEYS, route(ON_17TH[:1] * 2, ON_BROAD), None
     ) == leg("Reed", (0, -1), (1, -1), (2, -1))
 
 
 def test_no_rejoin_and_no_lines_is_no_leg() -> None:
-    assert walk_to_route(VIA_BROAD, {node(0, -1)}, GRID, KEYS, [], None) is None
+    assert walk_to_route(VIA_BROAD, {node(0, -1)}, GRID, KEYS, route(), None) is None
 
 
 def test_no_rejoin_from_a_corner_on_the_route_is_no_leg() -> None:
     # "via 17th, Left on Washington": the corner is on 17th, the route; where
     # the bus gets back on isn't said. (Washington meets 17th only there.)
     path = steps(("via", "17th"), ("left", "Washington"))
-    assert walk_to_route(path, {START}, GRID, KEYS, [ON_17TH], None) is None
+    assert walk_to_route(path, {START}, GRID, KEYS, route(ON_17TH), None) is None
     # Even when the street reaches the route again further on.
-    assert walk_to_route(path, {START}, GRID, KEYS, [ON_17TH, ON_BROAD], None) is None
+    assert (
+        walk_to_route(path, {START}, GRID, KEYS, route(ON_17TH, ON_BROAD), None) is None
+    )
 
 
 def test_corner_may_be_any_iterable() -> None:
     corner = (n for n in [node(0, -1)])
-    assert walk_to_route(VIA_BROAD, corner, GRID, KEYS, [ON_BROAD], None) == leg(
+    assert walk_to_route(VIA_BROAD, corner, GRID, KEYS, route(ON_BROAD), None) == leg(
         "Reed", (0, -1), (1, -1), (2, -1)
     )
 
@@ -470,29 +479,31 @@ LEAD_IN = steps(("via", "Washington"), ("right", "Broad"), ("left", "Reed"))
 
 def test_lead_in_walks_the_via_street_from_the_route_to_the_start() -> None:
     # Nearest of the two Washington nodes on the route: 17th, not x=-1.
-    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [EAST_THEN_NORTH]) == leg(
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route(EAST_THEN_NORTH)) == leg(
         "Washington", (0, 0), (1, 0), (2, 0)
     )
 
 
 def test_no_lead_in_from_a_start_on_the_route() -> None:
-    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [ON_BROAD]) is None
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route(ON_BROAD)) is None
     # Even when the via street is on the route further back too.
     assert (
-        walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [EAST_THEN_NORTH, ON_BROAD])
+        walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route(EAST_THEN_NORTH, ON_BROAD))
         is None
     )
 
 
 def test_no_lead_in_from_a_start_off_the_via_street() -> None:
     # Broad & Reed isn't on Washington.
-    assert walk_lead_in(LEAD_IN, node(2, -1), GRID, KEYS, [EAST_THEN_NORTH]) is None
+    assert (
+        walk_lead_in(LEAD_IN, node(2, -1), GRID, KEYS, route(EAST_THEN_NORTH)) is None
+    )
 
 
 def test_no_lead_in_when_the_via_street_never_meets_the_route() -> None:
     on_reed = [list(point(-1, -1)), list(point(3, -1))]  # ~111 m south
-    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [on_reed]) is None
-    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, []) is None
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route(on_reed)) is None
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route()) is None
 
 
 def test_lead_in_leaves_out_ways_the_next_street_claims() -> None:
@@ -500,18 +511,18 @@ def test_lead_in_leaves_out_ways_the_next_street_claims() -> None:
     # one ("Washington Ave" names a type), so Washington isn't the via
     # street here and the start isn't on it.
     path = steps(("via", "Washington"), ("right", "Washington Ave"))
-    assert walk_lead_in(path, node(2, 0), GRID, KEYS, [EAST_THEN_NORTH]) is None
+    assert walk_lead_in(path, node(2, 0), GRID, KEYS, route(EAST_THEN_NORTH)) is None
 
 
 def test_lead_in_route_counts_within_the_rejoin_radius() -> None:
     # The route ~17 m (0.00015 deg lat) south of Washington: in reach.
     near = [[lon, lat - 0.00015] for lon, lat in EAST_THEN_NORTH[:2]]
-    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [near]) == leg(
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route(near)) == leg(
         "Washington", (0, 0), (1, 0), (2, 0)
     )
     # ~33 m (0.0003 deg): out of reach.
     far = [[lon, lat - 0.0003] for lon, lat in EAST_THEN_NORTH[:2]]
-    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, [far]) is None
+    assert walk_lead_in(LEAD_IN, node(2, 0), GRID, KEYS, route(far)) is None
 
 
 # detour_path.
@@ -524,7 +535,7 @@ def start_at(x: int, y: int) -> RoutePoint:
 
 def test_route_2_path_to_its_known_rejoin() -> None:
     rejoin = start_at(0, -1)
-    path = detour_path(ROUTE_2, start_at(0, 0), rejoin, GRID, KEYS, [ON_17TH])
+    path = detour_path(ROUTE_2, start_at(0, 0), rejoin, GRID, KEYS, route(ON_17TH))
     assert path == DetourPath(
         line=tuple(
             point(x, y) for x, y in [(0, 0), (1, 0), (2, 0), (2, -1), (1, -1), (0, -1)]
@@ -535,7 +546,7 @@ def test_route_2_path_to_its_known_rejoin() -> None:
 
 def test_path_without_a_rejoin_finds_one() -> None:
     # From Broad & Washington: west, down 17th, east on Reed back to Broad.
-    path = detour_path(VIA_BROAD, start_at(2, 0), None, GRID, KEYS, [ON_BROAD])
+    path = detour_path(VIA_BROAD, start_at(2, 0), None, GRID, KEYS, route(ON_BROAD))
     assert path == DetourPath(
         line=tuple(
             point(x, y) for x, y in [(2, 0), (1, 0), (0, 0), (0, -1), (1, -1), (2, -1)]
@@ -547,7 +558,7 @@ def test_path_without_a_rejoin_finds_one() -> None:
 def test_the_turn_onto_the_last_street_must_agree() -> None:
     # South on 17th, then east on Reed: a left.
     wrong = [*VIA_BROAD[:-1], Step(turn="right", street="Reed")]
-    assert detour_path(wrong, start_at(2, 0), None, GRID, KEYS, [ON_BROAD]) is None
+    assert detour_path(wrong, start_at(2, 0), None, GRID, KEYS, route(ON_BROAD)) is None
 
 
 def test_a_rejoin_at_the_start_counts_as_none() -> None:
@@ -559,7 +570,7 @@ def test_a_rejoin_at_the_start_counts_as_none() -> None:
         Step(turn="right", street="Washington"),
     ]
     start = start_at(0, 0)
-    assert detour_path(loop, start, start, GRID, KEYS, [ON_17TH]) is None
+    assert detour_path(loop, start, start, GRID, KEYS, route(ON_17TH)) is None
 
 
 @pytest.mark.parametrize(
@@ -575,7 +586,7 @@ def test_a_rejoin_at_the_start_counts_as_none() -> None:
 )
 def test_no_path(path: list[Step]) -> None:
     assert (
-        detour_path(path, start_at(0, 0), start_at(0, -1), GRID, KEYS, [ON_17TH])
+        detour_path(path, start_at(0, 0), start_at(0, -1), GRID, KEYS, route(ON_17TH))
         is None
     )
 
@@ -583,7 +594,9 @@ def test_no_path(path: list[Step]) -> None:
 def test_last_street_failing_is_no_path() -> None:
     # The known rejoin isn't on 17th.
     assert (
-        detour_path(ROUTE_2, start_at(0, 0), start_at(2, -2), GRID, KEYS, [ON_17TH])
+        detour_path(
+            ROUTE_2, start_at(0, 0), start_at(2, -2), GRID, KEYS, route(ON_17TH)
+        )
         is None
     )
 
@@ -608,7 +621,7 @@ def further_path(
 ) -> DetourPath | None:
     frame = make_ways(ways)
     keys = street_key_table(frame)
-    return detour_path(path, start_at(2, 2), None, frame, keys, [ON_BROAD])
+    return detour_path(path, start_at(2, 2), None, frame, keys, route(ON_BROAD))
 
 
 def test_the_last_turn_is_at_the_crossing_that_leads_back() -> None:
@@ -663,10 +676,10 @@ def test_a_single_point_is_no_path() -> None:
     rejoin = RoutePoint(node_id=9999, lon=lon, lat=lat)
     two = steps(("via", "17th"), ("left", "Washington"))
     keys = street_key_table(ways)
-    assert walk_to_route(two, {START}, ways, keys, [ON_17TH], 9999) == Leg(
+    assert walk_to_route(two, {START}, ways, keys, route(ON_17TH), 9999) == Leg(
         "Washington", (START, 9999), (point(0, 0), point(0, 0))
     )
-    assert detour_path(two, start_at(0, 0), rejoin, ways, keys, [ON_17TH]) is None
+    assert detour_path(two, start_at(0, 0), rejoin, ways, keys, route(ON_17TH)) is None
 
 
 # detour_path with a start off the route, like route 79: the route comes
@@ -685,7 +698,7 @@ def line_of(*grid: tuple[int, int]) -> tuple[tuple[float, float], ...]:
 def test_off_route_start_gets_a_lead_in() -> None:
     rejoin = start_at(0, -1)
     path = detour_path(
-        ROUND_THE_BLOCK, start_at(2, 0), rejoin, GRID, KEYS, [EAST_THEN_SOUTH]
+        ROUND_THE_BLOCK, start_at(2, 0), rejoin, GRID, KEYS, route(EAST_THEN_SOUTH)
     )
     assert path == DetourPath(
         line=line_of((0, 0), (1, 0), (2, 0), (2, -1), (1, -1), (0, -1)),
@@ -709,7 +722,7 @@ def test_lead_in_turn_is_checked_against_the_first_leg() -> None:
         start_at(3, 0),
         ways,
         street_key_table(ways),
-        [EAST_THEN_SOUTH],
+        route(EAST_THEN_SOUTH),
     )
     assert path is not None
     assert path.line == line_of((0, 0), (1, 0), (2, 0), (2, -1), (3, -1), (3, 0))
@@ -724,7 +737,7 @@ def test_lead_in_whose_turn_disagrees_is_left_off() -> None:
         *ROUND_THE_BLOCK[2:],
     ]
     path = detour_path(
-        wrong, start_at(2, 0), start_at(0, -1), GRID, KEYS, [EAST_THEN_SOUTH]
+        wrong, start_at(2, 0), start_at(0, -1), GRID, KEYS, route(EAST_THEN_SOUTH)
     )
     assert path is not None
     assert path.line == line_of((2, 0), (2, -1), (1, -1), (0, -1))
@@ -742,7 +755,7 @@ def test_two_steps_check_the_lead_in_against_the_last_leg(
 ) -> None:
     two = steps(("via", "Washington"), (turn, "Broad"))
     path = detour_path(
-        two, start_at(2, 0), start_at(2, -1), GRID, KEYS, [EAST_THEN_SOUTH]
+        two, start_at(2, 0), start_at(2, -1), GRID, KEYS, route(EAST_THEN_SOUTH)
     )
     assert path is not None
     assert path.line == line
@@ -752,7 +765,12 @@ def test_lead_in_that_cant_be_walked_keeps_the_path() -> None:
     # The route only on 17th south of Reed: Washington never comes near it.
     south_of_reed = [list(point(0, -1)), list(point(0, -2))]
     path = detour_path(
-        ROUND_THE_BLOCK, start_at(2, 0), start_at(0, -1), GRID, KEYS, [south_of_reed]
+        ROUND_THE_BLOCK,
+        start_at(2, 0),
+        start_at(0, -1),
+        GRID,
+        KEYS,
+        route(south_of_reed),
     )
     assert path is not None
     assert path.line == line_of((2, 0), (2, -1), (1, -1), (0, -1))

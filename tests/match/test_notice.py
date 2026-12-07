@@ -27,7 +27,7 @@ from septa_detours.match.notice import (
     match_notice,
     match_notices,
 )
-from septa_detours.match.place import find_rejoin_point
+from septa_detours.match.place import REJOIN_RADIUS_M, find_rejoin_point
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -854,6 +854,27 @@ def test_reference_shape_lines_are_ordered_lon_lat_per_feed():
         ("bus", "2"): [[-75.20, 39.90]],
         ("rail", "1"): [[-75.30, 40.01]],
     }
+
+
+def test_reference_near_line_is_the_shape_prepared_once_per_reference():
+    shapes = pl.DataFrame(
+        [("1", 39.94, -75.17, 1, "bus"), ("1", 39.95, -75.16, 2, "bus")],
+        schema=SHAPES_SCHEMA,
+        orient="row",
+    )
+    reference = build_match_reference(
+        routes=pl.DataFrame(),
+        trips=pl.DataFrame(),
+        directions=pl.DataFrame(),
+        shapes=shapes,
+        ways=pl.DataFrame(schema=STREET_WAYS_SCHEMA),
+    )
+    near = reference.near_line("bus", "1")
+    assert near.line is reference.shape_lines[("bus", "1")]
+    assert near.radius_m == REJOIN_RADIUS_M
+    assert reference.near_line("bus", "1") is near
+    with pytest.raises(KeyError):
+        reference.near_line("rail", "1")
 
 
 def test_reference_street_keys_come_from_ways(reference: MatchReference):
