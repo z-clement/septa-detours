@@ -86,6 +86,17 @@ def test_loop_keeps_its_far_side() -> None:
     assert simplify_line([WEST, far, WEST], 100) == [WEST, far, WEST]
 
 
+@pytest.mark.parametrize("beyond", [[LON + 0.002, LAT], [LON - 0.002, LAT]])
+def test_point_past_an_end_of_the_chord_is_measured_to_that_end(
+    beyond: list[float],
+) -> None:
+    # On the line through WEST and EAST, but 85 m past one end of the
+    # segment between them.
+    line = [WEST, beyond, EAST]
+    assert simplify_line(line, 80) == line
+    assert simplify_line(line, 90) == [WEST, EAST]
+
+
 def test_loop_inside_tolerance_keeps_both_ends() -> None:
     far = [LON, LAT + 0.001]
     assert simplify_line([WEST, far, WEST], 200) == [WEST, WEST]
