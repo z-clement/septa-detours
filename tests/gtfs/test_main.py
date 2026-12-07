@@ -45,7 +45,7 @@ def test_only_the_feed_near_its_end_warns(gtfs_root: Path) -> None:
     # Rail has 14 days left, bus 21.
     assert check_feeds(date(2027, 1, 30), gtfs_root) == [
         "bus GTFS v202611220 ends 2027-02-20",
-        "::warning::rail GTFS ends 2027-02-13, in 14 days: download a new feed",
+        "::warning::rail GTFS ends 2027-02-13, in 14 days: no newer release in effect",
     ]
 
 
@@ -96,9 +96,9 @@ def test_blank_end_date_warns(gtfs_root: Path) -> None:
 def test_every_row_is_checked(gtfs_root: Path) -> None:
     write_feed(gtfs_root, "rail", HEADER + RAIL_ROW + BUS_ROW)
     assert check_feeds(date(2027, 2, 21), gtfs_root) == [
-        "::warning::bus GTFS ended 2027-02-20, 1 day ago: download a new feed",
-        "::warning::rail GTFS ended 2027-02-13, 8 days ago: download a new feed",
-        "::warning::rail GTFS ended 2027-02-20, 1 day ago: download a new feed",
+        "::warning::bus GTFS ended 2027-02-20, 1 day ago: no newer release in effect",
+        "::warning::rail GTFS ended 2027-02-13, 8 days ago: no newer release in effect",
+        "::warning::rail GTFS ended 2027-02-20, 1 day ago: no newer release in effect",
     ]
 
 
@@ -126,7 +126,7 @@ def test_main_checks_against_septas_date(
     assert gtfs_main.main(["check"]) == 0
     assert capsys.readouterr().out == (
         "bus GTFS v202611220 ends 2027-02-20\n"
-        "::warning::rail GTFS ends 2027-02-13, in 14 days: download a new feed\n"
+        "::warning::rail GTFS ends 2027-02-13, in 14 days: no newer release in effect\n"
     )
 
 

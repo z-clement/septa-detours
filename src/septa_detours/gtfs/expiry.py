@@ -1,9 +1,12 @@
 """Warn when a GTFS feed is about to run out (shared, not a stage).
 
 SEPTA's feeds say how long they're valid (``feed_info.txt``,
-``feed_end_date``, ``YYYYMMDD``). GTFS is downloaded by hand, so the
-hosted job checks this and logs a warning for the maintainer; riders see
-nothing. The check never fails the job: an old feed still beats no map.
+``feed_end_date``, ``YYYYMMDD``). The hosted job fetches the release in
+effect itself, so a feed near or past its end means no newer release is
+in effect yet: SEPTA hasn't published one, it starts later, or
+``ingest`` doesn't recognize its tag. The job logs a warning for the
+maintainer; riders see nothing. The check never fails the job: an old
+feed still beats no map.
 """
 
 from datetime import date
@@ -40,7 +43,7 @@ def end_date_warning(
         when = f"ends {end.isoformat()}, today"
     else:
         when = f"ended {end.isoformat()}, {_days(-days_left)} ago"
-    return f"{feed} GTFS {when}: download a new feed"
+    return f"{feed} GTFS {when}: no newer release in effect"
 
 
 def _days(count: int) -> str:
