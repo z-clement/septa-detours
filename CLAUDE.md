@@ -12,6 +12,8 @@ what it does and how to run it.
   about to change and why, including any design decision it settles; if a
   decision is the user's to make, ask first. After each commit: show what
   changed, explain the reasoning and edge cases, then stop for review.
+  When told to continue, make several tested commits, then give one
+  summary of them; still stop for any decision that is the user's.
 - **Commits**: Claude may commit each tested step; never push. Check
   `git log` first (the user sometimes commits first). One focused change
   per commit, subject `area: summary` with a lowercase area (a package
