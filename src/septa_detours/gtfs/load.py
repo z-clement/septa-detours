@@ -11,16 +11,14 @@ are only unique within a single feed.
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Literal
 
 import polars as pl
 from polars.exceptions import ColumnNotFoundError
 
+# Re-exported (``X as X``): callers import them from here.
+from septa_detours.feeds import ALL_FEEDS as ALL_FEEDS
+from septa_detours.feeds import Feed as Feed
 from septa_detours.paths import GTFS_DIR
-
-type Feed = Literal["bus", "rail"]
-
-ALL_FEEDS: tuple[Feed, ...] = ("bus", "rail")
 
 # What each loader returns: the columns kept from its table, with their
 # dtypes once loaded, then ``feed``. Only columns present in BOTH feeds
@@ -116,6 +114,7 @@ def read_table(
     """Read one GTFS table from one feed as all-string columns.
 
     Keeps only ``columns`` (in that order) and adds a ``feed`` column.
+    Empty strings in GTFS mean "no value"; they become nulls here.
 
     Args:
         feed: Which feed to read.
@@ -123,11 +122,11 @@ def read_table(
         columns: Columns to keep.
         root: Directory containing the feed directories.
 
-    Edge cases:
-        - A requested column missing from this feed's file should raise a
-          clear error naming the feed and table, with the column name in the attached
-          original error, rather than a confusing failure later in a join.
-        - Empty strings in GTFS mean "no value"; they become nulls here.
+    Raises:
+        FileNotFoundError: The feed has no ``<table>.txt``.
+        ValueError: A column in ``columns`` is missing from the file. The
+            message names the feed and table, the chained error the
+            column: clearer than a failed join later.
     """
     source = feed_dir(feed, root) / f"{table}.txt"
     try:

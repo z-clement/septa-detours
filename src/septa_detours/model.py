@@ -38,7 +38,7 @@ from pydantic import (
     model_validator,
 )
 
-from septa_detours.gtfs.load import Feed
+from septa_detours.feeds import Feed
 
 type Direction = Literal["NB", "SB", "EB", "WB"]
 """Compass direction, normalized.

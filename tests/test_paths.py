@@ -1,6 +1,6 @@
 """Tests for ``paths.py``: where the pipeline's files live and their names."""
 
-from datetime import UTC, datetime, timedelta, timezone, tzinfo
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -19,8 +19,10 @@ from septa_detours.paths import (
     detours_name,
     detours_snapshot,
     extract_name,
+    gtfs_date,
     gtfs_release_name,
     gtfs_release_order,
+    gtfs_release_tag,
     is_detours_name,
     is_extract_name,
     is_snapshot_name,
@@ -254,6 +256,55 @@ def test_gtfs_release_revisions_compare_as_numbers() -> None:
 )
 def test_not_gtfs_release_names(name: str) -> None:
     assert gtfs_release_order(name) is None
+
+
+def test_gtfs_date_reads_yyyymmdd() -> None:
+    assert (gtfs_date("20270220"), gtfs_date("20280229")) == (
+        date(2027, 2, 20),
+        date(2028, 2, 29),
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "2027022",  # 7 digits
+        "202702201",  # 9 digits
+        "2027-02-20",
+        "20271320",  # month 13
+        "20270229",  # not a leap year
+        "20270000",
+        "\u0662\u0660\u0662\u0667\u0660\u0662\u0662\u0660",  # Arabic-Indic digits
+        " 20270220",
+    ],
+)
+def test_gtfs_date_rejects_anything_else(text: str) -> None:
+    assert gtfs_date(text) is None
+
+
+def test_gtfs_release_tag_reads_start_and_revision() -> None:
+    assert (gtfs_release_tag("v202611220"), gtfs_release_tag("v2026112210")) == (
+        (date(2026, 11, 22), 0),
+        (date(2026, 11, 22), 10),
+    )
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "v20261122",  # no revision
+        "202611220",  # no v
+        "V202611220",
+        "v202613220",  # month 13
+        "v20261122x",
+        "v202611220 ",
+        "gtfs_public-v202611220.zip",
+        "v\u0662\u0660\u0662\u0666\u0661\u0661\u0662\u0662\u0660",
+    ],
+)
+def test_gtfs_release_tag_rejects_anything_else(tag: str) -> None:
+    assert gtfs_release_tag(tag) is None
 
 
 # --- newest -----------------------------------------------------------------

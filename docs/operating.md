@@ -69,7 +69,10 @@ that verifies the domain on the account. The old
   Check the branch still grows:
   `git fetch origin snapshots && git log -1 --format=%cd origin/snapshots`.
 - **GTFS end dates**: warnings show as annotations on the run's summary.
-  A new SEPTA release is picked up by itself once it's in effect.
+  A new SEPTA release is picked up by itself once it's in effect, so
+  there is nothing to download by hand: a warning means no newer release
+  is in effect yet (SEPTA hasn't published one, it starts later, or its
+  tag isn't one `ingest gtfs` recognizes).
 
 ## Fixing things
 

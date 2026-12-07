@@ -79,8 +79,10 @@ data contract bumps `SCHEMA_VERSION` in both `export/contract.py` and
 
 Shared modules, not stages: `gtfs/` (GTFS tables), `streets/` (OSM
 streets and their Parquet cache), `paths.py` (where every file lives,
-relative to the repo root, and how it's named), `io.py` (atomic writes)
-and `geo.py` (the `LonLat`/`Line` types, `LocalProjection`, distances).
+relative to the repo root, and how it's named), `io.py` (atomic writes),
+`clock.py` (SEPTA's time zone and today's date in it), `feeds.py` (the
+`Feed` names, without polars, so `model.py` can import them) and
+`geo.py` (the `LonLat`/`Line` types, `LocalProjection`, distances).
 Any stage may import them; they never import a stage, and they return
 plain data (Polars frames, `[lon, lat]` lists).
 
