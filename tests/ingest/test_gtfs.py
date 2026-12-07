@@ -12,7 +12,7 @@ downloads that redirect to another host, as GitHub's do.
 
 import hashlib
 import json
-from datetime import UTC, date, datetime, tzinfo
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -371,7 +371,7 @@ def test_main_gtfs_reports_wrote_then_have(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GITHUB_TOKEN", "ghs_from_env")
-    monkeypatch.setattr(ingest_main, "_new_york_today", lambda: TODAY)
+    monkeypatch.setattr(ingest_main, "septa_today", lambda: TODAY)
     github = FakeGitHub()
     monkeypatch.setattr(ingest_main, "make_client", github.client)
     assert ingest_main.main(["gtfs"]) == 0
@@ -393,7 +393,7 @@ def test_main_gtfs_uses_the_date_it_is_given(
     # The day before v202611220 starts: the older feed is in effect.
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    monkeypatch.setattr(ingest_main, "_new_york_today", lambda: date(2026, 11, 21))
+    monkeypatch.setattr(ingest_main, "septa_today", lambda: date(2026, 11, 21))
     github = FakeGitHub()
     monkeypatch.setattr(ingest_main, "make_client", github.client)
     assert ingest_main.main(["gtfs"]) == 0
@@ -410,20 +410,9 @@ def test_main_gtfs_error_exits_one(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(ingest_main, "_new_york_today", lambda: date(2026, 7, 1))
+    monkeypatch.setattr(ingest_main, "septa_today", lambda: date(2026, 7, 1))
     monkeypatch.setattr(ingest_main, "make_client", FakeGitHub().client)
     assert ingest_main.main(["gtfs"]) == 1
     assert capsys.readouterr().err == (
         "error: no GTFS release in effect on 2026-07-01 among 3 releases\n"
     )
-
-
-def test_new_york_today_is_new_yorks_date(monkeypatch: pytest.MonkeyPatch) -> None:
-    # 02:00 UTC on Nov 22 is still Nov 21 in New York (UTC-5).
-    class FixedNow(datetime):
-        @classmethod
-        def now(cls, tz: tzinfo | None = None) -> datetime:
-            return datetime(2026, 11, 22, 2, 0, tzinfo=UTC).astimezone(tz)
-
-    monkeypatch.setattr(ingest_main, "datetime", FixedNow)
-    assert ingest_main._new_york_today() == date(2026, 11, 21)

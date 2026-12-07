@@ -30,12 +30,11 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Sequence
-from datetime import date, datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import httpx
 
+from septa_detours.clock import septa_today
 from septa_detours.ingest.alerts import save_alerts_snapshot
 from septa_detours.ingest.client import make_client
 from septa_detours.ingest.gtfs import fetch_gtfs
@@ -47,8 +46,6 @@ from septa_detours.paths import GEOFABRIK_REGIONS
 # else, e.g. OSError on a read-only disk, keeps its traceback. (pydantic's
 # ValidationError is a ValueError.)
 _FETCH_ERRORS = (httpx.HTTPError, ValueError)
-
-_SEPTA_TIME_ZONE = ZoneInfo("America/New_York")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -105,19 +102,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     return _fetch_alerts()
 
 
-def _new_york_today() -> date:
-    """Today in SEPTA's time zone (feeds start on New York dates)."""
-    return datetime.now(_SEPTA_TIME_ZONE).date()
-
-
 def _fetch_gtfs() -> int:
     """Save the GTFS release in effect; exit code 0 or 1."""
     token = os.environ.get("GITHUB_TOKEN") or None
     try:
         with make_client() as client:
-            release, path, downloaded = fetch_gtfs(
-                client, _new_york_today(), token=token
-            )
+            release, path, downloaded = fetch_gtfs(client, septa_today(), token=token)
     except _FETCH_ERRORS as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

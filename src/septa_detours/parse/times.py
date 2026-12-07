@@ -1,12 +1,9 @@
 """Parse the API's ``start``/``end`` strings into aware datetimes."""
 
 from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
+from septa_detours.clock import SEPTA_ZONE
 from septa_detours.parse.text import clean_text
-
-SEPTA_ZONE = ZoneInfo("America/New_York")
-"""The API gives local times with no zone; SEPTA's local time is New York."""
 
 API_DATETIME_FORMAT = "%m/%d/%Y %I:%M %p"
 """The API format after spacing is collapsed: ``"11/25/2026 3:00 PM"``.

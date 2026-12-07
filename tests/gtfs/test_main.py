@@ -116,6 +116,20 @@ def test_main_prints_lines_and_exits_zero_even_with_warnings(
     assert out[1].startswith("::warning::rail GTFS: ")
 
 
+def test_main_checks_against_septas_date(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_feed(tmp_path / "data" / "gtfs", "bus", HEADER + BUS_ROW)
+    write_feed(tmp_path / "data" / "gtfs", "rail", HEADER + RAIL_ROW)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gtfs_main, "septa_today", lambda: date(2027, 1, 30))
+    assert gtfs_main.main(["check"]) == 0
+    assert capsys.readouterr().out == (
+        "bus GTFS v202611220 ends 2027-02-20\n"
+        "::warning::rail GTFS ends 2027-02-13, in 14 days: download a new feed\n"
+    )
+
+
 def test_main_needs_a_command() -> None:
     with pytest.raises(SystemExit) as exc:
         gtfs_main.main([])

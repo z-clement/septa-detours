@@ -27,6 +27,7 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+from septa_detours.clock import septa_today
 from septa_detours.gtfs.expiry import WARN_WITHIN_DAYS, end_date_warning
 from septa_detours.gtfs.load import ALL_FEEDS, load_feed_info
 from septa_detours.gtfs.unpack import find_latest_gtfs_zip, unpack_gtfs
@@ -108,7 +109,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         summary = f"{GTFS_DIR} ({len(tables)} tables)"
         print(f"unpacked {release_zip} into {summary}")
         return 0
-    for line in check_feeds(date.today()):  # noqa: DTZ011 (local date is fine)
+    for line in check_feeds(septa_today()):
         print(line)
     return 0
 

@@ -29,7 +29,7 @@ rebuilding.
   such as `stop_times.txt`, stay in the zip.
 - **`septa-detours gtfs check`**: reads each feed's `feed_info.txt`;
   prints its end date, or a `::warning::` line when it ends within 14
-  days or has ended. Always exits 0.
+  days of New York's date or has ended. Always exits 0.
 - **`septa-detours ingest osm`**: downloads Geofabrik's Pennsylvania, New
   Jersey and Delaware extracts (about 540 MB) to
   `data/raw/osm/<region>-<YYMMDD>.osm.pbf`, with a progress line every
