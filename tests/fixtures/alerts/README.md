@@ -95,10 +95,13 @@ parade reroutes (11/26), posted ~14 hours before they start.
 ### Snapshot `2026-12-05T230117Z`
 
 Old City Holiday Stroll reroutes, around Independence Mall and Penn's
-Landing.
+Landing; an overnight closure at Haverford & 66th.
 
 | Route | # | What makes it ugly | Expected |
 | ----- | - | ------------------ | -------- |
 | `bus_route_17` | 0 | Stop closure, direction before the location ("24/7 SB 5th St & Market St"); "12/3126" | stop closure, SB |
 | `bus_route_17` | 2 | "Left on 6th": OSM names 6th from Arch to Market "Independence Mall West"; LE is an area ("JFK/15th to Market. Market/15th to 5th.") | SB; a path |
 | `bus_route_57` | 0 | "Right on 5th St": OSM names 5th from Arch to Race "Independence Mall East"; "Columbus Blvd" is "Christopher Columbus Boulevard" in OSM | NB; a path |
+| `bus_route_65` | 0, 1 | Hours after the days ("6am - 6pm Mon - Fri"); LE "MalvernAve btwn 64th & Wynnewood" | NB / SB; weekdays 06:00-18:00 |
+| `bus_route_65` | 2 | LS (Haverford & 66th) is ~280 m off the route, which turns off 66th at Lansdowne; "Landsdowne" typo for Lansdowne | SB; a path, with a lead-in down 66th |
+| `bus_route_65` | 3 | The steps contradict themselves: "NB via 66th, Right on Haverford, Left on 66th" (66th and Haverford cross once) | NB; no path |

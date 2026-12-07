@@ -1,0 +1,58 @@
+{
+  "route": "65",
+  "route_id": "bus_route_65",
+  "route_name": "65",
+  "sequence": "1065",
+  "mode": "Bus",
+  "isadvisory": "No",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "May 30 2023  9:16AM",
+  "isSnow": "N",
+  "description": "Germantown-Chelten to 69th Street Transportation Center",
+  "alert": "",
+  "advisory": "",
+  "detour": [
+    {
+      "location_start": "64th & Malvern Ave",
+      "location_end": "MalvernAve btwn 64th & Wynnewood",
+      "start": "11/20/2026   4:00 PM",
+      "end": "6/30/2027   6:00 PM",
+      "message": "6am - 6pm Mon - Fri, Until 6/30/27, NB via Malvern, Right on 64th, Left on Lebanon, Left on Wynnewood, Right on Malvern, Reg Rt",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "Malvern Ave & Wynnewood Ave",
+      "location_end": "Malvern Ave btwn 64th & Wynnewood Ave",
+      "start": "11/20/2026   4:00 PM",
+      "end": "6/30/2027   6:00 PM",
+      "message": "6am - 6pm Mon - Fri, Until 6/30/27, SB via Malvern, Left on Wynnewood, Right on Lebanon, Right on 64th, Left on Malvern, Reg Rt",
+      "reason": "Construction "
+    },
+    {
+      "location_start": "Haverford & 66th",
+      "location_end": "Haverford & 66th",
+      "start": "12/5/2026  10:03 AM",
+      "end": "12/6/2026   8:00 AM",
+      "message": "Until 8am on 12/6/26, SB via 66th, Right on Haverford, Left on Landsdowne, Reg Rte",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "66th & Haverford",
+      "location_end": "Haverford & 66th",
+      "start": "12/5/2026  10:04 AM",
+      "end": "12/6/2026   8:00 AM",
+      "message": "Until 8am on 12/6/26, NB via 66th, Right on Haverford, Left on 66th, Reg Rte",
+      "reason": "Construction"
+    }
+  ],
+  "elevator": []
+}

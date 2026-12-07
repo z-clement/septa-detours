@@ -61,6 +61,7 @@ DIRECTION_NAMES = {
     "57": ("Southbound", "Northbound"),
     "61": ("Southbound", "Northbound"),
     "64": ("Westbound", "Eastbound"),
+    "65": ("Northbound", "Southbound"),
     "68": ("Northbound", "Southbound"),
     "103": ("Northbound", "Southbound"),
     "108": ("Southbound", "Northbound"),
@@ -94,6 +95,7 @@ SHAPES = {
     "57": (("320007",), ("320008",)),
     "61": (("319808",), ("319928",)),
     "64": (("317767",), ("317769",)),
+    "65": (("317771",), ("317772",)),
     "68": (("317809",), ("317820",)),
     "103": (("319434",), ("319439",)),
     "108": (("319483",), ("319488",)),
@@ -912,7 +914,7 @@ NOT_NEAR_ROUTE = {
 START_OUTCOMES = {
     "placed": 3,
     "not near route": 4,
-    "not in OSM": 60,
+    "not in OSM": 64,
     "segment": 2,
     "no start place": 11,
 }
@@ -936,7 +938,7 @@ def expected_start(key: tuple[str, int], notice: DetourNotice) -> tuple[str, str
 def test_fixture_sweep(
     alert_fixture_names: list[str], fixture_notices, reference: MatchReference
 ):
-    """All 80 fixture items: route matched; shapes or a pinned reason; the
+    """All 84 fixture items: route matched; shapes or a pinned reason; the
     start point placed, or the issue its pinned outcome predicts.
 
     Shapes must all carry the direction_id whose real name is the notice's
@@ -977,7 +979,7 @@ def test_fixture_sweep(
                 SHAPES[detour.match.route_id][direction_id], direction_id
             )
             assert expected == detour.match.shapes
-    assert count == 80
+    assert count == 84
     assert no_shapes == NO_SHAPES
     assert outcomes == START_OUTCOMES
 
@@ -1105,6 +1107,8 @@ REAL_STREETS = {
         "crossing",
         True,
     ),
+    ("haverford66", f"{DEC5}__bus_route_65.json", 2): (110018280, None, None, False),
+    ("haverford66", f"{DEC5}__bus_route_65.json", 3): (110018280, None, None, False),
 }
 
 
