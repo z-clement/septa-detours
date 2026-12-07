@@ -18,11 +18,9 @@ what it does and how to run it.
   `git log` first (the user sometimes commits first). One focused change
   per commit, subject `area: summary` with a lowercase area (a package
   name, or `docs`, `web`, `tests`, `ci`, `deps`, `repo`).
-- **Before every commit**:
-  `uv run ruff check . && uv run ruff format --check .`,
-  `uv run pytest`, and
-  `node --test web/test/*.test.js cloudflare/trigger/*.test.js`; and
-  `uv run ty check` reports no more diagnostics than before.
+- **Before every commit**: `bash tools/check.sh` passes, which runs
+  the checks in `docs/development.md` ("Tests and checks"), and its
+  `ty` count is no higher than before.
 - **Stay in scope.** Say so before changing anything outside the item at
   hand. Ask before adding a dependency.
 - **Review the user's code** when they share it: bugs, edge cases and
@@ -155,17 +153,11 @@ OSM ways).
 - Compare whole outputs. Use realistic Philadelphia coordinates (lon
   ~ -75, lat ~ 40) and unequal counts, so swaps show; a "tie" in a float
   test must be binary-exact.
-- Mutation-check new logic: break the code, see a test fail. The runner
-  is a scratch script (not committed): copy the target, apply
-  `(old, new)` pairs that each match exactly once, run pytest with
-  `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX` per
-  mutant (a stale `.pyc` silently tests the wrong code), and restore in
-  `finally`. Check a survivor before calling it equivalent. JS the same
-  way, with `node --test web/test/*.test.js`.
+- Mutation-check new logic: break the code, see a test fail
+  (`tools/mutate.py`; the mutation-check skill).
 - A pure refactor passes the existing tests unchanged, and the real
-  pipeline output stays byte-identical: run `tools/golden.sh` before and
-  after (about 2 min, with the real data in `data/`; usage in its
-  header) and `diff -r` the two. If the output changes, show what changed
+  pipeline output stays byte-identical (`tools/golden.sh` before and
+  after; the golden-diff skill). If the output changes, show what changed
   and ask before keeping it.
 - Pins break on purpose: adding a fixture changes parse's `NOT_COMPLETE`
   and `STOP_CLOSURES`, match's `FIXTURE_EXPECTED`, `NO_SHAPES`, `PLACED`,
@@ -179,15 +171,11 @@ OSM ways).
 - JS tests of time logic set `process.env.TZ = "Asia/Tokyo"`, so a
   missing `timeZone` fails even on a machine in New York time. The drawn
   map can't be tested with `node --test`: check it by eye, or headless
-  with the local scripts in `tools/`.
+  (the headless-check skill).
 - `tools/` is gitignored (on the author's machine, not in a clone):
-  `shot.mjs` and `steps.mjs` (headless Brave over CDP: screenshots,
-  touch, insets, location; usage in each header), `shots.sh` (a
-  before/after screenshot set), `golden.sh` (the pipeline's output,
-  for diffing a refactor). To refactor the page's DOM code, record a
-  `steps.mjs` run (taps, drags, hash links, Back, banners, reading state
-  with `eval`) before the change, check it repeats exactly, and diff it
-  after each step. Run them with Node 20's `--experimental-websocket`.
+  `check.sh` (the checks before a commit), `mutate.py`, `golden.sh`,
+  `headless.sh` with `shot.mjs`, `steps.mjs` and `shots.sh` (headless
+  Brave over CDP). Usage is in each header.
 
 ## More docs
 

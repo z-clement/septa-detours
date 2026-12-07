@@ -31,5 +31,7 @@ four screenshots but needs its own server on port 8000 (see its header).
 - **Screenshots cost context.** Prefer `eval` steps that read state; take
   a screenshot only to judge layout, at the size that shows it.
 
-To refactor DOM code: record a run before the change, rerun it to make
-sure it repeats exactly, then diff the output after each step.
+To refactor the page's DOM code: record a `steps.mjs` run (taps, drags,
+hash links, Back, banners, reading state with `eval`) before the change,
+rerun it to make sure it repeats exactly, then diff its output after
+each step.
