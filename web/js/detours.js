@@ -190,6 +190,25 @@ export function inEffectKeys(features, now) {
 }
 
 /**
+ * Whether two sets hold the same keys, in any order.
+ *
+ * @param {Set<string>} a
+ * @param {Set<string>} b
+ * @returns {boolean}
+ */
+export function sameKeys(a, b) {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const key of a) {
+    if (!b.has(key)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Whether the map draws a stop closure: one in effect (`keys`), on a
  * route it draws (the focused route, or the saved ones). The map key
  * lists "Stop closed" only then.

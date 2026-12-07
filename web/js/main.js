@@ -10,6 +10,7 @@ import {
   inEffectKeys,
   isInEffect,
   rejoinCollection,
+  sameKeys,
   showsClosure,
 } from "./detours.js";
 import {
@@ -194,8 +195,9 @@ async function main() {
   ];
   // The map key follows what's drawn: "Stop closed" only when a closed
   // stop is, so it's redone when the focus, the saved routes or the clock
-  // changes it.
-  let effectKeys = new Set();
+  // changes it. `effectKeys`: the detours in effect as drawn, null until
+  // the first draw.
+  let effectKeys = null;
   const updateLegend = ({ focus, saved, showAll }) => {
     showLegendFor(
       focus === null ? null : routesByKey.get(focus),
@@ -206,8 +208,14 @@ async function main() {
       ),
     );
   };
+  // Redrawn only when a detour starts or stops being in effect: the clock
+  // moves every minute, the set rarely.
   const showInEffect = (now) => {
-    effectKeys = inEffectKeys(detourFeatures, now);
+    const keys = inEffectKeys(detourFeatures, now);
+    if (effectKeys !== null && sameKeys(keys, effectKeys)) {
+      return;
+    }
+    effectKeys = keys;
     setInEffect(effectKeys);
     setMarkers(routeMarkers(site.starts.features, effectKeys, site.routes));
     updateLegend(store.get());
@@ -217,8 +225,9 @@ async function main() {
     setSavedRoutes(savedOnly(state.saved, state.showAll));
     updateLegend(state);
   };
-  showSaved(store.get());
+  // In this order: the legend reads `effectKeys`.
   showInEffect(store.get().now);
+  showSaved(store.get());
 
   // --- The mobile sheet -----------------------------------------------------
 
