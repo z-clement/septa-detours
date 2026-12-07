@@ -169,6 +169,41 @@ export function createMap(container) {
   return map;
 }
 
+/** How long the basemap's style may take to arrive before the page gives up. */
+const STYLE_TIMEOUT_MS = 30_000;
+
+/**
+ * Wait for the map's `load`. Rejects if the basemap's style fails, or
+ * hasn't arrived within `timeoutMs`.
+ *
+ * Only an error before `style.load` is the style's: tiles, sprites and
+ * glyphs fail on their own, before `load` too, and the map still loads
+ * without them.
+ *
+ * @param {maplibregl.Map} map
+ * @param {number} [timeoutMs]
+ * @returns {Promise<void>}
+ */
+export function mapLoaded(map, timeoutMs = STYLE_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const settleStyle = () => {
+      map.off("error", onError);
+      clearTimeout(timer);
+    };
+    const onError = (event) => {
+      settleStyle();
+      reject(event.error);
+    };
+    const timer = setTimeout(() => {
+      settleStyle();
+      reject(new Error(`The basemap's style didn't load in ${timeoutMs} ms`));
+    }, timeoutMs);
+    map.on("error", onError);
+    map.once("style.load", settleStyle);
+    map.once("load", () => resolve());
+  });
+}
+
 /**
  * Draw the overview: the whole network faintly, detoured routes darker,
  * and each detour in effect: its skipped stretch, its path and its start

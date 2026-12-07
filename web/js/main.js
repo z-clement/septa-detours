@@ -30,6 +30,7 @@ import {
   fitPadding,
   fitDetours,
   fitRoute,
+  mapLoaded,
   showLocation,
 } from "./mapview.js";
 import {
@@ -86,10 +87,11 @@ function showStatus(message) {
  * in the console.
  *
  * @param {unknown} err
+ * @param {string} [subject] what didn't load, as `loadErrorText` takes it
  */
-function showError(err) {
+function showError(err, subject) {
   console.error(err);
-  document.getElementById("error").textContent = loadErrorText(err);
+  document.getElementById("error").textContent = loadErrorText(err, subject);
 }
 
 /** Where the browser keeps the saved routes, as `formatSaved` writes them. */
@@ -132,9 +134,22 @@ function storeSaved(text) {
 async function main() {
   const map = createMap("map"); // the id of the <div>
 
-  // The style and the data load in parallel (`map.once` without a callback
-  // returns a Promise).
-  const [, site] = await Promise.all([map.once("load"), loadSite()]);
+  // The style and the data load in parallel. Everything below draws on
+  // the map or is wired to it, so a basemap that fails stops the page at
+  // its banner.
+  const [mapReady, site] = await Promise.all([
+    mapLoaded(map).then(
+      () => true,
+      (err) => {
+        showError(err, "The map");
+        return false;
+      },
+    ),
+    loadSite(),
+  ]);
+  if (!mapReady) {
+    return;
+  }
   const routesByKey = new Map(site.routes.map((route) => [route.key, route]));
   const loadDetail = routeDetailLoader(site.status.generated_at);
 
