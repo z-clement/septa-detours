@@ -147,8 +147,9 @@ the git log the history.
   from it, and are available under the ODbL too.
 - **Basemap**: [OpenFreeMap](https://openfreemap.org/) and
   [OpenMapTiles](https://www.openmaptiles.org/).
-- **[MapLibre GL JS](https://maplibre.org/)** (BSD-3-Clause), loaded
-  from unpkg.
+- **[MapLibre GL JS](https://maplibre.org/)** (BSD-3-Clause), served
+  from `web/vendor/` with its licence
+  ([`LICENSE.txt`](web/vendor/maplibre-gl-5.24.0/LICENSE.txt)).
 
 ## License
 

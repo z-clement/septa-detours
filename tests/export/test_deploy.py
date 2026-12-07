@@ -69,11 +69,11 @@ def test_real_index_points_at_the_versioned_folders() -> None:
     assert versioned_index(REAL_INDEX, "0123456789") == expected
 
 
-def test_cdn_urls_are_left_alone() -> None:
-    # The real page loads MapLibre's own js and css from unpkg.
+def test_vendor_urls_are_left_alone() -> None:
+    # The real page loads MapLibre's own js and css from vendor/.
     result = versioned_index(REAL_INDEX, "0123456789")
-    assert result.count("https://unpkg.com/maplibre-gl@") == 2
-    assert "maplibre-gl@5.24.0/dist/maplibre-gl.js" in result
+    assert result.count('="vendor/maplibre-gl-') == 2
+    assert 'src="vendor/maplibre-gl-5.24.0/maplibre-gl.js"' in result
 
 
 def test_dot_slash_references_and_every_reference() -> None:

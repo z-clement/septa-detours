@@ -156,7 +156,7 @@ skipped stretch uses a real projection (EPSG:2272).
   Claymont). The public Overpass servers refuse bulk use, so the extracts
   are read locally and reduced to a Parquet cache of named road ways in
   the box around SEPTA's stops plus 2 km. Streets change slowly, so the
-  cache is rebuilt by hand now and then.
+  cache is rebuilt once a month.
 
 ## Export and the data contract
 
@@ -180,9 +180,9 @@ for a reload.
 
 ## The page
 
-Plain JavaScript ES modules with no build step, and MapLibre GL JS 5
-from unpkg (version 6 needs its worker served from the same origin, so
-it would have to be vendored). The basemap is OpenFreeMap's Positron.
+Plain JavaScript ES modules with no build step, and MapLibre GL JS 5,
+served from `web/vendor/` (version 6 is ESM-only and loads its worker
+from a separate file). The basemap is OpenFreeMap's Positron.
 
 - `main.js` wires everything; `data.js` fetches and checks the contract;
   `mapview.js` is the only module that uses MapLibre; `sidebar.js` and
@@ -232,7 +232,7 @@ before the deploy, so the last good site stays up. GitHub's own schedule
 skips most runs, so a Cloudflare Worker (`cloudflare/trigger/`) is to
 start the job on time, with the schedule as a backup (it isn't deployed
 yet: see the backlog). The street cache comes from this repo's
-`reference` release, rebuilt by the hand-run `streets` workflow.
+`reference` release, rebuilt by the monthly `streets` workflow.
 
 Each snapshot that differs from the last is committed to the orphan
 `snapshots` branch, compared by git blob id without a checkout (the

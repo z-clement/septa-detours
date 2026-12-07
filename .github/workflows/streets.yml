@@ -1,12 +1,17 @@
 # Rebuild the street cache from fresh OSM extracts and replace it in the
-# `reference` release, which `publish` downloads on every run. Run by hand
-# (Actions -> streets -> Run workflow) when OSM has changed enough to
-# matter; docs/operating.md, "Refreshing the street cache".
+# `reference` release, which `publish` downloads on every run. Runs once a
+# month, and by hand (Actions -> streets -> Run workflow) after a change
+# in OSM that matters now; docs/operating.md, "Refreshing the street cache".
 
 name: streets
 
 on:
-  workflow_dispatch:
+  # The 10th at 07:23 UTC (2 or 3 am in Philadelphia): away from the start
+  # of the month and of the hour, when GitHub is busiest and delays or
+  # drops scheduled runs, and from `publish`'s minutes.
+  schedule:
+    - cron: "23 7 10 * *"
+  workflow_dispatch: # the "Run workflow" button on the Actions tab
 
 permissions:
   contents: write # replace the release's asset and description

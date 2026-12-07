@@ -41,9 +41,10 @@ that verifies the domain on the account. The old
   still matches the file. The repo it dispatches to is written into
   `worker.js` (`DISPATCH_URL`): a fork changes it there. Setting it up:
   "Routine chores".
-- **`streets`** (`.github/workflows/streets.yml`), run by hand: rebuilds
-  the street cache from fresh OSM extracts and replaces it, with its
-  description, in the `reference` release ("Routine chores").
+- **`streets`** (`.github/workflows/streets.yml`), monthly (the 10th,
+  07:23 UTC) and on "Run workflow": rebuilds the street cache from fresh
+  OSM extracts and replaces it, with its description, in the `reference`
+  release ("Routine chores").
 - **`test`** (`.github/workflows/test.yml`), on every push to `main` and
   every pull request: ruff, pytest, `node --test web/test/*.test.js` and
   `cloudflare/trigger/*.test.js`, then ty (not blocking yet).
@@ -77,10 +78,10 @@ that verifies the domain on the account. The old
 ## Fixing things
 
 - **Re-run**: Actions -> publish -> "Run workflow" (branch `main`).
-- **Schedule switched off**: GitHub disables a scheduled workflow after
-  60 days without activity in the repo (the job's own snapshot pushes
-  may not count). Actions -> publish -> "Enable workflow". The Worker's
-  dispatches still work while it's off.
+- **Schedule switched off**: GitHub disables a public repo's scheduled
+  workflows after 60 days without activity in the repo (the job's own
+  snapshot pushes may not count). Actions -> publish (and streets) ->
+  "Enable workflow". The Worker's dispatches still work while it's off.
 - **The Worker's token expired** (401s in its cron events, no
   `workflow_dispatch` runs): make a new token as in "Setting up the
   trigger" step 1, and replace the `GITHUB_TOKEN` secret.
@@ -109,22 +110,33 @@ that verifies the domain on the account. The old
   5. Check: after the next quarter hour, a `workflow_dispatch` run on
      the Actions tab, and a successful event under the worker's cron
      events.
-- **Refreshing the street cache** (occasionally; OSM changes slowly):
-  Actions -> streets -> "Run workflow" (branch `main`). It replaces
-  `streets.parquet` in the `reference` release and rewrites the
-  release's description (the ODbL notice, then the extracts it was
-  built from); the next `publish` run uses it. By hand, the same steps:
+- **Refreshing the street cache**: the `streets` workflow runs monthly
+  on its own; to pick up an OSM change sooner, Actions -> streets ->
+  "Run workflow" (branch `main`). It replaces `streets.parquet` in the
+  `reference` release and rewrites the release's description (the ODbL
+  notice, then the extracts it was built from); the next `publish` run
+  uses it. A new cache can change which detours are placed (a renamed
+  or redrawn street matches differently), with nobody watching: compare
+  `status.json`'s `detours.placed` just before and after it. A run that
+  fails or times out while building uploads nothing, and the old cache
+  stays. By hand, the same steps:
   `uv run septa-detours ingest osm` and `uv run septa-detours streets`,
   then `gh release upload reference data/processed/streets.parquet
   --clobber`, and the description from
   `streets.cache.release_notes(read_street_cache_info())`.
-- **Updating MapLibre** (`web/index.html`): the script and stylesheet
-  carry `integrity` hashes, so a new version needs new ones (the command
-  is in the comment there). Stay on v5 unless MapLibre is vendored
-  (v6's worker can't load from a CDN). `mapview.addLocate` replaces
-  the `GeolocateControl`'s private `_updateCamera`: if the console then
-  says it's gone, the control moves the camera on its own again (a
-  route link would jump to the rider's location on load).
+- **Updating MapLibre**: the page serves its own copy, in
+  `web/vendor/maplibre-gl-<version>/`. For a new v5 release, make the
+  new version's folder with `dist/maplibre-gl.js`, `dist/maplibre-gl.css`
+  and `LICENSE.txt` from `https://unpkg.com/maplibre-gl@<version>/`,
+  check them against a second copy of the npm release
+  (`https://data.jsdelivr.com/v1/packages/npm/maplibre-gl@<version>?structure=flat`
+  lists each file's SHA-256, which is `openssl dgst -sha256 -binary
+  <file> | openssl base64 -A`), point the two tags in `web/index.html`
+  at it, and delete the old folder. Stay on v5 while the page has no build
+  step (v6 is ESM-only; `web/index.html` says more). `mapview.addLocate`
+  replaces the `GeolocateControl`'s private `_updateCamera`: if the
+  console then says it's gone, the control moves the camera on its own
+  again (a route link would jump to the rider's location on load).
 - **Changing the data contract**: bump `SCHEMA_VERSION` in both
   `export/contract.py` and `web/js/data.js`. An open page with the old
   code is offered a reload, and an old cached page asks for one.

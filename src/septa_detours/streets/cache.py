@@ -2,7 +2,8 @@
 
 Reading the raw extracts takes about 30 s; the combined table is a few tens
 of MB and loads in well under a second. Bus routes change rarely, so the
-cache is rebuilt by hand when the extracts are refreshed, not on every run.
+cache is rebuilt monthly (the ``streets`` workflow) when the extracts are
+refreshed, not on every run.
 """
 
 import io
