@@ -1107,7 +1107,12 @@ REAL_STREETS = {
         "crossing",
         True,
     ),
-    ("haverford66", f"{DEC5}__bus_route_65.json", 2): (110018280, None, None, False),
+    ("haverford66", f"{DEC5}__bus_route_65.json", 2): (
+        110018280,
+        109847303,
+        "crossing",
+        True,
+    ),
     ("haverford66", f"{DEC5}__bus_route_65.json", 3): (110018280, None, None, False),
 }
 

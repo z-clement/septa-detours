@@ -53,6 +53,7 @@ WORD_ALIASES: dict[str, str] = {
     "creshem": "cresheim",  # "Mt Pleasant & Creshem"
     "farimount": "fairmount",  # "Farimount & Beach"
     "krestown": "krewstown",  # "Krestown Rd Btwn Algon & Bloomfield"
+    "landsdowne": "lansdowne",  # route 65 message "Left on Landsdowne"
     "lorretto": "loretto",  # "Oxford & Lorretto"
     "riggold": "ringgold",  # "Morris St & Riggold St"
     "schuykill": "schuylkill",  # "Market & Schuykill"

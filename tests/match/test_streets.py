@@ -256,6 +256,7 @@ ALIAS_EVIDENCE = [
     ("Creshem", "Cresheim Road"),
     ("Farimount", "Fairmount Avenue"),
     ("Krestown Rd", "Krewstown Road"),
+    ("Landsdowne", "Lansdowne Avenue"),
     ("Lorretto", "Loretto Avenue"),
     ("Riggold St", "North Ringgold Street"),
     ("Schuykill", "South Schuylkill Avenue"),
