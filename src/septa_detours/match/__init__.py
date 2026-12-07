@@ -10,6 +10,7 @@ Layout:
     ``directions``: a notice's NB/SB/EB/WB -> GTFS ``direction_id``.
     ``notice``: assembles each ``Detour`` (route, shapes, places, path).
     ``streets``: alert street names -> OSM's spelled-out names.
+    ``lookup``: the run's streets, each name's ways and graph built once.
     ``crossings``: where two streets' OSM ways meet ("A & B").
     ``place``: the start and rejoin points on the streets.
     ``skipped``: the stretch of regular route a detour skips.

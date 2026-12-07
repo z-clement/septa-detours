@@ -21,6 +21,7 @@ import pytest
 from polars.exceptions import ColumnNotFoundError
 
 from septa_detours.gtfs.load import SHAPES_SCHEMA
+from septa_detours.match.lookup import StreetLookup
 from septa_detours.match.notice import (
     MatchReference,
     build_match_reference,
@@ -563,8 +564,7 @@ def test_path_finds_a_rejoin_tier_b_cannot(fixture_notices, reference: MatchRefe
     assert (
         find_rejoin_point(
             notice.route_steps,
-            reference.ways,
-            reference.street_keys,
+            reference.streets,
             [reference.shape_lines[("bus", SHAPES["2"][0][0])]],
         )
         is None
@@ -785,8 +785,7 @@ def test_unmatched_route_skips_shape_lookup(fixture_notices, reference: MatchRef
         reference,
         trips=broken,
         directions=broken,
-        ways=broken,
-        street_keys=broken,
+        streets=StreetLookup(broken, broken),
         shape_lines={},
     )
     detour = match_notice(notice, unreadable)
@@ -818,7 +817,7 @@ def build_with(reference: MatchReference, **overrides) -> MatchReference:
         "trips": reference.trips,
         "directions": reference.directions,
         "shapes": pl.DataFrame(schema=SHAPES_SCHEMA),
-        "ways": reference.ways,
+        "ways": reference.streets.ways,
     }
     return build_match_reference(**(inputs | overrides))
 
@@ -884,8 +883,8 @@ def test_reference_street_keys_come_from_ways(reference: MatchReference):
         orient="row",
     )
     rebuilt = build_with(reference, ways=ways)
-    assert rebuilt.ways is ways
-    assert rebuilt.street_keys.rows() == [
+    assert rebuilt.streets.ways is ways
+    assert rebuilt.streets.keys.rows() == [
         (7, "south 17th", "street", False),
         (7, "17th", "street", True),
     ]
@@ -1172,7 +1171,7 @@ def test_real_streets(street_excerpt, real_notice, key, expected):
 def node_point(reference: MatchReference, node_id: int) -> tuple[float, float]:
     """A node's ``(lon, lat)``, from the excerpt's ways."""
     row = (
-        reference.ways.select("node_ids", "coordinates")
+        reference.streets.ways.select("node_ids", "coordinates")
         .explode("node_ids", "coordinates")
         .filter(pl.col("node_ids") == node_id)
         .row(0)
