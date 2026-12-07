@@ -99,6 +99,12 @@ snapshots`).
   intersection SEPTA names. Placing each closed stop itself (from
   `stops.txt`) may not be needed: closures are signed at the stop, while
   detours aren't.
+- **Match speed, what is left.** Each street's matches and graph are
+  built once per run (`match/lookup.py`). The rest of the time on a
+  122-detour snapshot is roughly: `street_graph` about 1.4 s for 124
+  distinct builds, `find_crossings` about 0.6 s over 379 calls (cacheable
+  by the pair of way sets), and `split_shared_ways` about 0.4 s. Only
+  worth doing if `match` becomes slow again.
 
 ## Parsing
 
@@ -126,6 +132,18 @@ snapshots`).
   other pass. Option: of the possible cuts, keep the one whose length is
   closest to the match stage's stretch, or draw that stretch itself when
   none is close.
+- **Export speed depends on the runner's cores.** `route_shapes`
+  (`export/site.py`) prepares each route direction in a thread pool of
+  the default size, which grows with the core count. Measured for
+  `route_shapes` alone: about 2.4 s on 16 cores, 2.8 s on 4, 4 s on 2 and
+  6.6 s on 1. Peak memory for `export site` is about 445 MB on 4 cores
+  and about 660 MB on 16. If the hosted job's export slows down or runs
+  short of memory: cap the pool (`max_workers`), or cache `route_shapes`'
+  result. It depends only on both feeds' `trips.txt` and `shapes.txt` and
+  the constants `DETAIL_TOLERANCE_M`, `COVERING_TOLERANCE_M` and
+  `COORDINATE_DECIMALS`, so key the cache on a hash of those files' bytes
+  plus a version constant (bumped when the code changes), not on
+  `feed_version` alone.
 
 ## Data
 
@@ -173,6 +191,15 @@ snapshots`).
 
 ## Tooling
 
+- **The street cache upload during a publish run.** `streets.yml`
+  replaces the `reference` release's asset with `gh release upload
+  --clobber`, while `publish.yml` may be downloading it (the two
+  workflows have different concurrency groups). Whether `--clobber`
+  removes the old asset before the new one is up is unverified. If it
+  does, a `publish` run in that moment fails once (curl's `--retry`
+  doesn't retry a 404), and the last good site stays up. Needs: checking
+  `gh`'s behaviour, and if there is a gap, uploading under a new name and
+  switching to it, or a shared concurrency group.
 - **Make ty blocking in CI.** `src/` has no diagnostics; the tests have
   25 (`test_model.py` 18, mostly fields passed as `**dict`;
   `test_notice.py` 3; `test_gtfs.py` 3; `test_geojson.py` 1). Fix them,
