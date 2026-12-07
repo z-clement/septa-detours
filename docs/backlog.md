@@ -105,6 +105,13 @@ snapshots`).
   distinct builds, `find_crossings` about 0.6 s over 379 calls (cacheable
   by the pair of way sets), and `split_shared_ways` about 0.4 s. Only
   worth doing if `match` becomes slow again.
+- **Untested: the edges of `_in_box`** (`geo.py`). Its comparisons are
+  inclusive, so a point exactly on the west, east, south or north edge
+  counts as inside, but turning any one `<=` into `<` passes every test.
+  Through `NearLine.is_near`, its only caller, the edges can't show:
+  `widened_box` puts each edge more than the radius from the line, so a
+  point on one fails the distance check either way. Pinning them needs a
+  test of `_in_box` itself, with a point exactly on each edge.
 
 ## Parsing
 
