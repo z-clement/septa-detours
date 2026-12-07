@@ -35,8 +35,9 @@ INDEX = "index.html"
 
 _ASSET_REF = re.compile(r'(?<![\w-])(?P<attr>src|href)="(?:\./)?(?P<dir>js|css)/')
 """An ``index.html`` reference into a code folder: ``src="js/main.js"``,
-``href="./css/app.css"``. Absolute URLs (the MapLibre CDN) and other
-attributes ending in ``src`` (``data-src``) don't match."""
+``href="./css/app.css"``. References to other folders
+(``vendor/``), absolute URLs and other attributes ending in ``src``
+(``data-src``) don't match."""
 
 
 def asset_version(files: Mapping[str, bytes]) -> str:
@@ -85,7 +86,8 @@ def build_site(web: Path, out: Path) -> str:
 
     ``js/`` and ``css/`` land in ``js-<version>/`` and ``css-<version>/``,
     ``index.html`` points at them (``versioned_index``), ``test/`` is left
-    out, and everything else (``data/``) is copied as is.
+    out, and everything else (``data/``, ``vendor/``, the icons) is
+    copied as is.
 
     Raises:
         FileExistsError: ``out`` exists and isn't an empty folder: a stale
