@@ -15,6 +15,7 @@ import {
   isInEffect,
   localClock,
   rejoinCollection,
+  sameKeys,
   showsClosure,
 } from "../js/detours.js";
 
@@ -239,6 +240,23 @@ test("inEffectKeys: follows the clock it's given", () => {
 
 test("inEffectKeys: none", () => {
   assert.equal(inEffectKeys([], NOW).size, 0);
+});
+
+// --- sameKeys ----------------------------------------------------------------
+
+test("sameKeys: the same keys in another order", () => {
+  assert.equal(sameKeys(new Set(["a1", "b2", "c3"]), new Set(["c3", "a1", "b2"])), true);
+  assert.equal(sameKeys(new Set(), new Set()), true);
+});
+
+test("sameKeys: a key added, dropped or swapped", () => {
+  const before = new Set(["a1", "b2"]);
+  assert.equal(sameKeys(before, new Set(["a1", "b2", "c3"])), false);
+  assert.equal(sameKeys(new Set(["a1", "b2", "c3"]), before), false);
+  assert.equal(sameKeys(before, new Set(["a1"])), false);
+  assert.equal(sameKeys(before, new Set(["a1", "c3"])), false);
+  assert.equal(sameKeys(new Set(["a1", "c3"]), before), false);
+  assert.equal(sameKeys(new Set(), before), false);
 });
 
 // --- detourBounds ------------------------------------------------------------

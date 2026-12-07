@@ -86,8 +86,8 @@ function checkSchema(url, file) {
  * Load everything the overview needs.
  *
  * status.json comes first, alone and fresh: if its schema_version is
- * wrong, the other files (network.geojson is ~1 MB) aren't downloaded at
- * all. Then the rest in parallel, at the export's versioned URLs.
+ * wrong, the other files (network.geojson the largest) aren't downloaded
+ * at all. Then the rest in parallel, at the export's versioned URLs.
  *
  * @returns {Promise<{status: object, routes: object[], network: object, starts: object, skipped: object, paths: object}>}
  */

@@ -3,7 +3,7 @@
 // in index.html).
 
 import { element, routeBadge } from "./dom.js";
-import { choiceText, legendRows } from "./format.js";
+import { choiceText, legendRows, loadErrorText } from "./format.js";
 import { clickChoices, detouredKeys, withRouteLabels } from "./routes.js";
 
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -167,6 +167,41 @@ export function createMap(container) {
     }, CREDITS_OPEN_MS);
   });
   return map;
+}
+
+/** How long the basemap's style may take to arrive before the page gives up. */
+const STYLE_TIMEOUT_MS = 30_000;
+
+/**
+ * Wait for the map's `load`. Rejects if the basemap's style fails, or
+ * hasn't arrived within `timeoutMs`.
+ *
+ * Only an error before `style.load` is the style's: tiles, sprites and
+ * glyphs fail on their own, before `load` too, and the map still loads
+ * without them.
+ *
+ * @param {maplibregl.Map} map
+ * @param {number} [timeoutMs]
+ * @returns {Promise<void>}
+ */
+export function mapLoaded(map, timeoutMs = STYLE_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const settleStyle = () => {
+      map.off("error", onError);
+      clearTimeout(timer);
+    };
+    const onError = (event) => {
+      settleStyle();
+      reject(event.error);
+    };
+    const timer = setTimeout(() => {
+      settleStyle();
+      reject(new Error(`The basemap's style didn't load in ${timeoutMs} ms`));
+    }, timeoutMs);
+    map.on("error", onError);
+    map.once("style.load", settleStyle);
+    map.once("load", () => resolve());
+  });
 }
 
 /**
@@ -1020,7 +1055,8 @@ function chooserContent(choices, routesByKey, loadDetail, onPick) {
           text.textContent = choiceText(choice, route, detail);
         })
         .catch((err) => {
-          text.textContent = err.message;
+          console.error(err);
+          text.textContent = loadErrorText(err, "This route's detours");
         });
     }
   }

@@ -10,6 +10,7 @@ import {
   inEffectKeys,
   isInEffect,
   rejoinCollection,
+  sameKeys,
   showsClosure,
 } from "./detours.js";
 import {
@@ -29,6 +30,7 @@ import {
   fitPadding,
   fitDetours,
   fitRoute,
+  mapLoaded,
   showLocation,
 } from "./mapview.js";
 import {
@@ -85,10 +87,11 @@ function showStatus(message) {
  * in the console.
  *
  * @param {unknown} err
+ * @param {string} [subject] what didn't load, as `loadErrorText` takes it
  */
-function showError(err) {
+function showError(err, subject) {
   console.error(err);
-  document.getElementById("error").textContent = loadErrorText(err);
+  document.getElementById("error").textContent = loadErrorText(err, subject);
 }
 
 /** Where the browser keeps the saved routes, as `formatSaved` writes them. */
@@ -131,9 +134,22 @@ function storeSaved(text) {
 async function main() {
   const map = createMap("map"); // the id of the <div>
 
-  // The style and the data load in parallel (`map.once` without a callback
-  // returns a Promise).
-  const [, site] = await Promise.all([map.once("load"), loadSite()]);
+  // The style and the data load in parallel. Everything below draws on
+  // the map or is wired to it, so a basemap that fails stops the page at
+  // its banner.
+  const [mapReady, site] = await Promise.all([
+    mapLoaded(map).then(
+      () => true,
+      (err) => {
+        showError(err, "The map");
+        return false;
+      },
+    ),
+    loadSite(),
+  ]);
+  if (!mapReady) {
+    return;
+  }
   const routesByKey = new Map(site.routes.map((route) => [route.key, route]));
   const loadDetail = routeDetailLoader(site.status.generated_at);
 
@@ -194,8 +210,9 @@ async function main() {
   ];
   // The map key follows what's drawn: "Stop closed" only when a closed
   // stop is, so it's redone when the focus, the saved routes or the clock
-  // changes it.
-  let effectKeys = new Set();
+  // changes it. `effectKeys`: the detours in effect as drawn, null until
+  // the first draw.
+  let effectKeys = null;
   const updateLegend = ({ focus, saved, showAll }) => {
     showLegendFor(
       focus === null ? null : routesByKey.get(focus),
@@ -206,8 +223,14 @@ async function main() {
       ),
     );
   };
+  // Redrawn only when a detour starts or stops being in effect: the clock
+  // moves every minute, the set rarely.
   const showInEffect = (now) => {
-    effectKeys = inEffectKeys(detourFeatures, now);
+    const keys = inEffectKeys(detourFeatures, now);
+    if (effectKeys !== null && sameKeys(keys, effectKeys)) {
+      return;
+    }
+    effectKeys = keys;
     setInEffect(effectKeys);
     setMarkers(routeMarkers(site.starts.features, effectKeys, site.routes));
     updateLegend(store.get());
@@ -217,8 +240,9 @@ async function main() {
     setSavedRoutes(savedOnly(state.saved, state.showAll));
     updateLegend(state);
   };
-  showSaved(store.get());
+  // In this order: the legend reads `effectKeys`.
   showInEffect(store.get().now);
+  showSaved(store.get());
 
   // --- The mobile sheet -----------------------------------------------------
 

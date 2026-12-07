@@ -141,7 +141,7 @@ snapshots`).
 
 - **Mobile, round two**: testers' feedback on the live site. Not done
   yet: a faster first load on a slow connection (`network.geojson` is
-  about 1 MB) and a first-visit hint. To check on a real phone (only
+  about 0.7 MB, 130 KB gzipped) and a first-visit hint. To check on a real phone (only
   emulated so far): the notch and landscape insets, and the location
   prompt on load.
 - **iOS 26 status-bar blur**: a home-screen install blurs a band below
