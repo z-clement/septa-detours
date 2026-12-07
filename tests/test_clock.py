@@ -23,9 +23,11 @@ from septa_detours.parse import times
 def test_septa_today_is_new_yorks_date(
     monkeypatch: pytest.MonkeyPatch, utc: datetime, today: date
 ) -> None:
-    class FixedNow(datetime):
-        @classmethod
-        def now(cls, tz: tzinfo | None = None) -> datetime:
+    class FixedNow:
+        """Stands in for ``clock.datetime``, whose ``now`` is all it uses."""
+
+        @staticmethod
+        def now(tz: tzinfo | None = None) -> datetime:
             assert tz is not None  # a naive now() is the machine's zone
             return utc.astimezone(tz)
 
