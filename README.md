@@ -136,8 +136,8 @@ the git log the history.
 
 ## Data and credits
 
-- **SEPTA**: detour notices from SEPTA's alerts API; routes and shapes
-  from SEPTA's [GTFS data](https://www3.septa.org/developer/), used
+- **SEPTA**: detour notices from SEPTA's alerts API; routes, shapes and
+  stops from SEPTA's [GTFS data](https://www3.septa.org/developer/), used
   under its license. `tests/fixtures/alerts/` holds saved API
   responses.
 - **OpenStreetMap**: street data © OpenStreetMap contributors, under the

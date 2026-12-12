@@ -28,12 +28,10 @@ snapshots`).
   `SCHEMA_VERSION` bump: the page ignores it), and `stops.geojson`
   (`STOP_PROPERTIES`, with `feed`, since stop IDs are only unique
   within a feed; 2.8 MB, so the page should draw a focused route's
-  stops from its detail file, not load this up front). Next, in order:
-  3. `docs`: `architecture.md` (export and the contract) and
-     `operating.md` if the publish job's run changes noticeably.
-  4. `web`: draw a focused route's stops, then bump `SCHEMA_VERSION` to
-     12 in `contract.py` and `web/js/data.js`. septa-live expects 11 and
-     needs updating to read 12.
+  stops from its detail file, not load this up front); `architecture.md`
+  describes both. Next, `web`: draw a focused route's stops, then bump
+  `SCHEMA_VERSION` to 12 in `contract.py` and `web/js/data.js`.
+  septa-live expects 11 and needs updating to read 12.
 - **A street OSM doesn't have fails silently.** A misspelt step street
   matches no OSM way, so match finds no rejoin and no path, and the map
   shows only the start dot. No issue says why: `match_notice` leaves

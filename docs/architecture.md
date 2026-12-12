@@ -163,8 +163,9 @@ skipped stretch uses a real projection (EPSG:2272).
 `export site` writes, under `web/data/`: `status.json` (provenance,
 totals, unmatched detours), `routes.json` (the route catalog), the
 overview files `network.geojson`, `starts.geojson`, `skipped.geojson` and
-`paths.geojson`, and one `routes/<feed>-<route_id>.json` per route,
-fetched when the page focuses that route. `export/contract.py` types
+`paths.geojson`, every served stop in `stops.geojson`, and one
+`routes/<feed>-<route_id>.json` per route, fetched when the page focuses
+that route. `export/contract.py` types
 every file; a change bumps `SCHEMA_VERSION` there and in
 `web/js/data.js`, and a page that reads a version it doesn't know asks
 for a reload.
@@ -173,6 +174,13 @@ for a reload.
   (about 1 m). The overview draws a covering set: per route and
   direction, the longest shape plus any other that runs somewhere else,
   cut into non-overlapping pieces, so one street isn't drawn twice.
+- A route's stops are the rows of SEPTA's `route_stops.txt` that some
+  trip calls at (from `stop_times.txt`): the file also keeps stops no
+  trip serves any more. Each direction in a route file lists its stops
+  in that file's order, which is one list per direction, so an order,
+  not a path. `stops.geojson` has each stop once, keyed by feed and
+  `stop_id` (IDs are unique only within a feed), with the routes that
+  serve it.
 - Files are overwritten in place, each atomically; a page loading during
   an export may rarely mix two exports, which the next export fixes.
 - Whether a detour is in effect is decided by the page, at the time
