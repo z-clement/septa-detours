@@ -225,5 +225,5 @@ def test_fixture_locations_sweep(read_alert_fixture, alert_fixture_names) -> Non
             parse_location(raw)
         except ValueError as error:
             unparsed[raw] = str(error).split(" location ")[0].removesuffix(" in")
-    assert len(locations) == 87
+    assert len(locations) == 90
     assert unparsed == UNPARSED_FIXTURE_LOCATIONS

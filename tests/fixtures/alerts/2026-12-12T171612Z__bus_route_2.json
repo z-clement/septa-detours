@@ -1,0 +1,50 @@
+{
+  "route": "2",
+  "route_id": "bus_route_2",
+  "route_name": "2",
+  "sequence": "1002",
+  "mode": "Bus",
+  "isadvisory": "Yes",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "Jun  1 2023  8:04AM",
+  "isSnow": "N",
+  "description": "20th-Johnston to Pulaski-Hunting Park",
+  "alert": "",
+  "advisory": "<h3 class=\"separated\">Sunday Schedule in Effect for Christmas Day</h3><p><span class=\"TextRun SCXW16597577 BCX0\" lang=\"EN-US\" xml:lang=\"EN-US\" data-contrast=\"auto\"><span class=\"NormalTextRun SCXW16597577 BCX0\">On <a href=\"https://wwww.septa.org/news/christmas/\">Christmas Day</a>, all bus routes&nbsp;</span><span class=\"NormalTextRun SCXW16597577 BCX0\">operate</span><span class=\"NormalTextRun SCXW16597577 BCX0\"> on a Sunday schedule.</span><span class=\"NormalTextRun SCXW16597577 BCX0\"> Routes that do not have Sunday schedules do not&nbsp;</span><span class=\"NormalTextRun ContextualSpellingAndGrammarErrorV2Themed SCXW16597577 BCX0\">operate</span><span class=\"NormalTextRun SCXW16597577 BCX0\">.</span></span><span class=\"EOP Selected SCXW16597577 BCX0\" data-ccp-props=\"{&quot;134233117&quot;:false,&quot;134233118&quot;:false,&quot;201341983&quot;:0,&quot;335551550&quot;:1,&quot;335551620&quot;:1,&quot;335559685&quot;:0,&quot;335559737&quot;:0,&quot;335559738&quot;:0,&quot;335559739&quot;:160,&quot;335559740&quot;:279}\">&nbsp;</span></p>",
+  "detour": [
+    {
+      "location_start": "17th & Washington",
+      "location_end": "On 17th between Mckean & Snyder",
+      "start": "12/2/2026   6:55 AM",
+      "end": "12/23/2026   4:00 PM",
+      "message": "Mon- Fri 7am-5:00pm until, 12/23/26, SB via 17th, Left on Washington, Right on Broad, Right on Passyunk, Left on 17th, Reg Rt",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "17th & Cecil B Moore",
+      "location_end": "17th & Jefferson",
+      "start": "12/4/2026  12:01 PM",
+      "end": "12/31/2026  11:59 PM",
+      "message": "24/7 until 11:59pm, on 12/31/26, SB via 17th, Left on Cecil B Moore, Right on Broad, Right on Fairmount, Right on Ridge, Left on Frances, Reg Rte",
+      "reason": "PWD"
+    },
+    {
+      "location_start": "16th & Spruce",
+      "location_end": "16th & Sampsom",
+      "start": "12/12/2026  12:01 PM",
+      "end": "12/12/2026   5:00 PM",
+      "message": "Until 5pm on 12/12/26, NB via 16th, Left on Spruce, Right on 18th, Right on Market, Left on 16th, Reg Rt",
+      "reason": "Crane Activity"
+    }
+  ],
+  "elevator": []
+}

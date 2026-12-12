@@ -33,3 +33,4 @@ uv run python tests/fixtures/streets/extract.py NAME WEST SOUTH EAST NORTH ROUTE
 | `oldcity` | `-75.1520 39.9495 -75.1375 39.9585` | 17, 57 | OSM names 5th and 6th along Independence Mall after the mall, and Columbus Blvd "Christopher Columbus Boulevard" |
 | `haverford66` | `-75.2600 39.9705 -75.2495 39.9765` | 65 | The start (Haverford & 66th) is ~280 m off the route, which leaves 66th St at Lansdowne Ave; alerts spell it "Landsdowne" |
 | `societyhill` | `-75.1560 39.9330 -75.1465 39.9490` | 57 | "Washington" (no type) also matches South Washington Square, which crosses 6th St just south of Walnut; the detour means Washington Ave |
+| `francisville` | `-75.1690 39.9660 -75.1570 39.9805` | 2 | Route 2 SB jogs 17th -> Ridge -> Francis -> 17th, so a detour ending "Right on Ridge, Left on Frances" rejoins at Ridge & Francis; alerts spell it "Frances" |

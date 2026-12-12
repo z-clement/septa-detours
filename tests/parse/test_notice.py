@@ -19,6 +19,7 @@ from septa_detours.parse.times import SEPTA_ZONE
 OLD = "2026-11-25T025344Z"
 NEW = "2026-11-25T121123Z"
 DEC5 = "2026-12-05T230117Z"
+DEC12 = "2026-12-12T171612Z"
 
 ROUTE_31 = "bus_route_31"
 BROAD_WALNUT = "Broad & Walnut"  # route 31 #4
@@ -614,6 +615,7 @@ HOURS = {
     (f"{NEW}__bus_route_108.json", 1): ((0, 1, 2, 3, 4), "08:00", "16:00"),
     (f"{DEC5}__bus_route_65.json", 0): ((0, 1, 2, 3, 4), "06:00", "18:00"),
     (f"{DEC5}__bus_route_65.json", 1): ((0, 1, 2, 3, 4), "06:00", "18:00"),
+    (f"{DEC12}__bus_route_2.json", 0): ((0, 1, 2, 3, 4), "07:00", "17:00"),
 }
 """Every fixture item with daily hours (the rest: ``None``)."""
 
@@ -671,7 +673,7 @@ def test_parse_detour_fixture_summary_is_pinned(
     """A parser change that alters any item's quality shows up here. Adding a
     fixture changes the count on purpose: review its items, then update."""
     notices = parse_all_fixtures(read_alert_fixture, alert_fixture_names)
-    assert len(notices) == 85
+    assert len(notices) == 88
     not_complete = {
         key: (notice.status, notice.issues)
         for key, notice in notices.items()

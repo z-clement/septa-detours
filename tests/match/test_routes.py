@@ -64,6 +64,7 @@ FIXTURE_EXPECTED: dict[str, tuple[str, str] | None] = {
     "2026-12-05T230117Z__bus_route_57.json": ("bus", "57"),
     "2026-12-05T230117Z__bus_route_65.json": ("bus", "65"),
     "2026-12-07T161607Z__bus_route_57.json": ("bus", "57"),
+    "2026-12-12T171612Z__bus_route_2.json": ("bus", "2"),
 }
 
 

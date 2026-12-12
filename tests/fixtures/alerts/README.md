@@ -113,3 +113,13 @@ A PGW job on 4th St in Society Hill.
 | Route | # | What makes it ugly | Expected |
 | ----- | - | ------------------ | -------- |
 | `bus_route_57` | 0 | "Left on Washington" means Washington Ave, ~1.4 km down 6th; South Washington Square crosses 6th first. LE (4th & Spruce) is on the skipped stretch, not the rejoin | SB; a path back to 4th & Washington |
+
+### Snapshot `2026-12-12T171612Z`
+
+A PWD job on 17th St north of Ridge.
+
+| Route | # | What makes it ugly | Expected |
+| ----- | - | ------------------ | -------- |
+| `bus_route_2` | 0 | "Mon- Fri 7am-5:00pm" (no space before the dash, one time with minutes) | SB; weekdays 07:00-17:00 |
+| `bus_route_2` | 1 | "Left on Frances" typo for Francis St; the route itself jogs 17th -> Ridge -> Francis -> 17th, so the last two streets' crossing (Ridge & Francis) is on it | SB; a path back to Ridge & Francis |
+| `bus_route_2` | 2 | LE "16th & Sampsom" typo for Sansom | NB |

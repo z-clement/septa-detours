@@ -919,6 +919,7 @@ PLACED = {
     ("2026-11-25T025344Z__bus_route_2.json", 0): 11,  # 17th & Washington
     ("2026-11-25T025344Z__bus_route_31.json", 3): 31,  # Broad & Chestnut
     ("2026-11-25T121123Z__bus_route_31.json", 3): 31,
+    ("2026-12-12T171612Z__bus_route_2.json", 0): 11,
 }
 
 # Broad & Chestnut on routes whose (placeholder) line is far away.
@@ -932,9 +933,9 @@ NOT_NEAR_ROUTE = {
 # How many fixture items end each way. Adding a fixture breaks this on
 # purpose: review its items.
 START_OUTCOMES = {
-    "placed": 3,
+    "placed": 4,
     "not near route": 4,
-    "not in OSM": 65,
+    "not in OSM": 67,
     "segment": 2,
     "no start place": 11,
 }
@@ -958,7 +959,7 @@ def expected_start(key: tuple[str, int], notice: DetourNotice) -> tuple[str, str
 def test_fixture_sweep(
     alert_fixture_names: list[str], fixture_notices, reference: MatchReference
 ):
-    """All 85 fixture items: route matched; shapes or a pinned reason; the
+    """All 88 fixture items: route matched; shapes or a pinned reason; the
     start point placed, or the issue its pinned outcome predicts.
 
     Shapes must all carry the direction_id whose real name is the notice's
@@ -999,7 +1000,7 @@ def test_fixture_sweep(
                 SHAPES[detour.match.route_id][direction_id], direction_id
             )
             assert expected == detour.match.shapes
-    assert count == 85
+    assert count == 88
     assert no_shapes == NO_SHAPES
     assert outcomes == START_OUTCOMES
 
@@ -1083,6 +1084,7 @@ def test_batch_propagates_non_value_errors(mini_notices, reference: MatchReferen
 NEW = "2026-11-25T121123Z"
 DEC5 = "2026-12-05T230117Z"
 DEC7 = "2026-12-07T161607Z"
+DEC12 = "2026-12-12T171612Z"
 
 # Each fixture item matched against a real street excerpt: (excerpt, file,
 # index) -> (start node, rejoin node, rejoin_by, path drawn). A change to
@@ -1139,6 +1141,12 @@ REAL_STREETS = {
         3425015344,
         3424291154,
         "walk",
+        True,
+    ),
+    ("francisville", f"{DEC12}__bus_route_2.json", 1): (
+        110230590,
+        110422007,
+        "crossing",
         True,
     ),
 }
@@ -1245,3 +1253,24 @@ def test_real_start_off_the_path_on_tinicum(street_excerpt, real_notice):
     assert path is not None
     assert path[0] == node_point(reference, 1380644312)  # Bartram & 89th
     assert path[-1] == node_point(reference, 10039445810)  # Tinicum & 89th
+
+
+def test_real_rejoin_on_the_routes_own_jog_in_francisville(street_excerpt, real_notice):
+    # Route 2 SB: east on Cecil B Moore, down Broad, west on Fairmount, up
+    # Ridge, then "Left on Frances" (Francis St). The route itself jogs
+    # 17th -> Ridge -> Francis -> 17th here, so it rejoins at Ridge & Francis.
+    reference = street_excerpt("francisville")
+    detour = match_notice(real_notice(f"{DEC12}__bus_route_2.json", 1), reference)
+    assert detour.match is not None
+    path = detour.match.path
+    assert path is not None
+    corners = [
+        110230553,  # Cecil B Moore & Broad
+        110409777,  # Broad & Fairmount
+        110409786,  # Fairmount & Ridge
+    ]
+    indices = [path.index(node_point(reference, node)) for node in corners]
+    assert indices == sorted(indices)
+    assert path[0] == node_point(reference, 110230590)  # 17th & Cecil B Moore
+    assert path[-1] == node_point(reference, 110422007)  # Ridge & Francis
+    assert detour.match.skipped is not None
