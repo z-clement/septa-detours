@@ -34,12 +34,13 @@ FIXTURE = Path(__file__).parents[1] / "fixtures" / "osm" / "broad_washington.osm
 # the 2 km margin the box covers the fixture's Philly ways but not its
 # Pittsburgh way (109).
 BUS_STOPS = (
-    "stop_id,stop_name,stop_lat,stop_lon\n"
-    "1,Broad St & Washington Av,39.9386,-75.1677\n"
-    "2,Broad St & Ellsworth St,39.9375,-75.1675\n"
+    "stop_id,stop_name,stop_lat,stop_lon,wheelchair_boarding\n"
+    "1,Broad St & Washington Av,39.9386,-75.1677,1\n"
+    "2,Broad St & Ellsworth St,39.9375,-75.1675,1\n"
 )
 RAIL_STOPS = (
-    "stop_id,stop_name,stop_lat,stop_lon\r\n90005,Lombard-South,39.9439,-75.1660\r\n"
+    "stop_id,stop_name,stop_lat,stop_lon,wheelchair_boarding\r\n"
+    "90005,Lombard-South,39.9439,-75.1660,1\r\n"
 )
 
 NODES = (

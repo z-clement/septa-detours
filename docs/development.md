@@ -25,8 +25,8 @@ rebuilding.
   limit of 60 API requests an hour.
 - **`septa-detours gtfs unpack [release_zip]`**: reads the newest saved
   release (or the one given); replaces `data/gtfs/{bus,rail}/` with the
-  tables the loaders read (`TABLE_SCHEMAS` in `gtfs/load.py`); the rest,
-  such as `stop_times.txt`, stay in the zip.
+  tables the loaders read (`TABLE_SCHEMAS` in `gtfs/load.py`, the bus
+  feed's 133 MB `stop_times.txt` among them); the rest stay in the zip.
 - **`septa-detours gtfs check`**: reads each feed's `feed_info.txt`;
   prints its end date, or a `::warning::` line when it ends within 14
   days of New York's date or has ended. Always exits 0.

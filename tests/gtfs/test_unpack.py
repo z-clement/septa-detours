@@ -2,7 +2,7 @@
 
 Release zips are built in ``tmp_path`` in SEPTA's layout (an outer
 ``gtfs_public.zip`` holding ``google_bus.zip`` and ``google_rail.zip``),
-with real headers and CRLF endings. Bus has three of the tables read,
+with real headers and CRLF endings. Bus has four of the tables read,
 rail two, so a dropped or swapped feed shows; each also has tables that
 nothing reads, which stay in the zip.
 """
@@ -34,11 +34,12 @@ BUS = {
 RAIL = {
     "trips.txt": b"route_id,trip_id,shape_id\r\nAIR,101,001005\r\n",
     "feed_info.txt": FEED_INFO.format(version="v202611150").encode(),
-    "stop_times.txt": b"trip_id,arrival_time,stop_id\r\n101,04:30:00,90815\r\n",
+    "calendar_dates.txt": b"service_id,date,exception_type\r\n1,20261225,2\r\n",
 }
 TABLES = [
     "bus/feed_info.txt",
     "bus/routes.txt",
+    "bus/stop_times.txt",
     "bus/stops.txt",
     "rail/feed_info.txt",
     "rail/trips.txt",
@@ -89,6 +90,7 @@ def test_unpacks_each_feed_into_its_directory(release: Path, tmp_path: Path) -> 
     assert tree(root) == {
         "bus/feed_info.txt": BUS["feed_info.txt"],
         "bus/routes.txt": BUS["routes.txt"],
+        "bus/stop_times.txt": BUS["stop_times.txt"],
         "bus/stops.txt": BUS["stops.txt"],
         "rail/feed_info.txt": RAIL["feed_info.txt"],
         "rail/trips.txt": RAIL["trips.txt"],
@@ -161,7 +163,7 @@ def test_only_flat_table_names_are_written(tmp_path: Path, unsafe: str) -> None:
         ),
         (
             BUS,
-            {"stop_times.txt": RAIL["stop_times.txt"]},
+            {"calendar_dates.txt": RAIL["calendar_dates.txt"]},
             "gtfs_public-v202611220.zip: google_rail.zip has none of the tables read",
         ),
     ],
@@ -277,7 +279,7 @@ def test_main_unpacks_the_newest_saved_release(
     monkeypatch.chdir(tmp_path)
     assert gtfs_main.main(["unpack"]) == 0
     assert capsys.readouterr().out == (
-        "unpacked data/raw/gtfs/gtfs_public-v202611220.zip into data/gtfs (5 tables)\n"
+        "unpacked data/raw/gtfs/gtfs_public-v202611220.zip into data/gtfs (6 tables)\n"
     )
     assert sorted(tree(tmp_path / "data" / "gtfs")) == TABLES
 
@@ -294,7 +296,7 @@ def test_main_unpacks_a_given_release(
     )
     monkeypatch.chdir(tmp_path)
     assert gtfs_main.main(["unpack", str(older)]) == 0
-    assert capsys.readouterr().out == (f"unpacked {older} into data/gtfs (4 tables)\n")
+    assert capsys.readouterr().out == (f"unpacked {older} into data/gtfs (5 tables)\n")
     assert (tmp_path / "data/gtfs/rail/trips.txt").read_bytes() == b"old\r\n"
 
 

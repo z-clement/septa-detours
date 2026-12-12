@@ -61,9 +61,37 @@ STOPS_SCHEMA = pl.Schema(
         "stop_name": pl.String,
         "stop_lat": pl.Float64,
         "stop_lon": pl.Float64,
+        "wheelchair_boarding": pl.Int8,
         "feed": pl.String,
     }
 )
+ROUTE_STOPS_SCHEMA = pl.Schema(
+    {
+        "route_id": pl.String,
+        "direction_id": pl.Int8,
+        "stop_id": pl.String,
+        "route_stop_sort_order": pl.Int32,
+        "feed": pl.String,
+    }
+)
+STOP_TIMES_SCHEMA = pl.Schema(
+    {
+        "trip_id": pl.String,
+        "stop_id": pl.String,
+        "pickup_type": pl.Int8,
+        "drop_off_type": pl.Int8,
+        "feed": pl.String,
+    }
+)
+SERVED_STOPS_SCHEMA = pl.Schema(
+    {
+        "route_id": pl.String,
+        "direction_id": pl.Int8,
+        "stop_id": pl.String,
+        "feed": pl.String,
+    }
+)
+"""What ``load_served_stops`` returns (not a table: no ``TABLE_SCHEMAS`` entry)."""
 SHAPES_SCHEMA = pl.Schema(
     {
         "shape_id": pl.String,
@@ -87,13 +115,15 @@ TABLE_SCHEMAS: Mapping[str, pl.Schema] = {
     "trips": TRIPS_SCHEMA,
     "directions": DIRECTIONS_SCHEMA,
     "stops": STOPS_SCHEMA,
+    "route_stops": ROUTE_STOPS_SCHEMA,
+    "stop_times": STOP_TIMES_SCHEMA,
     "shapes": SHAPES_SCHEMA,
     "feed_info": FEED_INFO_SCHEMA,
 }
 """Every table a loader reads (name without ``.txt``), with its schema.
 
 ``gtfs unpack`` extracts only these tables: a new loader adds its table
-here (``stop_times`` too, once something reads it).
+here.
 """
 
 
@@ -132,12 +162,16 @@ def read_table(
     try:
         df = pl.read_csv(source, columns=columns, infer_schema=False)
     except ColumnNotFoundError as err:
-        raise ValueError(
-            f"{feed} feed's {table}.txt is missing an expected column."
-        ) from err
-    # read_csv only nulls unquoted empty fields; quoted "" stays an empty string
-    df = df.with_columns(pl.col(pl.String).replace("", None))
-    return df.with_columns(pl.lit(feed).alias("feed"))
+        raise _missing_column(feed, table) from err
+    return df.with_columns(_EMPTY_TO_NULL, pl.lit(feed).alias("feed"))
+
+
+# read_csv only nulls unquoted empty fields; quoted "" stays an empty string
+_EMPTY_TO_NULL = pl.col(pl.String).replace("", None)
+
+
+def _missing_column(feed: Feed, table: str) -> ValueError:
+    return ValueError(f"{feed} feed's {table}.txt is missing an expected column.")
 
 
 def _load(
@@ -204,6 +238,8 @@ def load_stops(
     """Load ``stops`` for the given feeds, stacked into one frame.
 
     Columns and dtypes: ``STOPS_SCHEMA`` (``stop_id`` stays a string).
+    ``wheelchair_boarding`` is GTFS's: 0 or null no information, 1
+    accessible, 2 not.
 
     Rows without coordinates are kept (null lat/lon), not dropped: GTFS
     allows them for ``location_type`` 3 (generic node) and 4 (boarding
@@ -213,6 +249,74 @@ def load_stops(
     the column, and only shared columns are loaded.
     """
     return _load(feeds, "stops", root)
+
+
+def load_route_stops(
+    feeds: Sequence[Feed] = ALL_FEEDS,
+    root: Path = GTFS_DIR,
+) -> pl.DataFrame:
+    """Load ``route_stops`` for the given feeds, stacked into one frame.
+
+    ``route_stops.txt`` is not part of the GTFS spec; it's an extension
+    SEPTA publishes, listing each ``(route_id, direction_id)``'s stops in
+    ``route_stop_sort_order`` (ascending, with gaps). It lists stops no
+    trip serves, and stop IDs missing from ``stops.txt``: check against
+    ``load_served_stops`` and ``load_stops``.
+
+    Columns and dtypes: ``ROUTE_STOPS_SCHEMA``; ``direction_id`` has
+    ``load_trips``' dtype. A feed without the file raises
+    ``FileNotFoundError``.
+    """
+    return _load(feeds, "route_stops", root)
+
+
+def load_served_stops(
+    feeds: Sequence[Feed] = ALL_FEEDS,
+    root: Path = GTFS_DIR,
+) -> pl.DataFrame:
+    """Load every ``(route_id, direction_id, stop_id)`` some trip calls at.
+
+    Joins ``stop_times`` (its ``STOP_TIMES_SCHEMA`` columns) to ``trips``
+    while scanning, so the bus feed's 100+ MB file is never held whole.
+    Columns and dtypes: ``SERVED_STOPS_SCHEMA``, one row per distinct
+    triple, sorted within each feed. Dropped: a stop time whose trip isn't
+    in ``trips.txt``, and one with ``pickup_type`` and ``drop_off_type``
+    both 1 (the trip passes the stop without stopping).
+
+    Raises:
+        FileNotFoundError: A feed has no ``stop_times.txt`` or ``trips.txt``.
+        ValueError: A column is missing, as ``read_table``.
+    """
+    columns = [name for name in STOP_TIMES_SCHEMA if name != "feed"]
+    keys = [name for name in SERVED_STOPS_SCHEMA if name != "feed"]
+    frames = []
+    for feed in feeds:
+        trips = load_trips([feed], root).lazy()
+        trips = trips.select("trip_id", "route_id", "direction_id")
+        source = feed_dir(feed, root) / "stop_times.txt"
+        served = (
+            pl.scan_csv(source, infer_schema=False)
+            .select(columns)
+            .with_columns(_EMPTY_TO_NULL)
+            .cast({"pickup_type": pl.Int8, "drop_off_type": pl.Int8})
+            # empty means 0 (a regular stop), so null must not match 1
+            .filter(
+                ~(
+                    pl.col("pickup_type").eq_missing(1)
+                    & pl.col("drop_off_type").eq_missing(1)
+                )
+            )
+            .join(trips, on="trip_id")
+            .select(keys)
+            .unique()
+            .sort(keys)
+            .with_columns(pl.lit(feed).alias("feed"))
+        )
+        try:
+            frames.append(served.collect(engine="streaming"))
+        except ColumnNotFoundError as err:
+            raise _missing_column(feed, "stop_times") from err
+    return pl.concat(frames, how="vertical").cast(SERVED_STOPS_SCHEMA)
 
 
 def load_shapes(
