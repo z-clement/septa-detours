@@ -188,6 +188,37 @@ def _in_box(lon: float, lat: float, box: Box) -> bool:
     return west <= lon <= east and south <= lat <= north
 
 
+def nearest_along(
+    point: tuple[float, float], line: Sequence[tuple[float, float]]
+) -> tuple[float, float]:
+    """Where a line comes nearest a point, in flat coordinates.
+
+    Returns:
+        ``(distance, along)``: the distance to the line's nearest point,
+        and how far along the line (from its first point) that point is.
+        When several points are equally near, the first along the line.
+
+    Raises:
+        ValueError: ``line`` is empty.
+    """
+    if not line:
+        raise ValueError("empty line")
+    px, py = point
+    best_distance = math.hypot(line[0][0] - px, line[0][1] - py)
+    best_along = along = 0.0
+    for a, b in pairwise(line):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy)
+        if length > 0:
+            # The point's projection along the segment, clamped to it.
+            t = max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / length**2))
+            distance = math.hypot(a[0] + t * dx - px, a[1] + t * dy - py)
+            if distance < best_distance:
+                best_distance, best_along = distance, along + t * length
+        along += length
+    return best_distance, best_along
+
+
 def distance_to_segment(a: tuple[float, float], b: tuple[float, float]) -> float:
     """Distance from the origin to segment ``a``-``b``, in flat coordinates.
 

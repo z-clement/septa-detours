@@ -181,6 +181,12 @@ for a reload.
   not a path. `stops.geojson` has each stop once, keyed by feed and
   `stop_id` (IDs are unique only within a feed), with the routes that
   serve it.
+- A detour's bypassed stops are its direction's stops beside the skipped
+  stretch, measured from the full GTFS shape rather than the simplified
+  line the page draws. A stop near either end is left out: at the start
+  or rejoin corner, which side of the crossing it's on decides whether
+  the bus still serves it, and the ends are OSM nodes a few metres off
+  the shape (the distances are `export/site.py`'s `BYPASS_*`).
 - Files are overwritten in place, each atomically; a page loading during
   an export may rarely mix two exports, which the next export fixes.
 - Whether a detour is in effect is decided by the page, at the time

@@ -3,10 +3,12 @@
 Pure functions: no file I/O (that's ``write.py``).
 """
 
+import math
 import re
 from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from itertools import pairwise
 from typing import Final, NamedTuple
 
 import polars as pl
@@ -39,7 +41,7 @@ from septa_detours.export.simplify import (
     round_line,
     simplify_line,
 )
-from septa_detours.geo import Line
+from septa_detours.geo import Line, LocalProjection, nearest_along
 from septa_detours.gtfs.load import ALL_FEEDS, Feed
 from septa_detours.model import DailyHours, Detour, RouteMatch, RoutePoint
 from septa_detours.paths import snapshot_time
@@ -83,6 +85,16 @@ OVERVIEW_TOLERANCE_M: Final = 5.0
 """``simplify_line`` tolerance for ``network.geojson``'s lines: coarser
 than ``DETAIL_TOLERANCE_M``, since the overview is loaded up front and
 seen zoomed out."""
+
+BYPASS_RADIUS_M: Final = 25.0
+"""How near a skipped stretch a stop of its direction must be to count as
+bypassed (``bypassed_stops``): stops sit at the curb, up to ~20 m from a
+shape's centre line on a wide street."""
+
+BYPASS_END_M: Final = 30.0
+"""How far along a skipped stretch, from either end, a stop must be to count
+as bypassed: a stop at the start or rejoin corner may be on the side the
+bus still serves, and the ends are OSM nodes a few metres off the shape."""
 
 
 def route_mode(route_type: int) -> Mode:
@@ -248,7 +260,11 @@ class RouteShape(NamedTuple):
     """Simplified at ``DETAIL_TOLERANCE_M`` and rounded."""
 
 
-def detour_object(detour: Detour, pieces: Sequence[RouteShape] = ()) -> DetourObject:
+def detour_object(
+    detour: Detour,
+    pieces: Sequence[RouteShape] = (),
+    directions: Sequence[DirectionEntry] = (),
+) -> DetourObject:
     """One detour as the page reads it (route detail and ``status.json``).
 
     ``route`` is the route's ``key`` when matched, else the alerts API's
@@ -257,7 +273,9 @@ def detour_object(detour: Detour, pieces: Sequence[RouteShape] = ()) -> DetourOb
     they all agree, else ``None`` (no shapes, mixed, or unknown).
     ``issues`` lists parse issues, then match issues. Times are ISO 8601
     with the UTC offset as parsed; anything unknown is ``None``.
-    ``skipped`` is ``skipped_line``, ``path`` is ``path_line``.
+    ``skipped`` is ``skipped_line``, ``path`` is ``path_line``,
+    ``bypassed_stops`` is ``bypassed_stops`` over ``directions`` (the
+    route's).
     """
     notice = detour.notice
     match = detour.match
@@ -284,6 +302,7 @@ def detour_object(detour: Detour, pieces: Sequence[RouteShape] = ()) -> DetourOb
         "rejoin_streets": rejoin_streets(detour),
         "skipped": skipped_line(detour, pieces),
         "path": path_line(detour),
+        "bypassed_stops": bypassed_stops(detour, directions),
         "hours": hours_object(notice.daily_hours),
         "route_steps": [
             {"turn": step.turn, "street": step.street} for step in notice.route_steps
@@ -358,6 +377,49 @@ def path_line(detour: Detour) -> list[Position] | None:
     return round_line(line, COORDINATE_DECIMALS)
 
 
+def bypassed_stops(
+    detour: Detour, directions: Sequence[DirectionEntry]
+) -> list[str] | None:
+    """The stops a detour's skipped stretch passes, as ``DetourObject`` says.
+
+    Args:
+        detour: The detour; its stretch's direction is that of the shape
+            the stretch was cut from.
+        directions: Its route's directions, with their stops.
+
+    Returns:
+        ``stop_id``s in the direction's stop order, or ``None`` without a
+        skipped stretch or when no entry of ``directions`` is its
+        direction.
+    """
+    match = detour.match
+    if match is None or match.skipped is None:
+        return None
+    stretch = match.skipped
+    direction_ids = {
+        shape.direction_id
+        for shape in match.shapes
+        if shape.shape_id == stretch.shape_id
+    }
+    entries = [entry for entry in directions if entry["direction_id"] in direction_ids]
+    if not entries:
+        return None
+    projection = LocalProjection.around(stretch.line)
+    line = projection.to_metres(stretch.line)
+    length = sum(math.dist(a, b) for a, b in pairwise(line))
+    bypassed: list[str] = []
+    for entry in entries:
+        for stop in entry["stops"]:
+            (point,) = projection.to_metres([(stop["lon"], stop["lat"])])
+            distance, along = nearest_along(point, line)
+            if (
+                distance <= BYPASS_RADIUS_M
+                and BYPASS_END_M < along < length - BYPASS_END_M
+            ):
+                bypassed.append(stop["stop_id"])
+    return bypassed
+
+
 def route_detail(
     entry: RouteEntry,
     directions: Sequence[DirectionEntry],
@@ -382,7 +444,7 @@ def route_detail(
             caller's grouping), or a shape has fewer than two points.
     """
     key = entry["key"]
-    detour_objects = [detour_object(detour, shapes) for detour in detours]
+    detour_objects = [detour_object(detour, shapes, directions) for detour in detours]
     for detour, obj in zip(detours, detour_objects, strict=True):
         if obj["route"] != key:
             raise ValueError(

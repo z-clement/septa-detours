@@ -113,6 +113,12 @@ class DetourObject(TypedDict):
     """Where the detour goes, start to rejoin, ``[lon, lat]`` in
     travel order (simplified and rounded as ``skipped``), or ``None``
     when unknown."""
+    bypassed_stops: list[str] | None
+    """``stop_id``s of its direction's stops along the skipped stretch,
+    in ``DirectionEntry.stops`` order: within ``BYPASS_RADIUS_M`` of it
+    and more than ``BYPASS_END_M`` from either end (``export/site.py``;
+    a stop at the start or rejoin corner may still be served). ``None``
+    when unknown: no skipped stretch, or its direction isn't listed."""
     hours: HoursObject | None
     """Daily hours within ``start``/``end``, or ``None``: all day."""
     route_steps: list[StepObject]

@@ -21,6 +21,7 @@ from septa_detours.export.contract import (
 from septa_detours.export.site import (
     MODE_ORDER,
     RouteShape,
+    bypassed_stops,
     detour_object,
     direction_stops,
     is_route_key,
@@ -41,6 +42,7 @@ from septa_detours.export.site import (
     status,
     stops_collection,
 )
+from septa_detours.geo import LocalProjection
 from septa_detours.gtfs.load import (
     DIRECTIONS_SCHEMA,
     ROUTE_STOPS_SCHEMA,
@@ -487,6 +489,7 @@ def test_detour_object_matched_and_placed(notices) -> None:
         "rejoin_streets": ["Passyunk", "17th"],
         "skipped": [[-75.17158, 39.93846], [-75.17461, 39.92456]],
         "path": [[-75.1716, 39.9385], [-75.1696, 39.9385], [-75.16963, 39.937]],
+        "bypassed_stops": None,  # no directions given
         # "7am - 4pm Mon thru Fri, 11/27/26, ..."
         "hours": {"days": [0, 1, 2, 3, 4], "start": "07:00", "end": "16:00"},
         "route_steps": [
@@ -523,6 +526,7 @@ def test_detour_object_unmatched(notices) -> None:
         "rejoin_streets": None,
         "skipped": None,
         "path": None,
+        "bypassed_stops": None,
         "hours": None,
         "route_steps": [],
         "shape_ids": [],
@@ -602,6 +606,154 @@ def test_detour_object_message_is_verbatim(notices) -> None:
     assert notice.source.message != notice.source.message.rstrip()
     result = detour_object(Detour(notice=notice, match=None))
     assert result["message"] == notice.source.message
+
+
+# --- bypassed_stops --------------------------------------------------------------
+
+
+def bypassing(
+    notice: DetourNotice,
+    line: Sequence[tuple[float, float]] = ROUTE_2_SKIPPED,
+    shapes: Sequence[tuple[str, int | None]] = (("317310", 0),),
+) -> Detour:
+    """Route 2 with a skipped stretch cut from shape 317310."""
+    match = RouteMatch(
+        feed="bus",
+        route_id="2",
+        shapes=tuple(AffectedShape(shape_id=s, direction_id=d) for s, d in shapes),
+        start_point=None,
+        skipped=SkippedStretch(shape_id="317310", line=tuple(line)),
+    )
+    return Detour(notice=notice, match=match)
+
+
+def stop(stop_id: str, lon: float, lat: float) -> StopObject:
+    return {
+        "stop_id": stop_id,
+        "name": None,
+        "lon": lon,
+        "lat": lat,
+        "wheelchair": None,
+    }
+
+
+# Route 2's real southbound stops along and around ROUTE_2_SKIPPED (17th
+# St, Washington to Passyunk): at the start corner (16 m off, along 0),
+# mid-stretch (along 101 and 1505 of 1567 m), and past the end (77 m off).
+WASHINGTON_17TH = stop("36", -75.171655, 39.938592)
+ELLSWORTH_17TH = stop("2674", -75.171859, 39.937575)
+SNYDER_17TH = stop("37", -75.174548, 39.925122)
+JACKSON_17TH = stop("2685", -75.174824, 39.923891)
+
+
+def southbound(stops: list[StopObject]) -> DirectionEntry:
+    return {
+        "direction_id": 0,
+        "name": "Southbound",
+        "destination": None,
+        "stops": stops,
+    }
+
+
+def northbound(stops: list[StopObject]) -> DirectionEntry:
+    return {
+        "direction_id": 1,
+        "name": "Northbound",
+        "destination": None,
+        "stops": stops,
+    }
+
+
+def test_bypassed_stops_route_2(notices) -> None:
+    detour = bypassing(notices("bus_route_2")[0])
+    directions = [
+        southbound([WASHINGTON_17TH, ELLSWORTH_17TH, SNYDER_17TH, JACKSON_17TH]),
+        northbound([]),
+    ]
+    assert bypassed_stops(detour, directions) == ["2674", "37"]
+
+
+# A straight stretch 1000 m due south; points placed in its own projection
+# (as ``bypassed_stops`` measures), metres east and south of its start.
+STRAIGHT_START = (-75.1716, 39.9385)
+STRAIGHT = LocalProjection(STRAIGHT_START, 39.9385 - 0.0045)
+
+
+def east_south(east_m: float, south_m: float) -> tuple[float, float]:
+    ((lon, lat),) = STRAIGHT.to_lon_lat([(east_m, -south_m)])
+    return lon, lat
+
+
+STRAIGHT_LINE = (STRAIGHT_START, east_south(0, 1000))
+
+
+@pytest.mark.parametrize(
+    ("east_m", "south_m", "bypassed"),
+    [
+        (24, 500, True),
+        (-24, 500, True),
+        (26, 500, False),  # farther than BYPASS_RADIUS_M
+        (0, 32, True),
+        (0, 28, False),  # within BYPASS_END_M of the start
+        (0, 968, True),
+        (0, 972, False),  # ... or of the end
+        (0, -10, False),  # before the start
+        (0, 1010, False),  # past the end
+    ],
+)
+def test_bypassed_stops_limits(
+    notices, east_m: float, south_m: float, bypassed: bool
+) -> None:
+    detour = bypassing(notices("bus_route_2")[0], STRAIGHT_LINE)
+    directions = [southbound([stop("1", *east_south(east_m, south_m))])]
+    assert bypassed_stops(detour, directions) == (["1"] if bypassed else [])
+
+
+def test_bypassed_stops_keep_the_direction_order(notices) -> None:
+    detour = bypassing(notices("bus_route_2")[0], STRAIGHT_LINE)
+    later, earlier = stop("7", *east_south(5, 800)), stop("3", *east_south(-5, 200))
+    assert bypassed_stops(detour, [southbound([later, earlier])]) == ["7", "3"]
+
+
+def test_bypassed_stops_only_in_the_stretch_direction(notices) -> None:
+    # Shape 317310 (the stretch's) is southbound; another affected shape
+    # goes north, and a northbound stop on the line isn't listed.
+    detour = bypassing(
+        notices("bus_route_2")[0], STRAIGHT_LINE, (("317312", 1), ("317310", 0))
+    )
+    directions = [
+        northbound([stop("9", *east_south(0, 400))]),
+        southbound([stop("2", *east_south(0, 600))]),
+    ]
+    assert bypassed_stops(detour, directions) == ["2"]
+
+
+def test_bypassed_stops_empty_when_the_direction_has_no_stops(notices) -> None:
+    detour = bypassing(notices("bus_route_2")[0])
+    assert bypassed_stops(detour, [southbound([])]) == []
+
+
+@pytest.mark.parametrize(
+    "shapes",
+    [
+        (("317310", 1),),  # its direction isn't listed
+        (("317310", None),),  # its shape has no direction
+        (("317312", 0),),  # its shape isn't an affected one
+    ],
+)
+def test_bypassed_stops_unknown_without_the_stretch_direction(
+    notices, shapes: tuple[tuple[str, int | None], ...]
+) -> None:
+    detour = bypassing(notices("bus_route_2")[0], shapes=shapes)
+    directions = [southbound([ELLSWORTH_17TH])]
+    assert bypassed_stops(detour, directions) is None
+
+
+def test_bypassed_stops_unknown_without_a_skipped_stretch(notices) -> None:
+    detour = with_shapes(notices("bus_route_2")[0], [("317310", 0)])
+    assert bypassed_stops(detour, [southbound([ELLSWORTH_17TH])]) is None
+    unmatched = Detour(notice=notices("bus_route_2")[0], match=None)
+    assert bypassed_stops(unmatched, [southbound([ELLSWORTH_17TH])]) is None
 
 
 # --- route_detail ----------------------------------------------------------------
@@ -705,6 +857,13 @@ def test_route_detail_whole_output(notices) -> None:
         },
         "detours": [detour_object(not_placed), detour_object(placed)],
     }
+
+
+def test_route_detail_lists_bypassed_stops(notices) -> None:
+    detour = bypassing(notices("bus_route_2")[0])
+    directions = [southbound([WASHINGTON_17TH, ELLSWORTH_17TH]), northbound([])]
+    detail = route_detail(ROUTE_2, directions, [SOUTH, NORTH], [detour])
+    assert detail["detours"][0]["bypassed_stops"] == ["2674"]
 
 
 def test_route_detail_shape_properties_are_the_contract_ones() -> None:

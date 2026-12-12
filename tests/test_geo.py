@@ -9,6 +9,7 @@ from septa_detours.geo import (
     NearLine,
     distance_to_line_m,
     metres_between,
+    nearest_along,
     widened_box,
 )
 
@@ -74,6 +75,45 @@ def test_distance_with_repeated_vertex() -> None:
 def test_distance_rejects_empty_line() -> None:
     with pytest.raises(ValueError, match="empty line"):
         distance_to_line_m(LON, LAT, [])
+
+
+# nearest_along: flat metres, with 3-4-5 triangles so results are exact.
+BENT = [(0.0, 0.0), (30.0, 0.0), (30.0, 40.0)]
+
+
+@pytest.mark.parametrize(
+    ("point", "expected"),
+    [
+        ((35.0, 25.0), (5.0, 55.0)),  # beside the second segment
+        ((-3.0, -4.0), (5.0, 0.0)),  # before the start
+        ((30.0, 48.0), (8.0, 70.0)),  # past the end
+        ((12.0, 0.0), (0.0, 12.0)),  # on the line
+    ],
+)
+def test_nearest_along(
+    point: tuple[float, float], expected: tuple[float, float]
+) -> None:
+    assert nearest_along(point, BENT) == expected
+
+
+def test_nearest_along_takes_the_first_of_equally_near_points() -> None:
+    # A square's centre is 5 from three sides: along 5, 15 and 25.
+    square = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]
+    assert nearest_along((5.0, 5.0), square) == (5.0, 5.0)
+
+
+def test_nearest_along_skips_a_repeated_vertex() -> None:
+    line = [(0.0, 0.0), (0.0, 0.0), (6.0, 0.0)]
+    assert nearest_along((3.0, 4.0), line) == (4.0, 3.0)
+
+
+def test_nearest_along_a_single_point_line() -> None:
+    assert nearest_along((0.0, 0.0), [(3.0, 4.0)]) == (5.0, 0.0)
+
+
+def test_nearest_along_rejects_empty_line() -> None:
+    with pytest.raises(ValueError, match="empty line"):
+        nearest_along((0.0, 0.0), [])
 
 
 # metres_between: [lon, lat] points near 17th & Washington.
