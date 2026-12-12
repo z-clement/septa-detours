@@ -11,27 +11,24 @@ snapshots`).
 
 ## Next
 
-- **Publish stops.** For septa-live (`~/Projects/septa-live`, `PLAN.md`
-  step 7: it reads stops from phldetours.fyi instead of building its
-  own) and for this page. A contract change, made in steps of one commit
-  each. Settled with the user: bus and rail; each stop carries
-  `stop_id`, `name`, `lon`, `lat` and `wheelchair` (`true`/`false`, or
-  `null` for 0 or empty); no `code`, since bus `stop_code` always equals
-  `stop_id` and rail has none. A route's stops are its `route_stops` rows
-  that some trip serves (`gtfs.load.load_served_stops`), which drops
-  `route_stops`' stale rows and its stop IDs missing from `stops.txt`;
-  trip-less routes (shuttles such as `D1_BUS`, `MANN`) get none. Done:
-  the loaders (`load_route_stops`, `load_served_stops`,
-  `wheelchair_boarding` in `STOPS_SCHEMA`; `gtfs unpack` extracts
-  `route_stops.txt` and `stop_times.txt`), and `DirectionEntry.stops`
-  in each route's detail file (`site.direction_stops`; no
-  `SCHEMA_VERSION` bump: the page ignores it), and `stops.geojson`
-  (`STOP_PROPERTIES`, with `feed`, since stop IDs are only unique
-  within a feed; 2.8 MB, so the page should draw a focused route's
-  stops from its detail file, not load this up front); `architecture.md`
-  describes both. Next, `web`: draw a focused route's stops, then bump
-  `SCHEMA_VERSION` to 12 in `contract.py` and `web/js/data.js`.
-  septa-live expects 11 and needs updating to read 12.
+- **Draw a focused route's stops on the page.** Export already publishes
+  stops (`architecture.md`, "Export and the data contract"): each
+  `DirectionEntry` in `routes/<key>.json` has `stops` (`StopObject`:
+  `stop_id`, `name`, `lon`, `lat`, `wheelchair`), and `stops.geojson`
+  has every served stop once (`STOP_PROPERTIES`). The page reads
+  neither yet. Draw them from the detail file the page already fetches
+  for a focused route (`routeDetailLoader` in `web/js/data.js`;
+  `showFocus` in `web/js/mapview.js` sets the focused route's lines
+  from `detail.shapes`), not from `stops.geojson` (2.8 MB, too big to
+  load up front). First ask the user how stops should look and behave:
+  marker style and the zoom they appear at, both directions or the one
+  in view, whether `wheelchair` shows, and what tapping a stop does.
+  Then bump `SCHEMA_VERSION` to 12 in `export/contract.py` and
+  `web/js/data.js` (the page then relies on the field), with the
+  pinned versions in the tests, and check the map in headless Brave
+  (the headless-check skill). septa-live (`~/Projects/septa-live`,
+  `PLAN.md` step 7) reads stops from phldetours.fyi, expects version 11,
+  and needs updating to read 12.
 - **A street OSM doesn't have fails silently.** A misspelt step street
   matches no OSM way, so match finds no rejoin and no path, and the map
   shows only the start dot. No issue says why: `match_notice` leaves
