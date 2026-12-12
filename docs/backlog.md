@@ -23,13 +23,9 @@ snapshots`).
   trip-less routes (shuttles such as `D1_BUS`, `MANN`) get none. Done:
   the loaders (`load_route_stops`, `load_served_stops`,
   `wheelchair_boarding` in `STOPS_SCHEMA`; `gtfs unpack` extracts
-  `route_stops.txt` and `stop_times.txt`). Next, in order:
-  1. `export`: `DirectionEntry` gains `stops: list[StopObject]`
-     (`contract.py`), in `route_stop_sort_order` (ascending; gaps are
-     normal). The order is SEPTA's single list per direction, not a
-     path: say so in the docstring. A new field the page ignores: no
-     `SCHEMA_VERSION` bump yet. Read how `RouteDetail.directions` is
-     built first.
+  `route_stops.txt` and `stop_times.txt`), and `DirectionEntry.stops`
+  in each route's detail file (`site.direction_stops`; no
+  `SCHEMA_VERSION` bump: the page ignores it). Next, in order:
   2. `export`: `stops.geojson`, one Point per served stop, with
      `stop_id`, `name`, `wheelchair` and `routes` (route keys joined
      with commas: GeoJSON properties stay scalars). Add it to

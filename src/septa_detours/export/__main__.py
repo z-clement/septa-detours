@@ -26,6 +26,7 @@ from pathlib import Path
 
 from septa_detours.export.deploy import build_site
 from septa_detours.export.site import (
+    direction_stops,
     lines_bounds,
     network_collection,
     paths_collection,
@@ -44,8 +45,11 @@ from septa_detours.gtfs.load import (
     Feed,
     load_directions,
     load_feed_info,
+    load_route_stops,
     load_routes,
+    load_served_stops,
     load_shapes,
+    load_stops,
     load_trips,
 )
 from septa_detours.gtfs.shapes import shape_coordinates
@@ -140,7 +144,8 @@ def export_site(
         for key, route in shapes.items()
     }
     catalog = route_catalog(load_routes(), bounds, detours)
-    directions = route_directions(load_directions(), shapes)
+    stops = direction_stops(load_route_stops(), load_served_stops(), load_stops())
+    directions = route_directions(load_directions(), shapes, stops)
 
     by_route: dict[str, list[Detour]] = {}
     for detour in detours:

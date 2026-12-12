@@ -15,11 +15,13 @@ from septa_detours.export.contract import (
     DirectionEntry,
     Mode,
     RouteEntry,
+    StopObject,
 )
 from septa_detours.export.site import (
     MODE_ORDER,
     RouteShape,
     detour_object,
+    direction_stops,
     is_route_key,
     lines_bounds,
     network_collection,
@@ -37,7 +39,15 @@ from septa_detours.export.site import (
     starts_collection,
     status,
 )
-from septa_detours.gtfs.load import DIRECTIONS_SCHEMA, ROUTES_SCHEMA, TRIPS_SCHEMA, Feed
+from septa_detours.gtfs.load import (
+    DIRECTIONS_SCHEMA,
+    ROUTE_STOPS_SCHEMA,
+    ROUTES_SCHEMA,
+    SERVED_STOPS_SCHEMA,
+    STOPS_SCHEMA,
+    TRIPS_SCHEMA,
+    Feed,
+)
 from septa_detours.model import (
     AffectedShape,
     Detour,
@@ -609,9 +619,41 @@ ROUTE_2: RouteEntry = {
 }
 # Route 2's real directions.txt rows.
 ROUTE_2_DIRECTIONS: list[DirectionEntry] = [
-    {"direction_id": 0, "name": "Southbound", "destination": "20th-Johnston"},
-    {"direction_id": 1, "name": "Northbound", "destination": "Pulaski-Hunting Park"},
+    {
+        "direction_id": 0,
+        "name": "Southbound",
+        "destination": "20th-Johnston",
+        "stops": [],
+    },
+    {
+        "direction_id": 1,
+        "name": "Northbound",
+        "destination": "Pulaski-Hunting Park",
+        "stops": [],
+    },
 ]
+# Route 2's first real stops each way.
+WINDRIM: StopObject = {
+    "stop_id": "25815",
+    "name": "Windrim Av & Wayne Av",
+    "lon": -75.160079,
+    "lat": 40.021669,
+    "wheelchair": True,
+}
+CLARISSA: StopObject = {
+    "stop_id": "28551",
+    "name": "Clarissa St & Wayne Av",
+    "lon": -75.160567,
+    "lat": 40.02075,
+    "wheelchair": False,
+}
+JOHNSTON: StopObject = {
+    "stop_id": "40",
+    "name": "20th St & Johnston St",
+    "lon": -75.181094,
+    "lat": 39.916621,
+    "wheelchair": None,
+}
 # Every line distinct, lon ~ -75, lat ~ 40; trip counts all different.
 SOUTH = RouteShape("317310", 0, 301, [[-75.1716, 39.9405], [-75.1716, 39.9365]])
 NORTH = RouteShape("317312", 1, 289, [[-75.1706, 39.9365], [-75.1706, 39.9405]])
@@ -644,13 +686,17 @@ def test_route_detail_whole_output(notices) -> None:
         ),
     )
     not_placed = with_shapes(route_2[1], [("317310", 0)])
+    directions: list[DirectionEntry] = [
+        {**ROUTE_2_DIRECTIONS[0], "stops": [WINDRIM, CLARISSA]},
+        ROUTE_2_DIRECTIONS[1],
+    ]
     detail = route_detail(
-        ROUTE_2, ROUTE_2_DIRECTIONS, [SOUTH, SHORT, NORTH], [not_placed, placed]
+        ROUTE_2, directions, [SOUTH, SHORT, NORTH], [not_placed, placed]
     )
     assert detail == {
         "schema_version": 11,
         "key": "bus-2",
-        "directions": ROUTE_2_DIRECTIONS,
+        "directions": directions,
         "shapes": {
             "type": "FeatureCollection",
             "features": [line(SOUTH), line(SHORT), line(NORTH)],
@@ -686,11 +732,13 @@ def test_route_detail_without_shapes_or_detours() -> None:
 
 def test_route_detail_does_not_share_directions() -> None:
     directions: list[DirectionEntry] = [
-        {"direction_id": 0, "name": "Southbound", "destination": "20th-Johnston"}
+        {**ROUTE_2_DIRECTIONS[0], "stops": [WINDRIM.copy()]}
     ]
     detail = route_detail(ROUTE_2, directions, [], [])
     detail["directions"][0]["name"] = "Northbound"
-    assert directions[0]["name"] == "Southbound"
+    detail["directions"][0]["stops"][0]["name"] = "Wayne Av & Windrim Av"
+    detail["directions"][0]["stops"].append(CLARISSA)
+    assert directions == [{**ROUTE_2_DIRECTIONS[0], "stops": [WINDRIM]}]
 
 
 def test_route_detail_rejects_a_detour_on_another_route(notices) -> None:
@@ -878,18 +926,20 @@ def test_route_directions_whole_output() -> None:
         ]
     )
     shapes = {"bus-2": [shape_in(0), shape_in(1)]}
-    assert route_directions(directions, shapes) == {
+    assert route_directions(directions, shapes, {}) == {
         "bus-2": ROUTE_2_DIRECTIONS,
         "rail-AIR": [
             {
                 "direction_id": 0,
                 "name": "Inbound",
                 "destination": "Center City Philadelphia",
+                "stops": [],
             },
             {
                 "direction_id": 1,
                 "name": "Outbound",
                 "destination": "Philadelphia International Airport",
+                "stops": [],
             },
         ],
     }
@@ -900,33 +950,41 @@ def test_route_directions_adds_a_drawn_direction_the_file_lacks() -> None:
         [("2", 1, "Northbound", "Pulaski-Hunting Park", "bus")]
     )
     shapes = {"bus-2": [shape_in(1), shape_in(0), shape_in(None)]}
-    assert route_directions(directions, shapes) == {
+    assert route_directions(directions, shapes, {}) == {
         "bus-2": [
-            {"direction_id": 0, "name": None, "destination": None},
+            {"direction_id": 0, "name": None, "destination": None, "stops": []},
             {
                 "direction_id": 1,
                 "name": "Northbound",
                 "destination": "Pulaski-Hunting Park",
+                "stops": [],
             },
         ]
     }
 
 
 def test_route_directions_route_only_in_shapes() -> None:
-    assert route_directions(make_directions([]), {"bus-9": [shape_in(1)]}) == {
-        "bus-9": [{"direction_id": 1, "name": None, "destination": None}]
+    assert route_directions(make_directions([]), {"bus-9": [shape_in(1)]}, {}) == {
+        "bus-9": [{"direction_id": 1, "name": None, "destination": None, "stops": []}]
     }
 
 
 def test_route_directions_route_without_shapes_keeps_its_rows() -> None:
     directions = make_directions([("MANN", 0, "Loop", "Mann Center", "bus")])
-    assert route_directions(directions, {}) == {
-        "bus-MANN": [{"direction_id": 0, "name": "Loop", "destination": "Mann Center"}]
+    assert route_directions(directions, {}, {}) == {
+        "bus-MANN": [
+            {
+                "direction_id": 0,
+                "name": "Loop",
+                "destination": "Mann Center",
+                "stops": [],
+            }
+        ]
     }
 
 
 def test_route_directions_shape_without_direction_adds_nothing() -> None:
-    assert route_directions(make_directions([]), {"bus-9": [shape_in(None)]}) == {
+    assert route_directions(make_directions([]), {"bus-9": [shape_in(None)]}, {}) == {
         "bus-9": []
     }
 
@@ -943,7 +1001,7 @@ def test_route_directions_names_are_stripped(
     name: str | None, destination: str | None, expected: tuple[str | None, str | None]
 ) -> None:
     directions = make_directions([("AIR", 0, name, destination, "rail")])
-    [entry] = route_directions(directions, {})["rail-AIR"]
+    [entry] = route_directions(directions, {}, {})["rail-AIR"]
     assert (entry["name"], entry["destination"]) == expected
 
 
@@ -951,7 +1009,7 @@ def test_route_directions_same_route_id_in_both_feeds() -> None:
     directions = make_directions(
         [("WTR", 0, "Inbound", None, "rail"), ("WTR", 0, "Eastbound", None, "bus")]
     )
-    result = route_directions(directions, {})
+    result = route_directions(directions, {}, {})
     assert (result["rail-WTR"][0]["name"], result["bus-WTR"][0]["name"]) == (
         "Inbound",
         "Eastbound",
@@ -963,13 +1021,192 @@ def test_route_directions_rejects_a_duplicate() -> None:
     with pytest.raises(
         ValueError, match="direction 0 of 'bus-2' appears more than once"
     ):
-        route_directions(directions, {})
+        route_directions(directions, {}, {})
 
 
 def test_route_directions_rejects_a_missing_direction_id() -> None:
     directions = make_directions([("2", None, "Southbound", None, "bus")])
     with pytest.raises(ValueError, match="'bus-2' has no direction_id"):
-        route_directions(directions, {})
+        route_directions(directions, {}, {})
+
+
+def test_route_directions_attaches_stops_to_their_direction() -> None:
+    directions = make_directions(
+        [
+            ("2", 0, "Southbound", "20th-Johnston", "bus"),
+            ("2", 1, "Northbound", "Pulaski-Hunting Park", "bus"),
+        ]
+    )
+    stops = {("bus-2", 0): [WINDRIM, CLARISSA], ("bus-2", 1): [JOHNSTON]}
+    assert route_directions(directions, {}, stops) == {
+        "bus-2": [
+            {**ROUTE_2_DIRECTIONS[0], "stops": [WINDRIM, CLARISSA]},
+            {**ROUTE_2_DIRECTIONS[1], "stops": [JOHNSTON]},
+        ]
+    }
+
+
+def test_route_directions_adds_a_direction_only_stops_use() -> None:
+    directions = make_directions(
+        [("2", 1, "Northbound", "Pulaski-Hunting Park", "bus")]
+    )
+    stops = {("bus-2", 0): [WINDRIM], ("bus-9", 1): [JOHNSTON]}
+    assert route_directions(directions, {"bus-2": [shape_in(1)]}, stops) == {
+        "bus-2": [
+            {"direction_id": 0, "name": None, "destination": None, "stops": [WINDRIM]},
+            ROUTE_2_DIRECTIONS[1],
+        ],
+        "bus-9": [
+            {"direction_id": 1, "name": None, "destination": None, "stops": [JOHNSTON]}
+        ],
+    }
+
+
+# --- direction_stops ---------------------------------------------------------------
+
+
+def make_route_stops(
+    rows: list[tuple[str, int | None, str, int, Feed]],
+) -> pl.DataFrame:
+    return pl.DataFrame(rows, schema=ROUTE_STOPS_SCHEMA, orient="row")
+
+
+def make_served(rows: list[tuple[str, int | None, str, Feed]]) -> pl.DataFrame:
+    return pl.DataFrame(rows, schema=SERVED_STOPS_SCHEMA, orient="row")
+
+
+def make_stops(
+    rows: list[tuple[str, str | None, float | None, float | None, int | None, Feed]],
+) -> pl.DataFrame:
+    """Rows of ``(stop_id, name, lat, lon, wheelchair_boarding, feed)``."""
+    return pl.DataFrame(rows, schema=STOPS_SCHEMA, orient="row")
+
+
+def stop_row(
+    stop: StopObject, wheelchair: int | None, feed: Feed = "bus"
+) -> tuple[str, str | None, float, float, int | None, Feed]:
+    return (stop["stop_id"], stop["name"], stop["lat"], stop["lon"], wheelchair, feed)
+
+
+STOPS = make_stops(
+    [
+        stop_row(JOHNSTON, None),
+        stop_row(WINDRIM, 1),
+        stop_row(CLARISSA, 2),
+        ("16479", "Clarissa St & Dennie St", 40.019036, -75.160183, 0, "bus"),
+    ]
+)
+DENNIE: StopObject = {
+    "stop_id": "16479",
+    "name": "Clarissa St & Dennie St",
+    "lon": -75.160183,
+    "lat": 40.019036,
+    "wheelchair": None,
+}
+
+
+def test_direction_stops_whole_output() -> None:
+    route_stops = make_route_stops(
+        [
+            ("2", 0, "16479", 5, "bus"),  # after a gap
+            ("2", 1, "40", 1, "bus"),
+            ("2", 0, "28551", 2, "bus"),
+            ("2", 0, "16480", 4, "bus"),  # no trip serves it
+            ("2", 0, "25815", 1, "bus"),
+            ("2", 1, "99999", 2, "bus"),  # not in stops.txt
+        ]
+    )
+    served = make_served(
+        [
+            ("2", 0, "16479", "bus"),
+            ("2", 0, "25815", "bus"),
+            ("2", 0, "28551", "bus"),
+            ("2", 1, "40", "bus"),
+            ("2", 1, "99999", "bus"),
+        ]
+    )
+    assert direction_stops(route_stops, served, STOPS) == {
+        ("bus-2", 0): [WINDRIM, CLARISSA, DENNIE],
+        ("bus-2", 1): [JOHNSTON],
+    }
+
+
+def test_direction_stops_served_only_in_its_own_direction() -> None:
+    route_stops = make_route_stops([("2", 0, "40", 1, "bus"), ("2", 1, "40", 1, "bus")])
+    served = make_served([("2", 1, "40", "bus")])
+    assert direction_stops(route_stops, served, STOPS) == {("bus-2", 1): [JOHNSTON]}
+
+
+def test_direction_stops_ties_sort_by_stop_id() -> None:
+    route_stops = make_route_stops(
+        [("2", 0, "28551", 1, "bus"), ("2", 0, "16479", 1, "bus")]
+    )
+    served = make_served([("2", 0, "28551", "bus"), ("2", 0, "16479", "bus")])
+    assert direction_stops(route_stops, served, STOPS) == {
+        ("bus-2", 0): [DENNIE, CLARISSA]
+    }
+
+
+def test_direction_stops_drops_a_row_without_a_direction() -> None:
+    route_stops = make_route_stops([("2", None, "40", 1, "bus")])
+    served = make_served([("2", None, "40", "bus")])
+    assert direction_stops(route_stops, served, STOPS) == {}
+
+
+def test_direction_stops_joins_within_a_feed() -> None:
+    # Stop and route IDs are only unique within a feed.
+    route_stops = make_route_stops(
+        [("2", 0, "40", 1, "rail"), ("2", 0, "40", 1, "bus")]
+    )
+    served = make_served([("2", 0, "40", "bus"), ("2", 0, "40", "rail")])
+    stops = make_stops(
+        [
+            stop_row(JOHNSTON, None),
+            ("40", "Wayne Junction", 40.0221, -75.1601, 1, "rail"),
+        ]
+    )
+    assert direction_stops(route_stops, served, stops) == {
+        ("bus-2", 0): [JOHNSTON],
+        ("rail-2", 0): [
+            {
+                "stop_id": "40",
+                "name": "Wayne Junction",
+                "lon": -75.1601,
+                "lat": 40.0221,
+                "wheelchair": True,
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"), [(" Wayne Av\r", "Wayne Av"), ("  ", None)]
+)
+def test_direction_stops_names_are_stripped(name: str, expected: str | None) -> None:
+    stops = make_stops([("40", name, 39.916621, -75.181094, 1, "bus")])
+    route_stops = make_route_stops([("2", 1, "40", 1, "bus")])
+    served = make_served([("2", 1, "40", "bus")])
+    [stop] = direction_stops(route_stops, served, stops)[("bus-2", 1)]
+    assert stop["name"] == expected
+
+
+@pytest.mark.parametrize(("lat", "lon"), [(None, -75.181094), (39.916621, None)])
+def test_direction_stops_rejects_a_stop_without_coordinates(
+    lat: float | None, lon: float | None
+) -> None:
+    stops = make_stops([("40", "20th St & Johnston St", lat, lon, 1, "bus")])
+    route_stops = make_route_stops([("2", 1, "40", 1, "bus")])
+    served = make_served([("2", 1, "40", "bus")])
+    with pytest.raises(ValueError, match="stop '40' of 'bus-2' has no coordinates"):
+        direction_stops(route_stops, served, stops)
+
+
+def test_direction_stops_rejects_an_unknown_wheelchair_value() -> None:
+    stops = make_stops([stop_row(JOHNSTON, 3)])
+    route_stops = make_route_stops([("2", 1, "40", 1, "bus")])
+    served = make_served([("2", 1, "40", "bus")])
+    with pytest.raises(ValueError, match="stop '40' has unknown wheelchair_boarding 3"):
+        direction_stops(route_stops, served, stops)
 
 
 # --- network_collection ------------------------------------------------------------

@@ -57,6 +57,25 @@ BUS = {
         "21,1,Westbound,69th St TC\n"
         "NS,0,Loop,Nowhere\n"
     ),
+    "stops.txt": (
+        "stop_id,stop_name,stop_lat,stop_lon,wheelchair_boarding\n"
+        "1283,Market St & 63rd St,39.962437,-75.246502,1\n"
+        "21228,Chestnut St & 15th St,39.951039,-75.165682,2\n"
+        "30001,Walnut St & 15th St,39.949914,-75.166113,\n"
+    ),
+    "route_stops.txt": (
+        "route_id,direction_id,stop_id,route_stop_sort_order\n"
+        "21,0,21228,7\n"
+        "21,0,1283,2\n"
+        "21,1,30001,1\n"
+        "NS,0,1283,1\n"
+    ),
+    "stop_times.txt": (
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\n"
+        "t1,08:00:00,08:00:00,1283,1,0,0\n"
+        "t1,08:20:00,08:20:00,21228,2,0,0\n"
+        "t2,09:00:00,09:00:00,30001,1,0,0\n"
+    ),
     "feed_info.txt": (
         "feed_publisher_name,feed_publisher_url,feed_lang,"
         "feed_start_date,feed_end_date,feed_version\r\n"
@@ -80,6 +99,17 @@ RAIL = {
     "directions.txt": (
         "route_id,direction_id,direction,direction_destination\r\n"
         "AIR,0,Inbound,Center City Philadelphia\r\n"
+    ),
+    "stops.txt": (
+        "stop_id,stop_name,stop_lat,stop_lon,wheelchair_boarding\r\n"
+        "90401,Airport Terminal E-F,39.879564,-75.239896,1\r\n"
+    ),
+    "route_stops.txt": (
+        "route_id,direction_id,stop_id,route_stop_sort_order\r\nAIR,0,90401,1\r\n"
+    ),
+    "stop_times.txt": (
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\r\n"
+        "r1,10:00:00,10:00:00,90401,1,0,0\r\n"
     ),
 }
 
@@ -201,6 +231,19 @@ def test_export_site_catalog_and_details(detours) -> None:
     route_21 = read("routes/bus-21.json")
     assert [d["name"] for d in route_21["directions"]] == ["Eastbound", "Westbound"]
     assert [
+        [(s["stop_id"], s["wheelchair"]) for s in d["stops"]]
+        for d in route_21["directions"]
+    ] == [[("1283", True), ("21228", False)], [("30001", None)]]
+    assert read("routes/rail-AIR.json")["directions"][0]["stops"] == [
+        {
+            "stop_id": "90401",
+            "name": "Airport Terminal E-F",
+            "lon": -75.239896,
+            "lat": 39.879564,
+            "wheelchair": True,
+        }
+    ]
+    assert [
         (f["properties"]["shape_id"], f["properties"]["trip_count"])
         for f in route_21["shapes"]["features"]
     ] == [("317337", 2), ("317338", 1)]
@@ -210,7 +253,7 @@ def test_export_site_catalog_and_details(detours) -> None:
     ]
     no_service = read("routes/bus-NS.json")
     assert (no_service["directions"], no_service["shapes"]["features"]) == (
-        [{"direction_id": 0, "name": "Loop", "destination": "Nowhere"}],
+        [{"direction_id": 0, "name": "Loop", "destination": "Nowhere", "stops": []}],
         [],
     )
 

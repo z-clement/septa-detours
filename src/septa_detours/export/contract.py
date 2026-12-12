@@ -186,6 +186,19 @@ class RouteEntry(TypedDict):
     detours: RouteDetourCounts
 
 
+class StopObject(TypedDict):
+    """One stop of a route direction (GTFS ``stops.txt``)."""
+
+    stop_id: str
+    """GTFS ``stop_id``; the bus feed's ``stop_code`` always equals it."""
+    name: str | None
+    lon: float
+    lat: float
+    wheelchair: bool | None
+    """GTFS ``wheelchair_boarding``: ``True`` for 1 (accessible), ``False``
+    for 2, ``None`` for 0 or empty (no information)."""
+
+
 class DirectionEntry(TypedDict):
     """One direction of a route, from SEPTA's ``directions.txt``."""
 
@@ -193,6 +206,12 @@ class DirectionEntry(TypedDict):
     name: str | None
     """``"Northbound"``, ``"Inbound"``, ``"Loop"``...; ``None`` if missing."""
     destination: str | None
+    stops: list[StopObject]
+    """The stops some trip in this direction calls at, in SEPTA's
+    ``route_stops.txt`` order (``route_stop_sort_order``, ties by
+    ``stop_id``). SEPTA keeps one list per direction, so this is an
+    order, not a path: don't draw lines between them. ``[]`` when no
+    trip serves the direction."""
 
 
 class RouteDetail(TypedDict):

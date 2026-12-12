@@ -22,6 +22,7 @@ from septa_detours.export.contract import (
     RouteEntry,
     RoutePointObject,
     Status,
+    StopObject,
 )
 from septa_detours.export.geojson import (
     FeatureCollection,
@@ -402,7 +403,10 @@ def route_detail(
     return {
         "schema_version": SCHEMA_VERSION,
         "key": key,
-        "directions": [direction.copy() for direction in directions],
+        "directions": [
+            {**direction, "stops": [stop.copy() for stop in direction["stops"]]}
+            for direction in directions
+        ],
         "shapes": {"type": "FeatureCollection", "features": features},
         "detours": detour_objects,
     }
@@ -497,22 +501,89 @@ def route_shapes(
     return shapes
 
 
+_WHEELCHAIR: Final[dict[int | None, bool | None]] = {
+    None: None,
+    0: None,
+    1: True,
+    2: False,
+}
+"""GTFS ``wheelchair_boarding`` -> ``StopObject.wheelchair``."""
+
+
+def direction_stops(
+    route_stops: pl.DataFrame, served: pl.DataFrame, stops: pl.DataFrame
+) -> dict[tuple[str, int], list[StopObject]]:
+    """List each route direction's stops, for ``route_directions``.
+
+    Args:
+        route_stops: Output of ``load.load_route_stops`` (each direction's
+            stops, in order).
+        served: Output of ``load.load_served_stops``: a ``route_stops`` row
+            no trip serves is dropped.
+        stops: Output of ``load.load_stops``: a stop missing from it is
+            dropped.
+
+    Returns:
+        ``(route key, direction_id)`` -> its ``StopObject`` list, sorted
+        by ``route_stop_sort_order``, ties by ``stop_id``. A row with no
+        ``direction_id`` is dropped. A direction with no kept stop is
+        absent. Names are stripped; blank -> ``None``.
+
+    Raises:
+        ValueError: A kept stop has no coordinates or an unknown
+            ``wheelchair_boarding``, or a ``route_id`` isn't safe
+            (``route_key``).
+    """
+    keys = ["feed", "route_id", "direction_id"]
+    rows = (
+        route_stops.join(served, on=[*keys, "stop_id"])
+        .join(stops, on=["feed", "stop_id"])
+        .sort([*keys, "route_stop_sort_order", "stop_id"])
+    )
+    result: dict[tuple[str, int], list[StopObject]] = {}
+    for row in rows.iter_rows(named=True):
+        key = route_key(row["feed"], row["route_id"])
+        stop_id = row["stop_id"]
+        lon, lat = row["stop_lon"], row["stop_lat"]
+        if lon is None or lat is None:
+            raise ValueError(f"stop {stop_id!r} of {key!r} has no coordinates")
+        wheelchair = row["wheelchair_boarding"]
+        if wheelchair not in _WHEELCHAIR:
+            raise ValueError(
+                f"stop {stop_id!r} has unknown wheelchair_boarding {wheelchair}"
+            )
+        result.setdefault((key, row["direction_id"]), []).append(
+            {
+                "stop_id": stop_id,
+                "name": _blank_to_none(row["stop_name"]),
+                "lon": lon,
+                "lat": lat,
+                "wheelchair": _WHEELCHAIR[wheelchair],
+            }
+        )
+    return result
+
+
 def route_directions(
-    directions: pl.DataFrame, shapes: Mapping[str, Sequence[RouteShape]]
+    directions: pl.DataFrame,
+    shapes: Mapping[str, Sequence[RouteShape]],
+    stops: Mapping[tuple[str, int], Sequence[StopObject]],
 ) -> dict[str, list[DirectionEntry]]:
     """List each route's directions for its detail file.
 
     Args:
         directions: Output of ``load.load_directions`` (SEPTA's extension).
         shapes: Output of ``route_shapes``.
+        stops: Output of ``direction_stops``.
 
     Returns:
         Route ``key`` -> its directions sorted by ``direction_id``: every
-        ``directions.txt`` row, plus any direction its shapes use that the
-        file lacks (``name``/``destination`` ``None``), so every drawn
-        direction is listed. Names are stripped; blank -> ``None``. A route
-        in either input gets an entry; shapes with no ``direction_id`` add
-        nothing.
+        ``directions.txt`` row, plus any direction its shapes or stops use
+        that the file lacks (``name``/``destination`` ``None``), so every
+        drawn direction is listed. Names are stripped; blank -> ``None``.
+        Each direction's ``stops`` come from ``stops`` (``[]`` if absent).
+        A route in any input gets an entry; shapes with no
+        ``direction_id`` add nothing.
 
     Raises:
         ValueError: A row has no ``direction_id``, or a ``(route,
@@ -534,16 +605,27 @@ def route_directions(
             "direction_id": direction_id,
             "name": _blank_to_none(row["direction"]),
             "destination": _blank_to_none(row["direction_destination"]),
+            "stops": [],
         }
+
+    def entry(key: str, direction_id: int) -> DirectionEntry:
+        return by_route.setdefault(key, {}).setdefault(
+            direction_id,
+            {
+                "direction_id": direction_id,
+                "name": None,
+                "destination": None,
+                "stops": [],
+            },
+        )
+
     for key, drawn in shapes.items():
-        route = by_route.setdefault(key, {})
+        by_route.setdefault(key, {})
         for shape in drawn:
-            if shape.direction_id is not None and shape.direction_id not in route:
-                route[shape.direction_id] = {
-                    "direction_id": shape.direction_id,
-                    "name": None,
-                    "destination": None,
-                }
+            if shape.direction_id is not None:
+                entry(key, shape.direction_id)
+    for (key, direction_id), listed in stops.items():
+        entry(key, direction_id)["stops"] = list(listed)
     return {key: [route[d] for d in sorted(route)] for key, route in by_route.items()}
 
 
