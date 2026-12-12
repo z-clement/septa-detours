@@ -10,6 +10,7 @@ Layout::
     starts.geojson          FeatureCollection (START_PROPERTIES)
     skipped.geojson         FeatureCollection (SKIPPED_PROPERTIES)
     paths.geojson           FeatureCollection (PATH_PROPERTIES)
+    stops.geojson           FeatureCollection (STOP_PROPERTIES)
     routes/<key>.json       RouteDetail
 
 Each export overwrites these in place (no history), one file at a time;
@@ -258,6 +259,14 @@ with a skipped stretch), as ``START_PROPERTIES``."""
 PATH_PROPERTIES: Final = START_PROPERTIES
 """Feature properties in ``paths.geojson`` (LineStrings, one per detour
 with a path), as ``START_PROPERTIES``."""
+
+STOP_PROPERTIES: Final = ("feed", "stop_id", "name", "wheelchair", "routes")
+"""Feature properties in ``stops.geojson`` (Points, one per stop some
+route's trips serve: every stop in a ``DirectionEntry.stops``). ``feed``
+and ``stop_id`` identify the stop (IDs are only unique within a feed);
+``name`` and ``wheelchair`` as ``StopObject``'s (MapLibre drops their
+nulls); ``routes`` the keys of the routes serving it, joined with commas
+(``"bus-2,bus-17"``), in ``routes.json`` order."""
 
 SHAPE_PROPERTIES: Final = ("shape_id", "direction_id", "trip_count", "color")
 """Feature properties of ``RouteDetail.shapes`` (LineStrings, one per

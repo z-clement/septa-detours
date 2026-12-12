@@ -60,12 +60,14 @@ mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
   `detours-<stamp>.json` (or the one given) and both GTFS feeds; writes
   the data contract to `web/data/` (`status.json`, `routes.json`,
   `network.geojson`, `starts.geojson`, `skipped.geojson`,
-  `paths.geojson`, and `routes/<feed>-<route_id>.json` per route; the
+  `paths.geojson`, `stops.geojson`, and `routes/<feed>-<route_id>.json`
+  per route; the
   types are in `src/septa_detours/export/contract.py`). Files are
   replaced in place; route files of routes gone from GTFS, and other
   `*.json` and `*.geojson` files directly in `web/data/` (an older
-  contract's), are deleted. About 3 s, and from about 450 MB of RAM
-  (more with more cores, since it prepares route shapes in threads).
+  contract's), are deleted. About 5 s, and from about 750 MB of RAM
+  (more with more cores, since it prepares route shapes in threads and
+  scans `stop_times.txt` with Polars' streaming engine).
 - **`python -m http.server -d web`**: serves the map at
   http://localhost:8000, reading what `export site` wrote.
 

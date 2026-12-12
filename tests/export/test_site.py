@@ -12,6 +12,7 @@ from septa_detours.export.contract import (
     SHAPE_PROPERTIES,
     SKIPPED_PROPERTIES,
     START_PROPERTIES,
+    STOP_PROPERTIES,
     DirectionEntry,
     Mode,
     RouteEntry,
@@ -38,6 +39,7 @@ from septa_detours.export.site import (
     skipped_line,
     starts_collection,
     status,
+    stops_collection,
 )
 from septa_detours.gtfs.load import (
     DIRECTIONS_SCHEMA,
@@ -1689,6 +1691,77 @@ def test_paths_reject_a_route_not_in_the_catalog(notices) -> None:
         ValueError, match=f"{notice.source_key} is on unknown route 'bus-21'"
     ):
         paths_collection([ROUTE_2], detours)
+
+
+# --- stops_collection -------------------------------------------------------------
+
+ROUTE_17: RouteEntry = {
+    **ROUTE_2,
+    "key": "bus-17",
+    "route_id": "17",
+    "short_name": "17",
+}
+# The rail feed's own stop "40": IDs are only unique within a feed.
+AIR_STOP: StopObject = {
+    "stop_id": "40",
+    "name": "Airport Terminal E-F",
+    "lon": -75.239896,
+    "lat": 39.879564,
+    "wheelchair": True,
+}
+
+
+def stop_point(stop: StopObject, feed: Feed, routes: str) -> dict[str, object]:
+    return {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [stop["lon"], stop["lat"]]},
+        "properties": {
+            "feed": feed,
+            "stop_id": stop["stop_id"],
+            "name": stop["name"],
+            "wheelchair": stop["wheelchair"],
+            "routes": routes,
+        },
+    }
+
+
+def test_stops_whole_output() -> None:
+    stops = {
+        ("rail-AIR", 0): [AIR_STOP],
+        ("bus-17", 0): [JOHNSTON],
+        ("bus-2", 1): [JOHNSTON, WINDRIM],
+        ("bus-2", 0): [WINDRIM, CLARISSA],
+    }
+    # Routes in catalog order: bus-2 before bus-17, though "bus-17" < "bus-2".
+    assert stops_collection([ROUTE_2, ROUTE_17, AIR], stops) == {
+        "type": "FeatureCollection",
+        "features": [
+            stop_point(WINDRIM, "bus", "bus-2"),
+            stop_point(CLARISSA, "bus", "bus-2"),
+            stop_point(JOHNSTON, "bus", "bus-2,bus-17"),
+            stop_point(AIR_STOP, "rail", "rail-AIR"),
+        ],
+    }
+
+
+def test_stops_properties_are_the_contract_ones() -> None:
+    [feature] = stops_collection([ROUTE_2], {("bus-2", 0): [WINDRIM]})["features"]
+    assert tuple(feature["properties"]) == STOP_PROPERTIES
+
+
+def test_stops_none() -> None:
+    assert stops_collection([ROUTE_2], {}) == {
+        "type": "FeatureCollection",
+        "features": [],
+    }
+
+
+def test_stops_reject_a_route_not_in_the_catalog() -> None:
+    stops = {("bus-2", 0): [WINDRIM], ("bus-17", 1): [JOHNSTON]}
+    with pytest.raises(
+        ValueError, match=r"stops for routes not in the catalog: \['bus-17'\]"
+    ):
+        stops_collection([ROUTE_2], stops)
 
 
 # --- status ----------------------------------------------------------------------

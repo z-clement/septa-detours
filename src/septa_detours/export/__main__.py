@@ -38,6 +38,7 @@ from septa_detours.export.site import (
     skipped_collection,
     starts_collection,
     status,
+    stops_collection,
 )
 from septa_detours.export.write import write_site
 from septa_detours.gtfs.load import (
@@ -137,6 +138,7 @@ def export_site(
     """
     detours = read_detours(detours_file.read_bytes())
     now = now or datetime.now(UTC)
+    stops = direction_stops(load_route_stops(), load_served_stops(), load_stops())
     coordinates = shape_coordinates(load_shapes())
     shapes = route_shapes(load_trips(), coordinates)
     bounds = {
@@ -144,7 +146,6 @@ def export_site(
         for key, route in shapes.items()
     }
     catalog = route_catalog(load_routes(), bounds, detours)
-    stops = direction_stops(load_route_stops(), load_served_stops(), load_stops())
     directions = route_directions(load_directions(), shapes, stops)
 
     by_route: dict[str, list[Detour]] = {}
@@ -164,6 +165,7 @@ def export_site(
         "starts.geojson": starts,
         "skipped.geojson": skipped,
         "paths.geojson": paths_collection(catalog, detours),
+        "stops.geojson": stops_collection(catalog, stops),
     }
     for entry in catalog:
         key = entry["key"]

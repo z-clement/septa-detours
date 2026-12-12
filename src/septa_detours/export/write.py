@@ -21,6 +21,7 @@ SITE_FILES = frozenset(
         "starts.geojson",
         "skipped.geojson",
         "paths.geojson",
+        "stops.geojson",
     }
 )
 """The contract's fixed files (``export/contract.py``); route details go in

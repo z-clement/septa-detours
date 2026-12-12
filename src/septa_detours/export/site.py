@@ -740,6 +740,47 @@ def paths_collection(
     return _detour_lines(catalog, detours, path_line)
 
 
+def stops_collection(
+    catalog: Sequence[RouteEntry],
+    stops: Mapping[tuple[str, int], Sequence[StopObject]],
+) -> FeatureCollection:
+    """Build ``stops.geojson``: one dot per served stop, all routes.
+
+    Args:
+        catalog: Output of ``route_catalog`` (each route's feed and order).
+        stops: Output of ``direction_stops``.
+
+    Returns:
+        One Point per ``(feed, stop_id)``, sorted by them, properties
+        ``STOP_PROPERTIES``. A stop listed by several routes or both
+        directions is one Point.
+
+    Raises:
+        ValueError: ``stops`` has a route that isn't in ``catalog``.
+    """
+    order = {entry["key"]: index for index, entry in enumerate(catalog)}
+    feeds = {entry["key"]: entry["feed"] for entry in catalog}
+    unknown = sorted({key for key, _ in stops} - set(order))
+    if unknown:
+        raise ValueError(f"stops for routes not in the catalog: {unknown}")
+    found: dict[tuple[Feed, str], tuple[StopObject, set[str]]] = {}
+    for (key, _), listed in stops.items():
+        for stop in listed:
+            _, routes = found.setdefault((feeds[key], stop["stop_id"]), (stop, set()))
+            routes.add(key)
+    features = []
+    for (feed, stop_id), (stop, routes) in sorted(found.items()):
+        properties: Properties = {
+            "feed": feed,
+            "stop_id": stop_id,
+            "name": stop["name"],
+            "wheelchair": stop["wheelchair"],
+            "routes": ",".join(sorted(routes, key=order.__getitem__)),
+        }
+        features.append(point_feature([stop["lon"], stop["lat"]], properties))
+    return {"type": "FeatureCollection", "features": features}
+
+
 def _detour_lines(
     catalog: Sequence[RouteEntry],
     detours: Sequence[Detour],

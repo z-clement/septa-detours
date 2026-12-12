@@ -42,6 +42,7 @@ def test_site_files_are_the_contract_ones() -> None:
         "starts.geojson",
         "skipped.geojson",
         "paths.geojson",
+        "stops.geojson",
     } == SITE_FILES
 
 

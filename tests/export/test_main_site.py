@@ -178,9 +178,10 @@ def test_export_site_writes_every_file_and_summarizes(detours) -> None:
         "skipped.geojson",
         "starts.geojson",
         "status.json",
+        "stops.geojson",
     ]
     assert summary == (
-        "wrote 9 files to web/data (0.0 MB: 3 routes (2 with shapes), "
+        "wrote 10 files to web/data (0.0 MB: 3 routes (2 with shapes), "
         f"1 start points from 3 detours in detours-{STAMP}.json)"
     )
 
@@ -256,6 +257,34 @@ def test_export_site_catalog_and_details(detours) -> None:
         [{"direction_id": 0, "name": "Loop", "destination": "Nowhere", "stops": []}],
         [],
     )
+
+
+@pytest.mark.usefixtures("site_gtfs")
+def test_export_site_stops(detours) -> None:
+    write_detours(detours)
+    export_site(DETOURS_FILE, now=NOW)
+    features = read("stops.geojson")["features"]
+    # NS lists stop 1283, but has no trips: only route 21 serves it.
+    assert [
+        (f["properties"]["feed"], f["properties"]["stop_id"], f["properties"]["routes"])
+        for f in features
+    ] == [
+        ("bus", "1283", "bus-21"),
+        ("bus", "21228", "bus-21"),
+        ("bus", "30001", "bus-21"),
+        ("rail", "90401", "rail-AIR"),
+    ]
+    assert features[1] == {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [-75.165682, 39.951039]},
+        "properties": {
+            "feed": "bus",
+            "stop_id": "21228",
+            "name": "Chestnut St & 15th St",
+            "wheelchair": False,
+            "routes": "bus-21",
+        },
+    }
 
 
 @pytest.mark.usefixtures("site_gtfs")
@@ -417,4 +446,4 @@ def test_python_dash_m_site(detours) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.startswith("wrote 9 files to web/data")
+    assert result.stdout.startswith("wrote 10 files to web/data")

@@ -25,11 +25,10 @@ snapshots`).
   `wheelchair_boarding` in `STOPS_SCHEMA`; `gtfs unpack` extracts
   `route_stops.txt` and `stop_times.txt`), and `DirectionEntry.stops`
   in each route's detail file (`site.direction_stops`; no
-  `SCHEMA_VERSION` bump: the page ignores it). Next, in order:
-  2. `export`: `stops.geojson`, one Point per served stop, with
-     `stop_id`, `name`, `wheelchair` and `routes` (route keys joined
-     with commas: GeoJSON properties stay scalars). Add it to
-     `contract.py`'s layout.
+  `SCHEMA_VERSION` bump: the page ignores it), and `stops.geojson`
+  (`STOP_PROPERTIES`, with `feed`, since stop IDs are only unique
+  within a feed; 2.8 MB, so the page should draw a focused route's
+  stops from its detail file, not load this up front). Next, in order:
   3. `docs`: `architecture.md` (export and the contract) and
      `operating.md` if the publish job's run changes noticeably.
   4. `web`: draw a focused route's stops, then bump `SCHEMA_VERSION` to
