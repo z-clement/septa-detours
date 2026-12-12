@@ -11,6 +11,34 @@ snapshots`).
 
 ## Next
 
+- **Publish stops.** For septa-live (`~/Projects/septa-live`, `PLAN.md`
+  step 7: it reads stops from phldetours.fyi instead of building its
+  own) and for this page. A contract change, made in steps of one commit
+  each. Settled with the user: bus and rail; each stop carries
+  `stop_id`, `name`, `lon`, `lat` and `wheelchair` (`true`/`false`, or
+  `null` for 0 or empty); no `code`, since bus `stop_code` always equals
+  `stop_id` and rail has none. A route's stops are its `route_stops` rows
+  that some trip serves (`gtfs.load.load_served_stops`), which drops
+  `route_stops`' stale rows and its stop IDs missing from `stops.txt`;
+  trip-less routes (shuttles such as `D1_BUS`, `MANN`) get none. Done:
+  the loaders (`load_route_stops`, `load_served_stops`,
+  `wheelchair_boarding` in `STOPS_SCHEMA`; `gtfs unpack` extracts
+  `route_stops.txt` and `stop_times.txt`). Next, in order:
+  1. `export`: `DirectionEntry` gains `stops: list[StopObject]`
+     (`contract.py`), in `route_stop_sort_order` (ascending; gaps are
+     normal). The order is SEPTA's single list per direction, not a
+     path: say so in the docstring. A new field the page ignores: no
+     `SCHEMA_VERSION` bump yet. Read how `RouteDetail.directions` is
+     built first.
+  2. `export`: `stops.geojson`, one Point per served stop, with
+     `stop_id`, `name`, `wheelchair` and `routes` (route keys joined
+     with commas: GeoJSON properties stay scalars). Add it to
+     `contract.py`'s layout.
+  3. `docs`: `architecture.md` (export and the contract) and
+     `operating.md` if the publish job's run changes noticeably.
+  4. `web`: draw a focused route's stops, then bump `SCHEMA_VERSION` to
+     12 in `contract.py` and `web/js/data.js`. septa-live expects 11 and
+     needs updating to read 12.
 - **A street OSM doesn't have fails silently.** A misspelt step street
   matches no OSM way, so match finds no rejoin and no path, and the map
   shows only the start dot. No issue says why: `match_notice` leaves
@@ -199,11 +227,11 @@ snapshots`).
   the list's stops (a roving tabindex would fix it).
 - **The search placeholder is cut off on phones** beside "Modes · 4"
   ("Search routes: 21, Market, o").
-- **New layers**: stops, live vehicles, rail status, each fed by a new
-  contract file. Live vehicles need data every 15-30 s, which a static
-  build can't give: a live endpoint or proxy outside the static files
-  (check first whether SEPTA's API sends CORS headers). For stops, the
-  bus feed's `stop_times.txt` is about 133 MB: read it lazily.
+- **New layers**: live vehicles and rail status, each fed by a new
+  contract file (stops: see "Publish stops" under Next). Live vehicles
+  need data every 15-30 s, which a static build can't give: a live
+  endpoint or proxy outside the static files (check first whether
+  SEPTA's API sends CORS headers).
 - **TypeScript + Vite**, when plain modules no longer fit. Likely
   triggers: live vehicles (frequent re-renders), or MapLibre 6 (ESM
   only, so it needs bundling). Each module becomes a `.ts` file, the
