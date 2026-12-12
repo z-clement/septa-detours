@@ -244,7 +244,8 @@ def alert_matches_osm(alert: str, osm: str) -> bool:
 
 
 # (alert piece, real OSM name it should match). Alert pieces are real
-# location text (split by hand); "Sping Garden" is from route 31's message.
+# location text (split by hand); "Sping Garden" is from route 31's message,
+# "Frances" from route 2's.
 ALIAS_EVIDENCE = [
     ("JFK Blvd", "John F. Kennedy Boulevard"),
     ("J.F.K. Blvd", "John F Kennedy Boulevard"),
@@ -255,6 +256,7 @@ ALIAS_EVIDENCE = [
     ("Batrum Ave", "Bartram Avenue"),
     ("Creshem", "Cresheim Road"),
     ("Farimount", "Fairmount Avenue"),
+    ("Frances", "Francis Street"),
     ("Krestown Rd", "Krewstown Road"),
     ("Landsdowne", "Lansdowne Avenue"),
     ("Lorretto", "Loretto Avenue"),
