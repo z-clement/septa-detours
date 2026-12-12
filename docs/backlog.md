@@ -11,6 +11,20 @@ snapshots`).
 
 ## Next
 
+- **A street OSM doesn't have fails silently.** A misspelt step street
+  matches no OSM way, so match finds no rejoin and no path, and the map
+  shows only the start dot. No issue says why: `match_notice` leaves
+  `rejoin_point`, `path` and `skipped` `None` without one. Example:
+  route 2's "Left on Frances" for Francis St (`2026-12-12T171612Z`, now
+  in `WORD_ALIASES`). Known but not yet aliased: `Ben Franklinn Pkwy`
+  (route 32 #2). Next: over the stored snapshots, list each step and
+  location street that `StreetLookup.matches` finds nothing for, then
+  fix each one with a `WORD_ALIASES` entry and its `ALIAS_EVIDENCE` pair
+  (`tests/match/test_streets.py`), or through `OSM_NAME_ALIASES` when OSM
+  spells the whole name differently. Then consider a match issue such as
+  `"path: no street 'Frances' in OSM"`; first check how export and the
+  page show a `Detour`'s issues (`Detour.issues`, not the notice's
+  `status`).
 - **Detours that end at a terminus or layover.** The bus never rejoins
   its route, so the message has no `Reg Rt`. Examples from the
   `2026-11-30` snapshots: route 47 SB `"..., Right on Oregon Ave Into,
