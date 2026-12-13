@@ -11,24 +11,17 @@ snapshots`).
 
 ## Next
 
-- **Draw a focused route's stops on the page.** Export already publishes
-  stops (`architecture.md`, "Export and the data contract"): each
-  `DirectionEntry` in `routes/<key>.json` has `stops` (`StopObject`:
-  `stop_id`, `name`, `lon`, `lat`, `wheelchair`), and `stops.geojson`
-  has every served stop once (`STOP_PROPERTIES`). The page reads
-  neither yet. Draw them from the detail file the page already fetches
-  for a focused route (`routeDetailLoader` in `web/js/data.js`;
-  `showFocus` in `web/js/mapview.js` sets the focused route's lines
-  from `detail.shapes`), not from `stops.geojson` (2.8 MB, too big to
-  load up front). First ask the user how stops should look and behave:
-  marker style and the zoom they appear at, both directions or the one
-  in view, whether `wheelchair` shows, and what tapping a stop does.
-  Then bump `SCHEMA_VERSION` to 12 in `export/contract.py` and
-  `web/js/data.js` (the page then relies on the field), with the
-  pinned versions in the tests, and check the map in headless Brave
-  (the headless-check skill). septa-live (`~/Projects/septa-live`,
-  `PLAN.md` step 7) reads stops from phldetours.fyi, expects version 11,
-  and needs updating to read 12.
+- **septa-live reads schema version 11.** The contract is at 12 (each
+  detour's `bypassed_stops`). septa-live (`~/Projects/septa-live`,
+  `PLAN.md` step 7) reads stops from phldetours.fyi and needs updating
+  to accept 12.
+- **The map key has no row for a bypassed stop.** A focused route dims
+  the stops its detours in effect bypass (`bypassedStops` in
+  `web/js/detours.js`), and only the stop's popup says why. The key's
+  rows (`legendRows`) are redrawn from overview data in `main.js`
+  (`updateLegend`), which doesn't have the route file; a row needs
+  `renderFocus` to pass whether any stop is dimmed, as `showsClosure`
+  does for closed stops.
 - **A street OSM doesn't have fails silently.** A misspelt step street
   matches no OSM way, so match finds no rejoin and no path, and the map
   shows only the start dot. No issue says why: `match_notice` leaves

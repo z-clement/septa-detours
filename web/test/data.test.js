@@ -60,7 +60,7 @@ const RAIL_AIR = { schema_version: SCHEMA_VERSION, key: "rail-AIR", detours: [] 
 beforeEach(() => serve({}));
 
 test("SCHEMA_VERSION matches the Python contract's", () => {
-  assert.equal(SCHEMA_VERSION, 11);
+  assert.equal(SCHEMA_VERSION, 12);
 });
 
 test("DataError: an Error with a name and a reason", () => {

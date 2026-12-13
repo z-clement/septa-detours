@@ -33,7 +33,7 @@ from septa_detours.export.geojson import FeatureCollection, Position
 from septa_detours.gtfs.load import Feed
 from septa_detours.model import Direction, NoticeKind, NoticeStatus, Turn
 
-SCHEMA_VERSION: Final = 11
+SCHEMA_VERSION: Final = 12
 
 type Mode = Literal["metro", "trolley", "trackless", "bus", "rail"]
 """A route's mode, from GTFS ``route_type`` (see ``route_mode``)."""
