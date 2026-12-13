@@ -11,6 +11,22 @@ snapshots`).
 
 ## Next
 
+- **Check the moved skipped stretches and start dots by eye.** A
+  skipped stretch now begins at the path's first point when there is a
+  path (`_skipped` in `match/notice.py`), and a detour's dot in
+  `starts.geojson` sits there too (`starts_collection` in
+  `export/site.py`). Over the nine local snapshots this changed 26
+  detours' stretches and nothing else, so their `bypassed_stops` change
+  with them. Route 23 SB (`2026-12-12T171612Z`,
+  `#route=bus-23&detour=28fed854562ddd38`) was checked headless and is
+  right. Not yet looked at: the five that gained a stretch they lacked,
+  routes 17 (Arch & 6th, `2026-12-05T230117Z`), 37 WB (Tinicum & 90th,
+  `2026-11-25T025344Z`), 48 (Arch & 7th, `2026-12-12T171612Z`), 49
+  (Broad & Chestnut) and 65 (Malvern & Wynnewood, both
+  `2026-11-25T025344Z`); and the largest moves, route 5 NB (~600 m),
+  route 12 WB (~680 m) and route K (~480 m). Next: export each snapshot
+  (`septa-detours match`, then `export site`) and view each detour with
+  the headless-check skill; turn any wrong one into a fixture.
 - **Check stops and bypassed stops on the live site.** Published: a
   focused route draws its stops from zoom 14 (`STOP_ZOOM`,
   `STOPS_LAYER` in `web/js/mapview.js`; features from `stopCollection`
@@ -177,6 +193,24 @@ snapshots`).
   other pass. Option: of the possible cuts, keep the one whose length is
   closest to the match stage's stretch, or draw that stretch itself when
   none is close.
+- **A detour with a path but no start point gets no dot.**
+  `starts_collection` (`export/site.py`) draws a dot only for a detour
+  with a `start_point`, though the dot's position now comes from the
+  path when there is one. Routes 49 (Broad & Chestnut) and 65 (Malvern
+  & Wynnewood) in `2026-11-25T025344Z` have a path from the turn-off and
+  a skipped stretch, but their start isn't placed: the map draws both
+  lines with no dot, and the sidebar lists them as not placed (it tests
+  `start_point === null` in `web/js/sidebar.js`). A decision for the
+  user: give them a dot at the path's first point, which also changes
+  the sidebar's grouping and the `placed` count in `status.json`, or
+  leave them. Either way, check how `detourBounds` (`web/js/detours.js`)
+  frames them.
+- **The start dot can sit up to 30 m along the street from the corner.**
+  The path's first point is the lead-in's end: the node of the `via`
+  street nearest the start within `REJOIN_RADIUS_M` (30 m) of the shape
+  (`walk_lead_in` in `match/path.py`), not the corner where the bus
+  turns off. Route 23 SB's dot sits a few metres down Germantown from
+  10th. Option: project that point onto the shape for the dot. Cosmetic.
 - **Export speed depends on the runner's cores.** `route_shapes`
   (`export/site.py`) prepares each route direction in a thread pool of
   the default size, which grows with the core count. Measured for
