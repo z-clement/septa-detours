@@ -324,19 +324,22 @@ const WHEELCHAIR_TEXT = new Map([
 ]);
 
 /**
- * A stop's popup: its name as the title, then its ID and whether it's
- * wheelchair accessible.
+ * A stop's popup: its name as the title, then whether a detour skips it
+ * now, its ID and whether it's wheelchair accessible.
  *
  * A stop without a name is titled by its ID. Takes a stop's feature
  * properties (`stopCollection`), where MapLibre drops nulls: a missing
- * `name` or `wheelchair` reads as null.
+ * `name` or `wheelchair` reads as null, a missing `bypassed` as false.
  *
- * @param {{stop_id: string, name?: string | null, wheelchair?: boolean | null}} stop
+ * @param {{stop_id: string, name?: string | null, wheelchair?: boolean | null, bypassed?: boolean}} stop
  * @returns {{title: string, lines: string[]}}
  */
-export function stopText({ stop_id: id, name = null, wheelchair = null }) {
+export function stopText({ stop_id: id, name = null, wheelchair = null, bypassed }) {
   const idLine = `Stop ${id}`;
-  const lines = name === null ? [] : [idLine];
+  const lines = bypassed ? ["Skipped by a detour now"] : [];
+  if (name !== null) {
+    lines.push(idLine);
+  }
   if (WHEELCHAIR_TEXT.has(wheelchair)) {
     lines.push(WHEELCHAIR_TEXT.get(wheelchair));
   }

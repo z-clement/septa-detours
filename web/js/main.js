@@ -356,7 +356,7 @@ async function main() {
     const detail = loaded.key === state.focus ? loaded.detail : null;
     const color = routesByKey.get(state.focus)?.color ?? null;
     const rejoins = detail === null ? null : rejoinCollection(detail, color, state.now);
-    const stops = detail === null ? null : stopCollection(detail, color);
+    const stops = detail === null ? null : stopCollection(detail, color, state.now);
     showFocus(state.focus === null ? null : { key: state.focus, detail, rejoins, stops });
     if (state.focus !== null) {
       renderRoutePanel(panelElement, {
@@ -520,7 +520,8 @@ async function main() {
         listElement.scrollTop = 0; // "Near you" is at the top
       }
     }
-    // The clock moves only a focused route's timings and rejoin dots: on
+    // The clock moves only a focused route's timings, rejoin dots and
+    // bypassed stops: on
     // the overview a tick leaves this alone (`showInEffect` redraws what
     // the clock changes there).
     if (

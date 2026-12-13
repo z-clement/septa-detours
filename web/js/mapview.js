@@ -86,6 +86,9 @@ const CLOSURE_IMAGE = "closed-stop-mark";
  * "stop discontinued" from "detour". app.css's legend repeats it. */
 const CLOSURE_COLOR = "#3b3f45";
 
+/** The detour marks that are lines: a stop on one takes a click first. */
+const DETOUR_LINE_LAYERS = new Set([SKIPPED_LAYER, PATH_LAYER]);
+
 /** The start points that are stop closures (by their `kind`). */
 const IS_CLOSURE = ["==", ["get", "kind"], "stop_closure"];
 
@@ -115,6 +118,11 @@ const MARKER_ZOOM = 13;
 /** A focused route's stops show from this zoom: below it they'd crowd
  * into a beaded line. */
 const STOP_ZOOM = 14;
+
+/** A stop a detour in effect bypasses: a grey ring, not the route's color,
+ * and half see-through, so it reads as not served. */
+const BYPASSED_STOP_COLOR = "#8a9097";
+const BYPASSED_STOP_OPACITY = 0.55;
 
 /** The basemap's own bold font (OpenFreeMap Positron serves Noto Sans):
  * MapLibre draws text with the style's glyphs only. */
@@ -394,7 +402,10 @@ export function addOverviewLayers(map, site) {
 
   // The focused route's stops (`stopCollection`; empty on the overview):
   // small white dots ringed in the route's color, smaller than a rejoin
-  // ring. Over the skipped fade, under the detour paths and dots.
+  // ring. A stop a detour in effect bypasses is dimmed: ringed in grey,
+  // half see-through. Over the skipped fade, under the detour paths and
+  // dots.
+  const bypassed = ["boolean", ["get", "bypassed"], false];
   map.addLayer({
     id: STOPS_LAYER,
     type: "circle",
@@ -403,8 +414,10 @@ export function addOverviewLayers(map, site) {
     paint: {
       "circle-color": "#ffffff",
       "circle-radius": ["interpolate", ["linear"], ["zoom"], STOP_ZOOM, 3, 17, 5],
-      "circle-stroke-color": routeColor,
+      "circle-stroke-color": ["case", bypassed, BYPASSED_STOP_COLOR, routeColor],
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], STOP_ZOOM, 1.5, 17, 2],
+      "circle-opacity": ["case", bypassed, BYPASSED_STOP_OPACITY, 1],
+      "circle-stroke-opacity": ["case", bypassed, BYPASSED_STOP_OPACITY, 1],
     },
   });
 
@@ -1118,8 +1131,9 @@ function stopContent(properties) {
  * directly (with the first choice's detour, if dots were hit). Several
  * routes get a chooser popup instead of a guess: one button per detour
  * (dots) or per route (lines). A focused route's stop, with no detour
- * mark under the click, opens its own popup instead. Also a pointer
- * cursor over anything clickable.
+ * dot or marker under the click (a skipped stretch or path may be),
+ * opens its own popup instead. Also a pointer cursor over anything
+ * clickable.
  *
  * @param {maplibregl.Map} map
  * @param {object[]} routes routes.json
@@ -1144,10 +1158,11 @@ export function addClickHandler(map, routes, loadDetail, onFocus) {
         PATH_LAYER,
       ],
     });
-    // A stop (focused only) under no detour mark shows its popup: a tap on
-    // it means the stop, not the route line beneath.
-    const [stop] =
-      dots.length > 0 ? [] : map.queryRenderedFeatures(event.point, { layers: [STOPS_LAYER] });
+    // A stop (focused only) shows its popup unless a detour's own dot is
+    // under the click: a tap on it means the stop, not the line beneath,
+    // and a bypassed stop always sits on its detour's skipped stretch.
+    const onDot = dots.some((dot) => !DETOUR_LINE_LAYERS.has(dot.layer.id));
+    const [stop] = onDot ? [] : map.queryRenderedFeatures(event.point, { layers: [STOPS_LAYER] });
     if (stop !== undefined) {
       popup = new maplibregl.Popup({ maxWidth: "260px" })
         .setLngLat(stop.geometry.coordinates)

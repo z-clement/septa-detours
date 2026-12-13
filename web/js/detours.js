@@ -289,13 +289,17 @@ export function rejoinCollection(detail, color, now) {
  *
  * In the order the directions list them (the first listing wins).
  * Feature properties: `key` (the route), `stop_id`, `name`, `wheelchair`
- * (`StopObject`'s), `color` (the route's, or null).
+ * (`StopObject`'s), `color` (the route's, or null), `bypassed`
+ * (`bypassedStops`).
  *
- * @param {object} detail a route detail file (`key`, `directions`)
+ * @param {object} detail a route detail file (`key`, `directions`,
+ *   `detours`)
  * @param {string | null} color the route's color (routes.json)
+ * @param {Date} now
  * @returns {{type: "FeatureCollection", features: object[]}}
  */
-export function stopCollection(detail, color) {
+export function stopCollection(detail, color, now) {
+  const bypassed = bypassedStops(detail, now);
   const seen = new Set();
   const features = [];
   for (const direction of detail.directions) {
@@ -313,11 +317,63 @@ export function stopCollection(detail, color) {
           name: stop.name,
           wheelchair: stop.wheelchair,
           color,
+          bypassed: bypassed.has(stop.stop_id),
         },
       });
     }
   }
   return { type: "FeatureCollection", features };
+}
+
+/**
+ * The `stop_id`s the route's detours in effect take every bus past: each
+ * direction that calls at the stop is bypassed there.
+ *
+ * A detour's `bypassed_stops` are its direction's (`direction_id`). With
+ * no `direction_id` (shapes that disagree), they count only for a stop
+ * one direction alone lists, which must be that one; a stop both
+ * directions share stays served, since which one skips it is unknown.
+ * In effect = `isInEffect`, as for the map's other layers.
+ *
+ * @param {object} detail a route detail file (`directions`, `detours`)
+ * @param {Date} now
+ * @returns {Set<string>}
+ */
+export function bypassedStops(detail, now) {
+  // stop_id -> the directions that list it, and those bypassed there.
+  const listedIn = new Map();
+  for (const { direction_id: id, stops } of detail.directions) {
+    for (const { stop_id: stopId } of stops) {
+      listedIn.set(stopId, (listedIn.get(stopId) ?? new Set()).add(id));
+    }
+  }
+  const bypassedIn = new Map();
+  for (const detour of detail.detours) {
+    if (
+      detour.bypassed_stops == null ||
+      !isInEffect(detour.start, detour.end, now, detour.hours)
+    ) {
+      continue;
+    }
+    for (const stopId of detour.bypassed_stops) {
+      const listed = listedIn.get(stopId);
+      if (listed === undefined) {
+        continue;
+      }
+      const id = detour.direction_id ?? (listed.size === 1 ? [...listed][0] : null);
+      if (id !== null) {
+        bypassedIn.set(stopId, (bypassedIn.get(stopId) ?? new Set()).add(id));
+      }
+    }
+  }
+  const stops = new Set();
+  for (const [stopId, listed] of listedIn) {
+    const skipped = bypassedIn.get(stopId);
+    if (skipped !== undefined && [...listed].every((id) => skipped.has(id))) {
+      stops.add(stopId);
+    }
+  }
+  return stops;
 }
 
 /**

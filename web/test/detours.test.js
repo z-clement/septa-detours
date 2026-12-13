@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
   TIMING_ORDER,
+  bypassedStops,
   detourBounds,
   detourState,
   detourTiming,
@@ -234,7 +235,7 @@ const JOHNSTON = {
   wheelchair: true,
 };
 
-function stopFeature(stop, color) {
+function stopFeature(stop, color, bypassed = false) {
   return {
     type: "Feature",
     geometry: { type: "Point", coordinates: [stop.lon, stop.lat] },
@@ -244,19 +245,29 @@ function stopFeature(stop, color) {
       name: stop.name,
       wheelchair: stop.wheelchair,
       color,
+      bypassed,
     },
   };
 }
 
-test("stopCollection: every stop once, in direction order", () => {
-  const detail = {
-    key: "bus-2",
-    directions: [
-      { direction_id: 0, stops: [FEDERAL_17TH, ELLSWORTH_17TH, JOHNSTON] },
-      { direction_id: 1, stops: [JOHNSTON, ELLSWORTH_16TH] },
-    ],
+// Route 2's two directions; Johnston (its terminal) is in both.
+const ROUTE_2_DIRECTIONS = [
+  { direction_id: 0, stops: [FEDERAL_17TH, ELLSWORTH_17TH, JOHNSTON] },
+  { direction_id: 1, stops: [JOHNSTON, ELLSWORTH_16TH] },
+];
+
+/** A detour in effect at NOW (unless `start`/`end` say otherwise). */
+function bypassing(sourceKey, directionId, stopIds, start = START, end = END) {
+  return {
+    ...detour(sourceKey, start, end),
+    direction_id: directionId,
+    bypassed_stops: stopIds,
   };
-  assert.deepEqual(stopCollection(detail, "#00A1DE"), {
+}
+
+test("stopCollection: every stop once, in direction order", () => {
+  const detail = { key: "bus-2", directions: ROUTE_2_DIRECTIONS, detours: [] };
+  assert.deepEqual(stopCollection(detail, "#00A1DE", NOW), {
     type: "FeatureCollection",
     features: [
       stopFeature(FEDERAL_17TH, "#00A1DE"),
@@ -268,11 +279,80 @@ test("stopCollection: every stop once, in direction order", () => {
 });
 
 test("stopCollection: none, and a null color or name passes through", () => {
-  const empty = { key: "bus-2", directions: [{ direction_id: 0, stops: [] }] };
-  assert.deepEqual(stopCollection(empty, null), { type: "FeatureCollection", features: [] });
+  const empty = { key: "bus-2", directions: [{ direction_id: 0, stops: [] }], detours: [] };
+  assert.deepEqual(stopCollection(empty, null, NOW), {
+    type: "FeatureCollection",
+    features: [],
+  });
   const unnamed = { ...JOHNSTON, name: null };
-  const detail = { key: "bus-2", directions: [{ direction_id: 0, stops: [unnamed] }] };
-  assert.deepEqual(stopCollection(detail, null).features, [stopFeature(unnamed, null)]);
+  const detail = {
+    key: "bus-2",
+    directions: [{ direction_id: 0, stops: [unnamed] }],
+    detours: [],
+  };
+  assert.deepEqual(stopCollection(detail, null, NOW).features, [stopFeature(unnamed, null)]);
+});
+
+test("stopCollection: marks the stops bypassedStops gives", () => {
+  const detail = {
+    key: "bus-2",
+    directions: ROUTE_2_DIRECTIONS,
+    detours: [bypassing("a", 0, ["2674"])],
+  };
+  assert.deepEqual(stopCollection(detail, null, NOW).features, [
+    stopFeature(FEDERAL_17TH, null),
+    stopFeature(ELLSWORTH_17TH, null, true),
+    stopFeature(JOHNSTON, null),
+    stopFeature(ELLSWORTH_16TH, null),
+  ]);
+});
+
+// --- bypassedStops --------------------------------------------------------------
+
+const withDetours = (detours) => ({ key: "bus-2", directions: ROUTE_2_DIRECTIONS, detours });
+
+test("bypassedStops: the stops of detours in effect, every listing direction bypassed", () => {
+  const detail = withDetours([
+    bypassing("sb", 0, ["2678", "2674", "40"]),
+    bypassing("nb", 1, ["3030"]),
+  ]);
+  // Johnston (40) is bypassed southbound only: northbound buses still call.
+  assert.deepEqual(bypassedStops(detail, NOW), new Set(["2678", "2674", "3030"]));
+  const both = withDetours([bypassing("sb", 0, ["40"]), bypassing("nb", 1, ["40"])]);
+  assert.deepEqual(bypassedStops(both, NOW), new Set(["40"]));
+});
+
+test("bypassedStops: detours not in effect bypass nothing", () => {
+  const detail = withDetours([
+    bypassing("upcoming", 0, ["2678"], ...UPCOMING),
+    bypassing("ended", 0, ["2674"], ...ENDED),
+  ]);
+  assert.deepEqual(bypassedStops(detail, NOW), new Set());
+  // A late night outside the detour's hours.
+  const resting = withDetours([
+    { ...bypassing("a", 0, ["2678"]), hours: { days: [2], start: "07:00", end: "16:00" } },
+  ]);
+  assert.deepEqual(bypassedStops(resting, new Date("2026-11-26T04:00:00Z")), new Set());
+  assert.deepEqual(bypassedStops(resting, NOW), new Set(["2678"]));
+});
+
+test("bypassedStops: without a direction, only stops one direction lists", () => {
+  const detail = withDetours([bypassing("mixed", null, ["2674", "40"])]);
+  assert.deepEqual(bypassedStops(detail, NOW), new Set(["2674"]));
+  // Johnston: the other direction's own detour doesn't settle it either.
+  const plus = withDetours([bypassing("mixed", null, ["40"]), bypassing("nb", 1, ["40"])]);
+  assert.deepEqual(bypassedStops(plus, NOW), new Set());
+});
+
+test("bypassedStops: unknown lists, unlisted stops and the wrong direction count for nothing", () => {
+  const detail = withDetours([
+    bypassing("unknown", 0, null),
+    bypassing("missing", 0, undefined),
+    bypassing("elsewhere", 0, ["99999"]),
+    bypassing("elsewhere-mixed", null, ["99999"]),
+    bypassing("wrong-way", 1, ["2674"]),
+  ]);
+  assert.deepEqual(bypassedStops(detail, NOW), new Set());
 });
 
 // --- isInEffect, inEffectKeys -------------------------------------------------

@@ -231,7 +231,10 @@ from a separate file). The basemap is OpenFreeMap's Positron.
   numbered marker per place.
 - A focused route draws its stops from zoom 14, from the route file it
   already fetched (not `stops.geojson`, too big to load up front); a
-  tap on one shows its name, ID and wheelchair access.
+  tap on one shows its name, ID and wheelchair access. A stop is dimmed
+  while detours in effect bypass it in every direction that calls there
+  (`bypassedStops`); a detour without a direction counts only for stops
+  one direction alone lists.
 - Below 700 px wide, the sidebar becomes a bottom sheet you can drag.
   The page can be added to the home screen; it has no offline mode.
 - Your location (to list routes within a mile) stays in the browser.

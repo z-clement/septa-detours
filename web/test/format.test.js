@@ -437,6 +437,22 @@ test("stopText: name, ID and wheelchair access", () => {
   });
 });
 
+test("stopText: a bypassed stop says so first", () => {
+  const stop = { stop_id: "2674", name: "17th St & Ellsworth St", wheelchair: true };
+  assert.deepEqual(stopText({ ...stop, bypassed: true }), {
+    title: "17th St & Ellsworth St",
+    lines: ["Skipped by a detour now", "Stop 2674", "Wheelchair accessible"],
+  });
+  assert.deepEqual(stopText({ ...stop, bypassed: false }).lines, [
+    "Stop 2674",
+    "Wheelchair accessible",
+  ]);
+  assert.deepEqual(stopText({ stop_id: "2674", bypassed: true }), {
+    title: "Stop 2674",
+    lines: ["Skipped by a detour now"],
+  });
+});
+
 test("stopText: what MapLibre dropped (null properties) reads as null", () => {
   assert.deepEqual(stopText({ stop_id: "2674" }), { title: "Stop 2674", lines: [] });
   assert.deepEqual(stopText({ stop_id: "2674", name: null, wheelchair: true }), {
