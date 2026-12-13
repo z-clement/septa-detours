@@ -741,8 +741,10 @@ def starts_collection(
             and a ``start_point``) get a dot.
 
     Returns:
-        One Point per placed detour at its exact start node, in snapshot
-        order, properties ``START_PROPERTIES``.
+        One Point per placed detour, in snapshot order, properties
+        ``START_PROPERTIES``: where its path begins (where the bus leaves
+        the route, when the start is off it or elsewhere), else at its
+        start node.
 
     Raises:
         ValueError: A placed detour's route isn't in ``catalog``.
@@ -755,7 +757,10 @@ def starts_collection(
             continue
         key = _known_route_key(detour, match, colors)
         properties = _detour_properties(key, detour, colors[key])
-        position = [match.start_point.lon, match.start_point.lat]
+        if match.path is not None:
+            position = list(match.path[0])
+        else:
+            position = [match.start_point.lon, match.start_point.lat]
         features.append(point_feature(position, properties))
     return {"type": "FeatureCollection", "features": features}
 

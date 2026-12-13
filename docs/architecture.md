@@ -175,6 +175,11 @@ for a reload.
   (about 1 m). The overview draws a covering set: per route and
   direction, the longest shape plus any other that runs somewhere else,
   cut into non-overlapping pieces, so one street isn't drawn twice.
+- A placed detour's dot (`starts.geojson`) sits where its path begins,
+  where the bus leaves the route, which can be off the alert's named
+  start (a lead-in) or away from it (a path from the turn-off); without
+  a path, at the start. The route file's `start_point` stays the named
+  crossing.
 - A route's stops are the rows of SEPTA's `route_stops.txt` that some
   trip calls at (from `stop_times.txt`): the file also keeps stops no
   trip serves any more. Each direction in a route file lists its stops

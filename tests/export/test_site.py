@@ -1559,6 +1559,22 @@ def test_starts_whole_output(notices) -> None:
     }
 
 
+def test_starts_dot_is_where_the_path_begins(notices) -> None:
+    # Route 23 SB's real points: the alert's start (Germantown & 8th) is
+    # off the route; its path begins where the bus leaves it, at 10th.
+    leaves = (-75.1479851, 39.9905065)
+    start = RoutePoint(node_id=775310093, lon=-75.146156, lat=39.9879692)
+    path = (leaves, (start.lon, start.lat), (-75.1493444, 39.9853975))
+    match = RouteMatch(feed="bus", route_id="2", start_point=start, path=path)
+    detours = [
+        Detour(notice=notices("bus_route_2")[2], match=match),
+        placed_at(notices("bus_route_2")[0], -75.1716, 39.9385),  # no path
+    ]
+    features = starts_collection([ROUTE_2], detours)["features"]
+    positions = [f["geometry"]["coordinates"] for f in features]
+    assert positions == [list(leaves), [-75.1716, 39.9385]]
+
+
 def test_starts_carry_the_kind(notices) -> None:
     # Route 6 #0, "Discontinued Transit Stop, at Ogontz and Roselyn": a
     # stop closure; placed on route 2 here, only the kind matters.
