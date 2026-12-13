@@ -11,6 +11,27 @@ snapshots`).
 
 ## Next
 
+- **Check stops and bypassed stops on the live site.** Published: a
+  focused route draws its stops from zoom 14 (`STOP_ZOOM`,
+  `STOPS_LAYER` in `web/js/mapview.js`; features from `stopCollection`
+  in `web/js/detours.js`), dims those detours in effect bypass
+  (`bypassedStops`), and a tap opens a popup (`stopText` in
+  `web/js/format.js`); a stop takes a click before a skipped stretch or
+  path under it, but not before a start or rejoin dot. Export lists
+  each detour's `bypassed_stops` (`bypassed_stops` in
+  `export/site.py`): its direction's stops within `BYPASS_RADIUS_M`
+  (25 m) of the full skipped stretch and more than `BYPASS_END_M`
+  (30 m) from either end, so corner stops at the start or rejoin are
+  never dimmed (route 31's "Market St & 34th St - FS", 20 m past its
+  start, is one that is probably bypassed). On `2026-12-12T171612Z`,
+  37 detours list stops, 10 list none, 78 have `None` (no skipped
+  stretch). To debug one: `septa-detours export site`, then read the
+  detour's `bypassed_stops` against its direction's `stops` in
+  `web/data/routes/<key>.json`; check the map with the headless-check
+  skill (`#route=bus-2&detour=823bdf3270aa2cfb`, 17th & Cecil B Moore,
+  dims six 17th St stops). Next: look over the live site for wrongly
+  dimmed or missing stops, and turn any into a fixture-driven test in
+  `tests/export/test_site.py` (`bypassed_stops` section).
 - **septa-live reads schema version 11.** The contract is at 12 (each
   detour's `bypassed_stops`). septa-live (`~/Projects/septa-live`,
   `PLAN.md` step 7) reads stops from phldetours.fyi and needs updating
