@@ -319,9 +319,9 @@ class RoutePoint(_Frozen):
 class SkippedStretch(_Frozen):
     """The stretch of regular route a detour skips.
 
-    From where it leaves the route (``start_point``) to where it gets back
-    on (``rejoin_point``), cut from one affected shape
-    (``match/skipped.py``).
+    From where it leaves the route (where ``path`` begins, else
+    ``start_point``) to where it gets back on (``rejoin_point``), cut from
+    one affected shape (``match/skipped.py``).
 
     Attributes:
         shape_id: The shape it was cut from.
@@ -352,9 +352,10 @@ class RouteMatch(_Frozen):
             gets back on them. ``None`` with no issue
             when unknown: best effort, and normal for stop closures and
             layovers.
-        skipped: The route between the start and rejoin points,
-            or ``None`` with no issue (either point unknown, or no
-            affected shape gives a believable stretch).
+        skipped: The route between where the detour leaves it (where
+            ``path`` begins, else ``start_point``) and ``rejoin_point``,
+            or ``None`` with no issue (either end unknown, or no affected
+            shape gives a believable stretch).
         path: Where the detour goes: the message's streets walked from
             ``start_point`` to ``rejoin_point`` (``match/path.py``), in
             travel order. ``None`` with no issue when any step can't be

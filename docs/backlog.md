@@ -94,14 +94,6 @@ snapshots`).
   first turn, off the route, when the start is on the route; and the
   turn onto a one-node last leg. (The first turn is checked when the
   start is off the route and the path has a lead-in.)
-- **The skipped stretch begins at the start, not where the path
-  leaves the route.** When the path gets a lead-in (walked from an
-  off-route start back to the route), the stretch still starts at the
-  start itself, up to ~390 m off the route (route 79). When the path
-  begins at the turn-off instead (the start isn't on the first street
-  turned onto), the stretch starts at the start, up to ~600 m along the
-  route from it (route 5 NB, route 8 EB in `2026-11-27T160311Z`).
-  Option: cut it from the path's first point.
 - **Streets that don't meet in OSM**: a leg whose street never shares a
   node with the next one gets no path (16 notices in the stored
   snapshots). Not looked into one by one. Examples: `S Penn Sq` and

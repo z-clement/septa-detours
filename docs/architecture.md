@@ -104,7 +104,8 @@ the same detour can be followed across snapshots; it isn't an identity
      affected shapes.
   2. **Rejoin point and skipped stretch**: the crossing of the
      message's last two streets, within 30 m of the affected shapes; the
-     stretch of route between start and rejoin is cut from the shape
+     stretch of route from where the bus leaves it (the path's first
+     point, else the start) to the rejoin is cut from the shape
      (shapely, projected to EPSG:2272), and dropped as doubtful when it
      is over 3 times the distance between its ends plus 100 m.
   3. **Detour path**: each street of the message walked (networkx

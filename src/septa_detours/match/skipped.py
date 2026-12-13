@@ -1,7 +1,8 @@
 """The stretch of regular route a detour skips.
 
-Between where the detour leaves the route (``start_point``) and where it
-gets back on (``rejoin_point``), measured along one of its shapes. The map
+Between where the detour leaves the route (where its path begins, else
+``start_point``) and where it gets back on (``rejoin_point``), measured
+along one of its shapes. The map
 draws it differently from the rest of the route ("not served").
 
 Geometry is done in EPSG:2272 (Pennsylvania South, US survey feet), via

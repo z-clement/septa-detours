@@ -166,7 +166,7 @@ def match_notice(notice: DetourNotice, reference: MatchReference) -> Detour:
     path = _path(notice, start_point, turn_off, rejoin_point, feed, shapes, reference)
     if path is not None and rejoin_point is None:
         rejoin_point, rejoin_by = path.rejoin, "walk"
-    skipped = _skipped(feed, shapes, start_point, rejoin_point, reference)
+    skipped = _skipped(feed, shapes, start_point, path, rejoin_point, reference)
     return Detour(
         notice=notice,
         match=RouteMatch(
@@ -231,21 +231,30 @@ def _skipped(
     feed: Feed,
     shapes: Sequence[AffectedShape],
     start: RoutePoint | None,
+    path: DetourPath | None,
     rejoin: RoutePoint | None,
     reference: MatchReference,
 ) -> SkippedStretch | None:
     """The skipped stretch on the first affected shape that gives one.
 
-    Shapes are tried in their (first-appearance) order; branches of one
-    route mostly agree. ``None`` without both points, or when no shape
-    gives one.
+    It begins where the path does, when there's a path: there the bus
+    leaves the route, while the start can be off it (a lead-in) or past
+    where it leaves (a path from the turn-off). Shapes are tried in their
+    (first-appearance) order; branches of one route mostly agree. ``None``
+    without a beginning and a rejoin, or when no shape gives one.
     """
-    if start is None or rejoin is None:
+    if path is not None:
+        leaves = path.line[0]
+    elif start is not None:
+        leaves = (start.lon, start.lat)
+    else:
+        return None
+    if rejoin is None:
         return None
     for shape in shapes:
         line = skipped_stretch(
             reference.shape_lines[(feed, shape.shape_id)],
-            (start.lon, start.lat),
+            leaves,
             (rejoin.lon, rejoin.lat),
         )
         if line is not None:

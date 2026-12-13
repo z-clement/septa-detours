@@ -20,6 +20,7 @@ import polars as pl
 import pytest
 from polars.exceptions import ColumnNotFoundError
 
+from septa_detours.geo import metres_between
 from septa_detours.gtfs.load import SHAPES_SCHEMA
 from septa_detours.match.lookup import StreetLookup
 from septa_detours.match.notice import (
@@ -1301,3 +1302,9 @@ def test_real_lead_in_down_germantown(street_excerpt, real_notice):
     indices = [path.index(node_point(reference, node)) for node in corners]
     assert indices == sorted(indices)
     assert path[-1] == node_point(reference, 109875014)  # Susquehanna & 10th
+    # The bus misses 10th from Germantown down: the stretch begins where the
+    # path leaves the route, not level with the start (~250 m further on).
+    skipped = detour.match.skipped
+    assert skipped is not None
+    assert metres_between(skipped.line[0], path[0]) <= REJOIN_RADIUS_M
+    assert metres_between(skipped.line[-1], path[-1]) < 1
