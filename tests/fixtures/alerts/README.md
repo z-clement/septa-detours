@@ -116,10 +116,14 @@ A PGW job on 4th St in Society Hill.
 
 ### Snapshot `2026-12-12T171612Z`
 
-A PWD job on 17th St north of Ridge.
+A PWD job on 17th St north of Ridge; work on 10th St in North
+Philadelphia.
 
 | Route | # | What makes it ugly | Expected |
 | ----- | - | ------------------ | -------- |
 | `bus_route_2` | 0 | "Mon- Fri 7am-5:00pm" (no space before the dash, one time with minutes) | SB; weekdays 07:00-17:00 |
 | `bus_route_2` | 1 | "Left on Frances" typo for Francis St; the route itself jogs 17th -> Ridge -> Francis -> 17th, so the last two streets' crossing (Ridge & Francis) is on it | SB; a path back to Ridge & Francis |
 | `bus_route_2` | 2 | LE "16th & Sampsom" typo for Sansom | NB |
+| `bus_route_23` | 0 | Stop closure written as a sentence split by commas ("SB Transit Stop at, Germantown & Erie is, Discontinued") | stop closure, SB |
+| `bus_route_23` | 1 | LS (Germantown & 8th) is ~220 m off the route, which leaves Germantown at 10th; LE "On 10th btwn ..." | SB; a path with a lead-in down Germantown; the skipped stretch begins at 10th & Germantown |
+| `bus_route_23` | 2, 3 | LE cut off mid-word ("JFk btwn 15"); "Left on 8thg" typo | SB / NB |

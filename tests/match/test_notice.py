@@ -51,6 +51,7 @@ DIRECTION_NAMES = {
     "7": ("Southbound", "Northbound"),
     "9": ("Southbound", "Northbound"),
     "17": ("Northbound", "Southbound"),
+    "23": ("Southbound", "Northbound"),
     "24": ("Northbound", "Southbound"),
     "27": ("Southbound", "Northbound"),
     "31": ("Eastbound", "Westbound"),
@@ -79,6 +80,7 @@ SHAPES = {
     "7": (("317828",), ("317834",)),
     "9": (("317920",), ("317922",)),
     "17": (("317262",), ("317276",)),
+    "23": (("319716", "319717"), ("319718", "319719")),
     "24": (
         ("317352", "317355", "317353", "317354"),
         ("317356", "317359", "317358", "317357"),
@@ -935,7 +937,7 @@ NOT_NEAR_ROUTE = {
 START_OUTCOMES = {
     "placed": 4,
     "not near route": 4,
-    "not in OSM": 67,
+    "not in OSM": 71,
     "segment": 2,
     "no start place": 11,
 }
@@ -959,7 +961,7 @@ def expected_start(key: tuple[str, int], notice: DetourNotice) -> tuple[str, str
 def test_fixture_sweep(
     alert_fixture_names: list[str], fixture_notices, reference: MatchReference
 ):
-    """All 88 fixture items: route matched; shapes or a pinned reason; the
+    """All 92 fixture items: route matched; shapes or a pinned reason; the
     start point placed, or the issue its pinned outcome predicts.
 
     Shapes must all carry the direction_id whose real name is the notice's
@@ -1000,7 +1002,7 @@ def test_fixture_sweep(
                 SHAPES[detour.match.route_id][direction_id], direction_id
             )
             assert expected == detour.match.shapes
-    assert count == 88
+    assert count == 92
     assert no_shapes == NO_SHAPES
     assert outcomes == START_OUTCOMES
 
@@ -1149,6 +1151,12 @@ REAL_STREETS = {
         "crossing",
         True,
     ),
+    ("germantown10th", f"{DEC12}__bus_route_23.json", 1): (
+        775310093,
+        109875014,
+        "walk",
+        True,
+    ),
 }
 
 
@@ -1274,3 +1282,22 @@ def test_real_rejoin_on_the_routes_own_jog_in_francisville(street_excerpt, real_
     assert path[0] == node_point(reference, 110230590)  # 17th & Cecil B Moore
     assert path[-1] == node_point(reference, 110422007)  # Ridge & Francis
     assert detour.match.skipped is not None
+
+
+def test_real_lead_in_down_germantown(street_excerpt, real_notice):
+    # Route 23 SB leaves Germantown at 10th. The detour stays on Germantown
+    # to 8th (the start, ~220 m off the route), turns down 8th, then west
+    # on Susquehanna back to 10th.
+    reference = street_excerpt("germantown10th")
+    detour = match_notice(real_notice(f"{DEC12}__bus_route_23.json", 1), reference)
+    assert detour.match is not None
+    path = detour.match.path
+    assert path is not None
+    assert path[0] == node_point(reference, 10272842010)  # Germantown, at 10th
+    corners = [
+        775310093,  # Germantown & 8th
+        109874965,  # 8th & Susquehanna
+    ]
+    indices = [path.index(node_point(reference, node)) for node in corners]
+    assert indices == sorted(indices)
+    assert path[-1] == node_point(reference, 109875014)  # Susquehanna & 10th

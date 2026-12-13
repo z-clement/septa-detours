@@ -637,6 +637,7 @@ STOP_CLOSURES = {
     (f"{OLD}__rr_route_mfo.json", 2),
     (f"{OLD}__rr_route_mfo.json", 3),
     (f"{DEC5}__bus_route_17.json", 0),
+    (f"{DEC12}__bus_route_23.json", 0),
 }
 """Every fixture item that's a stop closure (the rest: ``"detour"``; the
 BSO relocation #0-1 among them, decided: unclear draws as a detour)."""
@@ -673,7 +674,7 @@ def test_parse_detour_fixture_summary_is_pinned(
     """A parser change that alters any item's quality shows up here. Adding a
     fixture changes the count on purpose: review its items, then update."""
     notices = parse_all_fixtures(read_alert_fixture, alert_fixture_names)
-    assert len(notices) == 88
+    assert len(notices) == 92
     not_complete = {
         key: (notice.status, notice.issues)
         for key, notice in notices.items()

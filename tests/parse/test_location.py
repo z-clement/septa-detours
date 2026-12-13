@@ -205,6 +205,7 @@ UNPARSED_FIXTURE_LOCATIONS = {
     "JFK btwn 20th & 15th/ Art Museum 16th": "unrecognized",
     "JFK/15th to Market. Market/15th to 5th.": "unrecognized",
     "JFK/17th to 30th & Market 23rd to 19th": "unrecognized",
+    "Market btwn 12th & City Hall/JFk btwn 15": "unrecognized",
     "PNC Center": "unrecognized",
     "Ridge Ave & Ridge Ave": "same street twice",
     "University Ave at The VA Hospital": "unrecognized",
@@ -225,5 +226,5 @@ def test_fixture_locations_sweep(read_alert_fixture, alert_fixture_names) -> Non
             parse_location(raw)
         except ValueError as error:
             unparsed[raw] = str(error).split(" location ")[0].removesuffix(" in")
-    assert len(locations) == 90
+    assert len(locations) == 96
     assert unparsed == UNPARSED_FIXTURE_LOCATIONS

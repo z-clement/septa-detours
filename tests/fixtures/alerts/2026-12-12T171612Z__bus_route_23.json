@@ -1,0 +1,58 @@
+{
+  "route": "23",
+  "route_id": "bus_route_23",
+  "route_name": "23",
+  "sequence": "1023",
+  "mode": "Bus",
+  "isadvisory": "Yes",
+  "isdetour": "Y",
+  "isalert": "N",
+  "issuppend": "N",
+  "iselevator": "N",
+  "issuspended": "N",
+  "isstrike": "N",
+  "ismodifiedservice": "N",
+  "isdelays": "N",
+  "isdiversion": "N",
+  "isdetouralert": "N",
+  "last_updated": "Jun  1 2023  3:16AM",
+  "isSnow": "N",
+  "description": "Center City to Chestnut Hill",
+  "alert": "",
+  "advisory": "<h3 class=\"separated\">Sunday Schedule in Effect for Christmas Day</h3><p><span class=\"TextRun SCXW16597577 BCX0\" lang=\"EN-US\" xml:lang=\"EN-US\" data-contrast=\"auto\"><span class=\"NormalTextRun SCXW16597577 BCX0\">On <a href=\"https://wwww.septa.org/news/christmas/\">Christmas Day</a>, all bus routes&nbsp;</span><span class=\"NormalTextRun SCXW16597577 BCX0\">operate</span><span class=\"NormalTextRun SCXW16597577 BCX0\"> on a Sunday schedule.</span><span class=\"NormalTextRun SCXW16597577 BCX0\"> Routes that do not have Sunday schedules do not&nbsp;</span><span class=\"NormalTextRun ContextualSpellingAndGrammarErrorV2Themed SCXW16597577 BCX0\">operate</span><span class=\"NormalTextRun SCXW16597577 BCX0\">.</span></span><span class=\"EOP Selected SCXW16597577 BCX0\" data-ccp-props=\"{&quot;134233117&quot;:false,&quot;134233118&quot;:false,&quot;201341983&quot;:0,&quot;335551550&quot;:1,&quot;335551620&quot;:1,&quot;335559685&quot;:0,&quot;335559737&quot;:0,&quot;335559738&quot;:0,&quot;335559739&quot;:160,&quot;335559740&quot;:279}\">&nbsp;</span></p>",
+  "detour": [
+    {
+      "location_start": "Germantown & Erie",
+      "location_end": "",
+      "start": "8/31/2026   8:16 PM",
+      "end": "4/30/2027  11:59 PM",
+      "message": "Effective 8/10/26, until 4/30/2027, SB Transit Stop at, Germantown & Erie is, Discontinued due to, Construction. Please, accomodate at, Germantown & Broad transit, stop.",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "Germantown & 8th",
+      "location_end": "On 10th btwn Germantown &  Cumberland",
+      "start": "12/7/2026   8:59 AM",
+      "end": "12/31/2026   4:00 PM",
+      "message": "24/7 until 4pm 12-31-26, SB via Germantown, Right on 8th, Right on Susquehanna, Reg Rt",
+      "reason": "Construction"
+    },
+    {
+      "location_start": "12th & Vine",
+      "location_end": "Market btwn 12th & City Hall/JFk btwn 15",
+      "start": "12/12/2026  11:15 AM",
+      "end": "12/12/2026   3:30 PM",
+      "message": "until 3:30 pm on 12-12-26, SB via 12th, Left on Vine St, Right on 8th, Left on Market, Left on 5th, Take recovery on 5th, between Market & Arch",
+      "reason": "We Are Alll Jacky Demostration"
+    },
+    {
+      "location_start": "5th & Arch",
+      "location_end": "Market btwn 12th & City Hall/JFk btwn 15",
+      "start": "12/12/2026  11:15 AM",
+      "end": "12/12/2026   3:30 PM",
+      "message": "until 3:30 pm on 12-12-26, NB via 5th, Left on Arch, Right on 7th, Left on Callowhill, Left on 8thg, Right on Vine, Right on 11th, Reg Rt",
+      "reason": "We Are Alll Jacky Demostration"
+    }
+  ],
+  "elevator": []
+}

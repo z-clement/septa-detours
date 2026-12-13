@@ -18,7 +18,7 @@ type RoutesFromIds = Callable[[list[tuple[str, str]]], pl.DataFrame]
 BUS_ROUTE_IDS = (
     # Bus routes in the alert fixtures.
     *("2", "6", "7", "9", "24", "31", "32", "44", "49", "55", "61", "64"),
-    *("68", "103", "124", "27", "37", "108", "17", "57", "65"),
+    *("68", "103", "124", "27", "37", "108", "17", "57", "65", "23"),
     # Alias targets, plus routes that sit near them by name.
     *("L1_OWL", "B1_OWL", "L1", "B1", "B2", "B3", "M1", "G1", "D1", "D2"),
     *("T1", "T2", "T3", "T4", "T5", "K", "51"),
@@ -65,6 +65,7 @@ FIXTURE_EXPECTED: dict[str, tuple[str, str] | None] = {
     "2026-12-05T230117Z__bus_route_65.json": ("bus", "65"),
     "2026-12-07T161607Z__bus_route_57.json": ("bus", "57"),
     "2026-12-12T171612Z__bus_route_2.json": ("bus", "2"),
+    "2026-12-12T171612Z__bus_route_23.json": ("bus", "23"),
 }
 
 
