@@ -284,6 +284,43 @@ export function rejoinCollection(detail, color, now) {
 }
 
 /**
+ * The focused route's stops, for the map: each stop once, though a stop
+ * both directions call at is listed in each.
+ *
+ * In the order the directions list them (the first listing wins).
+ * Feature properties: `key` (the route), `stop_id`, `name`, `wheelchair`
+ * (`StopObject`'s), `color` (the route's, or null).
+ *
+ * @param {object} detail a route detail file (`key`, `directions`)
+ * @param {string | null} color the route's color (routes.json)
+ * @returns {{type: "FeatureCollection", features: object[]}}
+ */
+export function stopCollection(detail, color) {
+  const seen = new Set();
+  const features = [];
+  for (const direction of detail.directions) {
+    for (const stop of direction.stops) {
+      if (seen.has(stop.stop_id)) {
+        continue;
+      }
+      seen.add(stop.stop_id);
+      features.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [stop.lon, stop.lat] },
+        properties: {
+          key: detail.key,
+          stop_id: stop.stop_id,
+          name: stop.name,
+          wheelchair: stop.wheelchair,
+          color,
+        },
+      });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+/**
  * The box around some detours' drawn geometry: start and rejoin points,
  * skipped stretches, paths. For the camera: a focused route's detours in
  * effect, or one selected detour.

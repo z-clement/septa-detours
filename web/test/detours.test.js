@@ -17,6 +17,7 @@ import {
   rejoinCollection,
   sameKeys,
   showsClosure,
+  stopCollection,
 } from "../js/detours.js";
 
 // Daily hours are SEPTA's local times whatever the machine's zone. This
@@ -197,6 +198,81 @@ test("rejoinCollection: none, and a null color passes through", () => {
   });
   const detail = { key: "bus-2", detours: [rejoining("a", START, END, [-75.17, 39.93])] };
   assert.equal(rejoinCollection(detail, null, NOW).features[0].properties.color, null);
+});
+
+// --- stopCollection -----------------------------------------------------------
+
+// Route 2's real stops: Ellsworth and Federal on 17th (southbound), Ellsworth
+// on 16th (northbound), and a terminal stop shared by both directions. All
+// four are accessible; two `wheelchair`s are changed to cover each value.
+const ELLSWORTH_17TH = {
+  stop_id: "2674",
+  name: "17th St & Ellsworth St",
+  lon: -75.171859,
+  lat: 39.937575,
+  wheelchair: true,
+};
+const FEDERAL_17TH = {
+  stop_id: "2678",
+  name: "17th St & Federal St",
+  lon: -75.172063,
+  lat: 39.936621,
+  wheelchair: false,
+};
+const ELLSWORTH_16TH = {
+  stop_id: "3030",
+  name: "16th St & Ellsworth St",
+  lon: -75.17016,
+  lat: 39.937197,
+  wheelchair: null,
+};
+const JOHNSTON = {
+  stop_id: "40",
+  name: "20th St & Johnston St",
+  lon: -75.181094,
+  lat: 39.916621,
+  wheelchair: true,
+};
+
+function stopFeature(stop, color) {
+  return {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [stop.lon, stop.lat] },
+    properties: {
+      key: "bus-2",
+      stop_id: stop.stop_id,
+      name: stop.name,
+      wheelchair: stop.wheelchair,
+      color,
+    },
+  };
+}
+
+test("stopCollection: every stop once, in direction order", () => {
+  const detail = {
+    key: "bus-2",
+    directions: [
+      { direction_id: 0, stops: [FEDERAL_17TH, ELLSWORTH_17TH, JOHNSTON] },
+      { direction_id: 1, stops: [JOHNSTON, ELLSWORTH_16TH] },
+    ],
+  };
+  assert.deepEqual(stopCollection(detail, "#00A1DE"), {
+    type: "FeatureCollection",
+    features: [
+      stopFeature(FEDERAL_17TH, "#00A1DE"),
+      stopFeature(ELLSWORTH_17TH, "#00A1DE"),
+      stopFeature(JOHNSTON, "#00A1DE"),
+      stopFeature(ELLSWORTH_16TH, "#00A1DE"),
+    ],
+  });
+});
+
+test("stopCollection: none, and a null color or name passes through", () => {
+  const empty = { key: "bus-2", directions: [{ direction_id: 0, stops: [] }] };
+  assert.deepEqual(stopCollection(empty, null), { type: "FeatureCollection", features: [] });
+  const unnamed = { ...JOHNSTON, name: null };
+  const detail = { key: "bus-2", directions: [{ direction_id: 0, stops: [unnamed] }] };
+  assert.deepEqual(stopCollection(detail, null).features, [stopFeature(unnamed, null)]);
 });
 
 // --- isInEffect, inEffectKeys -------------------------------------------------

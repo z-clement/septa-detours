@@ -31,6 +31,7 @@ import {
   staleNotice,
   statusLine,
   stepText,
+  stopText,
   timingHeading,
   timingSummary,
   unmatchedSummary,
@@ -419,6 +420,31 @@ test("rejoinText: a crossing, a street, or nothing", () => {
   assert.equal(rejoinText({ ...BUS_2_SB, rejoin_streets: [] }), null);
 });
 
+test("stopText: name, ID and wheelchair access", () => {
+  // Route 2's real stop 2674.
+  const stop = { stop_id: "2674", name: "17th St & Ellsworth St", wheelchair: true };
+  assert.deepEqual(stopText(stop), {
+    title: "17th St & Ellsworth St",
+    lines: ["Stop 2674", "Wheelchair accessible"],
+  });
+  assert.deepEqual(stopText({ ...stop, wheelchair: false }), {
+    title: "17th St & Ellsworth St",
+    lines: ["Stop 2674", "Not wheelchair accessible"],
+  });
+  assert.deepEqual(stopText({ ...stop, wheelchair: null }), {
+    title: "17th St & Ellsworth St",
+    lines: ["Stop 2674"],
+  });
+});
+
+test("stopText: what MapLibre dropped (null properties) reads as null", () => {
+  assert.deepEqual(stopText({ stop_id: "2674" }), { title: "Stop 2674", lines: [] });
+  assert.deepEqual(stopText({ stop_id: "2674", name: null, wheelchair: true }), {
+    title: "Stop 2674",
+    lines: ["Wheelchair accessible"],
+  });
+});
+
 test("detourPlaces: the same place at both ends is said once", () => {
   // Route 49's real stop closure.
   const closure = {
@@ -605,6 +631,23 @@ test("legendRows: focused and zoomed in adds the direction arrows", () => {
     legendRows({ focused: true, zoom: 14, detailZoom: 13 })[1].text,
     "Direction of travel",
   );
+});
+
+test("legendRows: focused from stopZoom adds the stops, after the arrows", () => {
+  const view = { focused: true, detailZoom: 13, stopZoom: 14 };
+  assert.deepEqual(kinds(legendRows({ ...view, zoom: 14 })), [
+    "route-focused",
+    "arrows",
+    "stop",
+    "skipped-focused",
+    "path",
+    "start",
+    "rejoin",
+  ]);
+  assert.deepEqual(legendRows({ ...view, zoom: 16 })[2], { kind: "stop", text: "Stop" });
+  assert.ok(!kinds(legendRows({ ...view, zoom: 13.99 })).includes("stop"));
+  // The overview draws no stops.
+  assert.ok(!kinds(legendRows({ ...view, focused: false, zoom: 16 })).includes("stop"));
 });
 
 test("legendRows: the threshold is the one given", () => {

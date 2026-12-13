@@ -317,6 +317,32 @@ export function rejoinText(detour) {
   return `Back on route at ${streets.join(" & ")}`;
 }
 
+/** What a stop's popup says about `wheelchair` (true, false; nothing for null). */
+const WHEELCHAIR_TEXT = new Map([
+  [true, "Wheelchair accessible"],
+  [false, "Not wheelchair accessible"],
+]);
+
+/**
+ * A stop's popup: its name as the title, then its ID and whether it's
+ * wheelchair accessible.
+ *
+ * A stop without a name is titled by its ID. Takes a stop's feature
+ * properties (`stopCollection`), where MapLibre drops nulls: a missing
+ * `name` or `wheelchair` reads as null.
+ *
+ * @param {{stop_id: string, name?: string | null, wheelchair?: boolean | null}} stop
+ * @returns {{title: string, lines: string[]}}
+ */
+export function stopText({ stop_id: id, name = null, wheelchair = null }) {
+  const idLine = `Stop ${id}`;
+  const lines = name === null ? [] : [idLine];
+  if (WHEELCHAIR_TEXT.has(wheelchair)) {
+    lines.push(WHEELCHAIR_TEXT.get(wheelchair));
+  }
+  return { title: name ?? idLine, lines };
+}
+
 /**
  * One line for a detour not matched to a route ("Not on the map").
  *
@@ -474,15 +500,16 @@ export function focusAnnouncement(route, counts) {
  * Overview: the grey detoured routes, then markers below `detailZoom`
  * (route numbers) or, from it, the detour marks (skipped band, path,
  * start dot). Focused: the route in its color, the white fade, path,
- * start and end dots, plus the direction arrows from `detailZoom`. A
+ * start and end dots, plus the direction arrows from `detailZoom` and
+ * the route's stops from `stopZoom` (default: never). A
  * closed stop's mark when the view draws one (`closures`: detours.js's
  * `showsClosure`; on the overview, only from `detailZoom`, as drawn).
  * `kind` names the swatch (app.css's `legend-<kind>`).
  *
- * @param {{focused: boolean, zoom: number, detailZoom: number, closures?: boolean}} view
+ * @param {{focused: boolean, zoom: number, detailZoom: number, stopZoom?: number, closures?: boolean}} view
  * @returns {{kind: string, text: string}[]}
  */
-export function legendRows({ focused, zoom, detailZoom, closures = false }) {
+export function legendRows({ focused, zoom, detailZoom, stopZoom = Infinity, closures = false }) {
   const detailed = zoom >= detailZoom;
   const closure = closures ? [{ kind: "closure", text: "Stop closed" }] : [];
   if (!focused) {
@@ -501,6 +528,7 @@ export function legendRows({ focused, zoom, detailZoom, closures = false }) {
   return [
     { kind: "route-focused", text: "This route" },
     ...(detailed ? [{ kind: "arrows", text: "Direction of travel" }] : []),
+    ...(zoom >= stopZoom ? [{ kind: "stop", text: "Stop" }] : []),
     { kind: "skipped-focused", text: "Skipped by a detour" },
     { kind: "path", text: "Detour path" },
     { kind: "start", text: "Detour starts here" },

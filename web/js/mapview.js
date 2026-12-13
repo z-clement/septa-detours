@@ -3,7 +3,7 @@
 // in index.html).
 
 import { element, routeBadge } from "./dom.js";
-import { choiceText, legendRows, loadErrorText } from "./format.js";
+import { choiceText, legendRows, loadErrorText, stopText } from "./format.js";
 import { clickChoices, detouredKeys, withRouteLabels } from "./routes.js";
 
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -61,7 +61,9 @@ const PATHS_SOURCE = "paths";
 const REJOINS_SOURCE = "rejoins";
 const MARKERS_SOURCE = "markers";
 const FOCUS_SOURCE = "focus";
+const STOPS_SOURCE = "stops";
 const NETWORK_LAYER = "network-lines";
+const STOPS_LAYER = "stop-dots";
 const DETOURED_LAYER = "detoured-lines";
 const FOCUS_LAYER = "focus-lines";
 const FOCUS_ARROWS_LAYER = "focus-arrows";
@@ -109,6 +111,10 @@ function forKind(layer, filter) {
 /** Zoomed out below this, each detour is a route-number marker; from it
  * up, its start dot, skipped stretch and path. */
 const MARKER_ZOOM = 13;
+
+/** A focused route's stops show from this zoom: below it they'd crowd
+ * into a beaded line. */
+const STOP_ZOOM = 14;
 
 /** The basemap's own bold font (OpenFreeMap Positron serves Noto Sans):
  * MapLibre draws text with the style's glyphs only. */
@@ -217,7 +223,7 @@ export function mapLoaded(map, timeoutMs = STYLE_TIMEOUT_MS) {
  * @param {maplibregl.Map} map
  * @param {{routes: object[], network: object, starts: object, skipped: object, paths: object}} site
  * @returns {{
- *   showFocus: (focus: {key: string, detail: object | null, rejoins: object | null} | null) => void,
+ *   showFocus: (focus: {key: string, detail: object | null, rejoins: object | null, stops: object | null} | null) => void,
  *   setInEffect: (keys: Set<string>) => void,
  *   setSavedRoutes: (keys: Set<string> | null) => void,
  *   setMarkers: (markers: object) => void,
@@ -247,6 +253,7 @@ export function addOverviewLayers(map, site) {
     promoteId: "source_key",
   });
   map.addSource(FOCUS_SOURCE, { type: "geojson", data: EMPTY_COLLECTION });
+  map.addSource(STOPS_SOURCE, { type: "geojson", data: EMPTY_COLLECTION });
   // The overview's markers (`routeMarkers`), set by `setMarkers`.
   map.addSource(MARKERS_SOURCE, { type: "geojson", data: EMPTY_COLLECTION });
   map.addSource(REJOINS_SOURCE, {
@@ -382,6 +389,22 @@ export function addOverviewLayers(map, site) {
       "line-opacity": SKIPPED_OVERVIEW_OPACITY,
       "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3, 16, 8],
       "line-offset": offset,
+    },
+  });
+
+  // The focused route's stops (`stopCollection`; empty on the overview):
+  // small white dots ringed in the route's color, smaller than a rejoin
+  // ring. Over the skipped fade, under the detour paths and dots.
+  map.addLayer({
+    id: STOPS_LAYER,
+    type: "circle",
+    source: STOPS_SOURCE,
+    minzoom: STOP_ZOOM,
+    paint: {
+      "circle-color": "#ffffff",
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], STOP_ZOOM, 3, 17, 5],
+      "circle-stroke-color": routeColor,
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], STOP_ZOOM, 1.5, 17, 2],
     },
   });
 
@@ -637,14 +660,15 @@ export function addOverviewLayers(map, site) {
    * Show the overview (`null`) or one focused route.
    *
    * Focused: the network fainter, other routes' lines and detours hidden,
-   * the route's own detours at every zoom, its rejoin dots shown, and no
-   * markers. Its shapes come from `detail`; while that loads (null), its
-   * network lines stay in color so the route doesn't vanish. Detour
-   * layers keep showing only detours in effect. Doesn't move the camera
-   * (`fitDetours`, `fitRoute`).
+   * the route's own detours at every zoom, its rejoin dots and stops
+   * shown, and no markers. Its shapes come from `detail`; while that
+   * loads (null), its network lines stay in color so the route doesn't
+   * vanish. Detour layers keep showing only detours in effect. Doesn't
+   * move the camera (`fitDetours`, `fitRoute`).
    *
-   * @param {{key: string, detail: object | null, rejoins: object | null} | null} focus
-   *   `rejoins`: `rejoinCollection`'s, null while the detail loads
+   * @param {{key: string, detail: object | null, rejoins: object | null, stops: object | null} | null} focus
+   *   `rejoins`: `rejoinCollection`'s, `stops`: `stopCollection`'s; each
+   *   null while the detail loads
    */
   function showFocus(focus) {
     only = focus === null ? null : ["==", ["get", "key"], focus.key];
@@ -687,6 +711,7 @@ export function addOverviewLayers(map, site) {
     }
     map.getSource(FOCUS_SOURCE).setData(detail === null ? EMPTY_COLLECTION : detail.shapes);
     map.getSource(REJOINS_SOURCE).setData(focus?.rejoins ?? EMPTY_COLLECTION);
+    map.getSource(STOPS_SOURCE).setData(focus?.stops ?? EMPTY_COLLECTION);
   }
 
   /**
@@ -965,6 +990,7 @@ export function addLegend(map, { open }) {
       focused: focused !== null,
       zoom: map.getZoom(),
       detailZoom: MARKER_ZOOM,
+      stopZoom: STOP_ZOOM,
       closures,
     };
     rows.replaceChildren(
@@ -979,12 +1005,13 @@ export function addLegend(map, { open }) {
     // The focused route's swatches take its color (app.css).
     legend.style.setProperty("--route-color", focused?.color ?? FALLBACK_COLOR);
   };
-  // Only when the rows can change: crossing the zoom threshold.
-  let detailed = null;
+  // Only when the rows can change: crossing a zoom threshold.
+  let band = null;
   map.on("zoom", () => {
-    const now = map.getZoom() >= MARKER_ZOOM;
-    if (now !== detailed) {
-      detailed = now;
+    const zoom = map.getZoom();
+    const now = [MARKER_ZOOM, STOP_ZOOM].filter((threshold) => zoom >= threshold).length;
+    if (now !== band) {
+      band = now;
       render();
     }
   });
@@ -1064,6 +1091,23 @@ function chooserContent(choices, routesByKey, loadDetail, onPick) {
 }
 
 /**
+ * A stop's popup (`stopText`): its name, then a line each for its ID and
+ * wheelchair access.
+ *
+ * @param {object} properties a stop feature's (`stopCollection`)
+ * @returns {HTMLElement}
+ */
+function stopContent(properties) {
+  const { title, lines } = stopText(properties);
+  const content = element("div", "stop-popup");
+  content.append(
+    element("div", "stop-name", title),
+    ...lines.map((line) => element("div", "stop-detail", line)),
+  );
+  return content;
+}
+
+/**
  * Clicks on the map: focus the route clicked, or offer a chooser.
  *
  * One handler for the whole map instead of one per layer: a start dot
@@ -1073,8 +1117,9 @@ function chooserContent(choices, routesByKey, loadDetail, onPick) {
  * lines). When every choice is on one route, that route is focused
  * directly (with the first choice's detour, if dots were hit). Several
  * routes get a chooser popup instead of a guess: one button per detour
- * (dots) or per route (lines). Also a pointer cursor over anything
- * clickable.
+ * (dots) or per route (lines). A focused route's stop, with no detour
+ * mark under the click, opens its own popup instead. Also a pointer
+ * cursor over anything clickable.
  *
  * @param {maplibregl.Map} map
  * @param {object[]} routes routes.json
@@ -1099,6 +1144,17 @@ export function addClickHandler(map, routes, loadDetail, onFocus) {
         PATH_LAYER,
       ],
     });
+    // A stop (focused only) under no detour mark shows its popup: a tap on
+    // it means the stop, not the route line beneath.
+    const [stop] =
+      dots.length > 0 ? [] : map.queryRenderedFeatures(event.point, { layers: [STOPS_LAYER] });
+    if (stop !== undefined) {
+      popup = new maplibregl.Popup({ maxWidth: "260px" })
+        .setLngLat(stop.geometry.coordinates)
+        .setDOMContent(stopContent(stop.properties))
+        .addTo(map);
+      return;
+    }
     const lines =
       dots.length > 0
         ? []
@@ -1124,6 +1180,7 @@ export function addClickHandler(map, routes, loadDetail, onFocus) {
   for (const layerId of [
     NETWORK_LAYER,
     DETOURED_LAYER,
+    STOPS_LAYER,
     SKIPPED_LAYER,
     PATH_LAYER,
     REJOIN_LAYER,

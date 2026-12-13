@@ -229,6 +229,9 @@ from a separate file). The basemap is OpenFreeMap's Positron.
   hours in Philadelphia time, refreshed every minute. Upcoming and ended
   detours stay in the route's panel. Below zoom 13 each route gets one
   numbered marker per place.
+- A focused route draws its stops from zoom 14, from the route file it
+  already fetched (not `stops.geojson`, too big to load up front); a
+  tap on one shows its name, ID and wheelchair access.
 - Below 700 px wide, the sidebar becomes a bottom sheet you can drag.
   The page can be added to the home screen; it has no offline mode.
 - Your location (to list routes within a mile) stays in the browser.

@@ -818,6 +818,16 @@ body {
 .legend-closure::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
+/* A stop: a small white dot ringed in the route's color (as drawn). */
+.legend-stop {
+  box-sizing: border-box; /* 8 px with its border; + margins = 24 px */
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border: 2px solid var(--route-color);
+  border-radius: 50%;
+  background: #fff;
+}
 /* Back on route: a hollow accent ring (as drawn). */
 .legend-rejoin {
   box-sizing: border-box; /* 10 px with its border; + margins = 24 px */
@@ -1051,4 +1061,19 @@ body {
 .chooser-choice:hover,
 .chooser-choice:focus-visible {
   background: var(--color-hover);
+}
+
+/* A stop's popup (a tap on a focused route's stop): its name, then its
+   ID and wheelchair access in smaller grey lines. */
+.stop-popup {
+  padding-right: 16px; /* clear of the popup's close button */
+  color: var(--color-text);
+  font: var(--text-sm)/1.4 var(--font);
+}
+.stop-name {
+  font-weight: 600;
+}
+.stop-detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }

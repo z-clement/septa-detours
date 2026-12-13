@@ -12,6 +12,7 @@ import {
   rejoinCollection,
   sameKeys,
   showsClosure,
+  stopCollection,
 } from "./detours.js";
 import {
   focusAnnouncement,
@@ -353,11 +354,10 @@ async function main() {
   let loaded = { key: null, detail: null, error: null };
   const renderFocus = (state) => {
     const detail = loaded.key === state.focus ? loaded.detail : null;
-    const rejoins =
-      detail === null
-        ? null
-        : rejoinCollection(detail, routesByKey.get(state.focus)?.color ?? null, state.now);
-    showFocus(state.focus === null ? null : { key: state.focus, detail, rejoins });
+    const color = routesByKey.get(state.focus)?.color ?? null;
+    const rejoins = detail === null ? null : rejoinCollection(detail, color, state.now);
+    const stops = detail === null ? null : stopCollection(detail, color);
+    showFocus(state.focus === null ? null : { key: state.focus, detail, rejoins, stops });
     if (state.focus !== null) {
       renderRoutePanel(panelElement, {
         route: routesByKey.get(state.focus),
