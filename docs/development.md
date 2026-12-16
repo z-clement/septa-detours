@@ -59,17 +59,21 @@ mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
   `data/processed/detours-<stamp>.json` and prints how many detours it
   matched to a route and placed on the map. A few seconds.
 - **`septa-detours export site [detours.json]`**: reads the newest
-  `detours-<stamp>.json` (or the one given) and both GTFS feeds; writes
-  the data contract to `web/data/` (`status.json`, `routes.json`,
-  `network.geojson`, `starts.geojson`, `skipped.geojson`,
-  `paths.geojson`, `stops.geojson`, and `routes/<feed>-<route_id>.json`
-  per route; the
-  types are in `src/septa_detours/export/contract.py`). Files are
-  replaced in place; route files of routes gone from GTFS, and other
-  `*.json` and `*.geojson` files directly in `web/data/` (an older
-  contract's), are deleted. About 5 s, and from about 750 MB of RAM
-  (more with more cores, since it prepares route shapes in threads and
-  scans `stop_times.txt` with Polars' streaming engine).
+  `detours-<stamp>.json` (or the one given), both GTFS feeds, and the
+  saved releases in `data/raw/gtfs/`; writes the data contract to
+  `web/data/` (`status.json`, `routes.json`, `network.geojson`,
+  `starts.geojson`, `skipped.geojson`, `paths.geojson`, `stops.geojson`,
+  `routes/<feed>-<route_id>.json` per route, and
+  `timetable/<key>/<YYYY-MM-DD>.json` per bus-feed route and service
+  date, yesterday to tomorrow in New York; the types are in
+  `src/septa_detours/export/contract.py`). Files are replaced in place;
+  route files of routes gone from GTFS, timetables of other dates, and
+  other `*.json` and `*.geojson` files directly in `web/data/` (an older
+  contract's), are deleted. A release whose timetables can't be read
+  prints a `::warning::` line and leaves its dates without any. About 5 s
+  plus about 1 s per timetable date, and from about 750 MB of RAM (more
+  with more cores, since it prepares route shapes in threads and scans
+  `stop_times.txt` with Polars' streaming engine).
 - **`python -m http.server -d web`**: serves the map at
   http://localhost:8000, reading what `export site` wrote.
 

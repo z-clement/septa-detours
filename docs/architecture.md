@@ -166,7 +166,7 @@ totals, unmatched detours), `routes.json` (the route catalog), the
 overview files `network.geojson`, `starts.geojson`, `skipped.geojson` and
 `paths.geojson`, every served stop in `stops.geojson`, and one
 `routes/<feed>-<route_id>.json` per route, fetched when the page focuses
-that route. `export/contract.py` types
+that route, and the timetables (below). `export/contract.py` types
 every file; a change bumps `SCHEMA_VERSION` there and in
 `web/js/data.js`, and a page that reads a version it doesn't know asks
 for a reload.
@@ -193,6 +193,23 @@ for a reload.
   or rejoin corner, which side of the crossing it's on decides whether
   the bus still serves it, and the ends are OSM nodes a few metres off
   the shape (the distances are `export/site.py`'s `BYPASS_*`).
+- Scheduled stop times, for other clients (the page doesn't read them):
+  `timetable/<key>/<date>.json` per bus-feed route and service date,
+  yesterday, today and tomorrow in New York (`clock.timetable_dates`),
+  and `status.json`'s `timetables` names each date's `feed_version`.
+  Each date comes from the saved release in effect on it, so around a
+  changeover adjacent dates come from different releases: SEPTA
+  publishes a release days before it starts, keeps most `trip_id`s and
+  changes some stops, so the newest release would put times at the wrong
+  stops for the days before its start. A date that release doesn't
+  cover (its `feed_info` range and calendar) gets no files and a `null`
+  version, never a neighbouring release's. Times are converted to POSIX
+  seconds once, here, by GTFS's rule (from noon minus 12 hours on the
+  service date), which keeps times past midnight and on clock-change
+  days right. A release that can't be read, or whose stop times name
+  stops it doesn't list, leaves its dates `null` with a warning, and the
+  detours still publish. Each date is read on its own, about 900,000
+  stop times on a weekday, to keep memory down.
 - Files are overwritten in place, each atomically; a page loading during
   an export may rarely mix two exports, which the next export fixes.
 - Whether a detour is in effect is decided by the page, at the time

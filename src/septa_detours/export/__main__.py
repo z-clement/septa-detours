@@ -7,10 +7,13 @@ Usage (from the repo root)::
 
 What each reads and writes: ``docs/development.md``.
 
-Output: one ``wrote ...`` summary line on stdout.
+Output: one ``wrote ...`` summary line on stdout. ``site`` also prints a
+``::warning::<message>`` line on stderr for each saved GTFS release whose
+timetables can't be read (GitHub Actions shows these as annotations).
 
 Exit codes:
-    0: files written.
+    0: files written (a release with unreadable timetables still exits
+       0: its dates have none, and the detours are published).
     1: nothing written: a missing file (GTFS, detours, the page's data), a
        ``deploy`` folder that isn't empty, or data that can't be exported
        (invalid detours, or detours that disagree with GTFS). ``error: ...``
@@ -24,6 +27,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+from septa_detours.clock import SEPTA_ZONE, timetable_dates
 from septa_detours.export.deploy import build_site
 from septa_detours.export.site import (
     direction_stops,
@@ -40,6 +44,7 @@ from septa_detours.export.site import (
     status,
     stops_collection,
 )
+from septa_detours.export.timetable import export_timetables
 from septa_detours.export.write import write_site
 from septa_detours.gtfs.load import (
     ALL_FEEDS,
@@ -57,6 +62,7 @@ from septa_detours.gtfs.shapes import shape_coordinates
 from septa_detours.model import Detour, read_detours
 from septa_detours.paths import (
     PROCESSED_DIR,
+    RAW_GTFS_DIR,
     WEB_DATA_DIR,
     WEB_DIR,
     detours_snapshot,
@@ -65,6 +71,8 @@ from septa_detours.paths import (
 )
 
 MATCH_COMMAND = "uv run septa-detours match"
+
+GITHUB_WARNING = "::warning::"
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -116,6 +124,7 @@ def export_site(
     detours_file: Path,
     root: Path = WEB_DATA_DIR,
     now: datetime | None = None,
+    raw_gtfs: Path = RAW_GTFS_DIR,
 ) -> str:
     """Write the whole data contract for a detours file; return a summary.
 
@@ -123,12 +132,17 @@ def export_site(
     loading), then both feeds. Every catalog route gets a detail file,
     even with no shapes or detours, so the page never asks for a missing
     one. A feed without ``feed_info.txt`` gets a ``null`` version.
+    Timetables (``timetable.export_timetables``) come from the saved
+    releases, for the ``clock.timetable_dates`` around ``now``'s date in
+    New York, and are written before the rest, so ``status.json``, written
+    last, describes them.
 
     Args:
         detours_file: A ``match`` output.
         root: Where the page's data goes.
         now: The export time (``generated_at``); default: the current
             time.
+        raw_gtfs: Where ``ingest gtfs`` saves releases.
 
     Raises:
         FileNotFoundError: ``detours_file`` or a required GTFS file is
@@ -154,12 +168,10 @@ def export_site(
             key = route_key(detour.match.feed, detour.match.route_id)
             by_route.setdefault(key, []).append(detour)
 
+    snapshot = _snapshot_name(detours, detours_file)
     starts = starts_collection(catalog, detours)
     skipped = skipped_collection(catalog, detours, shapes)
     files: dict[str, object] = {
-        "status.json": status(
-            detours, _snapshot_name(detours, detours_file), _feed_versions(), now
-        ),
         "routes.json": catalog,
         "network.geojson": network_collection(catalog, shapes),
         "starts.geojson": starts,
@@ -172,14 +184,24 @@ def export_site(
         files[f"routes/{key}.json"] = route_detail(
             entry, directions.get(key, []), shapes.get(key, []), by_route.get(key, [])
         )
+    days = timetable_dates(now.astimezone(SEPTA_ZONE).date())
+    timetables = export_timetables(days, raw_gtfs, root)
+    for warning in timetables.warnings:
+        print(f"{GITHUB_WARNING}{warning}", file=sys.stderr)
+    files["status.json"] = status(
+        detours, snapshot, _feed_versions(), now, timetables.versions
+    )
     written = write_site(files, root)
 
     size_mb = sum(path.stat().st_size for path in written) / 1_000_000
+    timetable_mb = sum(path.stat().st_size for path in timetables.written) / 1e6
+    dated = sum(version is not None for version in timetables.versions.values())
     return (
         f"wrote {len(written)} files to {root} ({size_mb:.1f} MB: "
         f"{len(catalog)} routes ({len(shapes)} with shapes), "
         f"{len(starts['features'])} start points from {len(detours)} detours "
-        f"in {detours_file.name})"
+        f"in {detours_file.name}), and {len(timetables.written)} timetable files "
+        f"({timetable_mb:.1f} MB) for {dated} of {len(days)} dates"
     )
 
 

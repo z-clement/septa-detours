@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import polars as pl
@@ -1944,6 +1944,13 @@ def test_stops_reject_a_route_not_in_the_catalog() -> None:
 SNAPSHOT = "2026-11-25T121123Z.json"
 VERSIONS: dict[Feed, str | None] = {"bus": "v202611220", "rail": None}
 GENERATED_AT = datetime(2026, 11, 25, 12, 2, 11, 987654, tzinfo=PHILLY)
+# Around v202611220's start; out of order, so the sort shows. 11-23 had no
+# timetable.
+TIMETABLES: dict[date, str | None] = {
+    date(2026, 11, 22): "v202611220",
+    date(2026, 11, 21): "v202611010",
+    date(2026, 11, 23): None,
+}
 
 
 def test_status_whole_output(notices) -> None:
@@ -1955,7 +1962,7 @@ def test_status_whole_output(notices) -> None:
         with_shapes(route_2[1], [("317310", 0)]),  # matched, not placed
         Detour(notice=unmatched[1], match=None),
     ]
-    assert status(detours, SNAPSHOT, VERSIONS, GENERATED_AT) == {
+    assert status(detours, SNAPSHOT, VERSIONS, GENERATED_AT, TIMETABLES) == {
         "schema_version": 12,
         "generated_at": "2026-11-25T17:02:11Z",
         "snapshot": "2026-11-25T121123Z.json",
@@ -1963,11 +1970,19 @@ def test_status_whole_output(notices) -> None:
         "gtfs": {"bus": "v202611220", "rail": None},
         "detours": {"total": 4, "matched": 2, "placed": 1},
         "unmatched": [detour_object(detours[1]), detour_object(detours[3])],
+        "timetables": {
+            "2026-11-21": "v202611010",
+            "2026-11-22": "v202611220",
+            "2026-11-23": None,
+        },
     }
+    assert list(
+        status(detours, SNAPSHOT, VERSIONS, GENERATED_AT, TIMETABLES)["timetables"]
+    ) == ["2026-11-21", "2026-11-22", "2026-11-23"]
 
 
 def test_status_no_detours() -> None:
-    result = status([], SNAPSHOT, VERSIONS, GENERATED_AT)
+    result = status([], SNAPSHOT, VERSIONS, GENERATED_AT, TIMETABLES)
     assert (result["detours"], result["unmatched"]) == (
         {"total": 0, "matched": 0, "placed": 0},
         [],
@@ -1988,20 +2003,20 @@ def test_status_no_detours() -> None:
     ],
 )
 def test_status_hand_named_snapshot_has_no_fetch_time(snapshot: str) -> None:
-    result = status([], snapshot, VERSIONS, GENERATED_AT)
+    result = status([], snapshot, VERSIONS, GENERATED_AT, TIMETABLES)
     assert (result["snapshot"], result["snapshot_fetched_at"]) == (snapshot, None)
 
 
 def test_status_does_not_share_versions() -> None:
     versions: dict[Feed, str | None] = {"bus": "v1", "rail": "v2"}
-    result = status([], SNAPSHOT, versions, GENERATED_AT)
+    result = status([], SNAPSHOT, versions, GENERATED_AT, TIMETABLES)
     versions["bus"] = "v9"
     assert result["gtfs"] == {"bus": "v1", "rail": "v2"}
 
 
 def test_status_rejects_a_naive_generated_at() -> None:
     with pytest.raises(ValueError, match="generated_at must have a time zone"):
-        status([], SNAPSHOT, VERSIONS, datetime(2026, 11, 25, 17, 2, 11))  # noqa: DTZ001
+        status([], SNAPSHOT, VERSIONS, datetime(2026, 11, 25, 17, 2, 11), TIMETABLES)  # noqa: DTZ001
 
 
 # --- rejoin_streets ----------------------------------------------------------------

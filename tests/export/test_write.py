@@ -202,3 +202,84 @@ def test_write_site_failed_write_keeps_stale_files(tmp_path: Path, monkeypatch) 
     assert (routes / "bus-9.json").read_text() == "old"
     assert (tmp_path / "bus-9.geojson").read_text() == "old"
     assert not (tmp_path / "status.json").exists()
+
+
+def test_write_site_leaves_the_timetable_folder_alone(tmp_path: Path) -> None:
+    old = tmp_path / "timetable" / "bus-21" / "2026-12-16.json"
+    old.parent.mkdir(parents=True)
+    old.write_text("[]")
+    write_site(SITE, tmp_path)
+    assert old.read_text() == "[]"
+
+
+# --- timetable files --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "ok"),
+    [
+        ("timetable/bus-21/2026-12-16.json", True),
+        ("timetable/bus-L1/2027-01-01.json", True),
+        ("timetable/bus-21/2026-02-30.json", False),  # not a real date
+        ("timetable/bus-21/2026-12-16.geojson", False),
+        ("timetable/bus-21/2026-12-16", False),
+        ("timetable/bus-21/20261216.json", False),
+        ("timetable/bus-21/2026-12-1.json", False),
+        ("timetable/bus-2 1/2026-12-16.json", False),
+        ("timetable/tram-21/2026-12-16.json", False),
+        ("timetable/../2026-12-16.json", False),
+        ("timetable/bus-21/x/2026-12-16.json", False),
+        ("routes/bus-21/2026-12-16.json", False),
+        ("timetable/2026-12-16.json", False),
+    ],
+)
+def test_is_timetable_file(name: str, ok: bool) -> None:
+    assert write.is_timetable_file(name) is ok
+
+
+def test_write_timetables_writes_bytes_as_given(tmp_path: Path) -> None:
+    files = {
+        "timetable/bus-21/2026-12-16.json": b"[1]\n",
+        "timetable/bus-L1/2026-12-17.json": b"[]\n",
+    }
+    written = write.write_timetables(files, tmp_path)
+    assert written == [tmp_path / name for name in files]
+    assert files_under(tmp_path) == files
+
+
+def test_write_timetables_bad_name_writes_nothing(tmp_path: Path) -> None:
+    files = {
+        "timetable/bus-21/2026-12-16.json": b"[]\n",
+        "timetable/bus-21/../../status.json": b"{}\n",
+    }
+    with pytest.raises(ValueError, match="not timetable files"):
+        write.write_timetables(files, tmp_path)
+    assert files_under(tmp_path) == {}
+
+
+def test_delete_stale_timetables(tmp_path: Path) -> None:
+    for name in [
+        "timetable/bus-21/2026-12-15.json",
+        "timetable/bus-21/2026-12-16.json",
+        "timetable/bus-9/2026-12-15.json",
+        "timetable/bus-9/notes.txt",
+        "timetable/bus-44/2026-12-15.json",
+        "timetable/readme.md",
+        "timetable/not a key/2026-12-15.json",
+    ]:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("x")
+    write.delete_stale_timetables(tmp_path, {"timetable/bus-21/2026-12-16.json"})
+    assert sorted(files_under(tmp_path)) == [
+        "timetable/bus-21/2026-12-16.json",
+        "timetable/bus-9/notes.txt",
+        "timetable/not a key/2026-12-15.json",
+        "timetable/readme.md",
+    ]
+    # bus-44 lost its only file, so its folder goes too.
+    assert not (tmp_path / "timetable" / "bus-44").exists()
+
+
+def test_delete_stale_timetables_without_a_folder(tmp_path: Path) -> None:
+    write.delete_stale_timetables(tmp_path, set())
+    assert files_under(tmp_path) == {}

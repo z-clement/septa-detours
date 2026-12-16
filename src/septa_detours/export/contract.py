@@ -12,6 +12,10 @@ Layout::
     paths.geojson           FeatureCollection (PATH_PROPERTIES)
     stops.geojson           FeatureCollection (STOP_PROPERTIES)
     routes/<key>.json       RouteDetail
+    timetable/<key>/<YYYY-MM-DD>.json
+                            list[TimetableTrip]: one route's trips on one
+                            service date (bus feed routes only; dates in
+                            Status.timetables)
 
 Each export overwrites these in place (no history), one file at a time;
 a page loading mid-export may rarely mix old and new files.
@@ -153,6 +157,46 @@ class Status(TypedDict):
     detours: StatusCounts
     unmatched: list[DetourObject]
     """Detours whose route isn't in GTFS, listed so none silently vanish."""
+    timetables: dict[str, str | None]
+    """Each service date timetables are published for (``"2026-12-16"``;
+    yesterday, today and tomorrow in New York, in order) -> the bus feed
+    ``feed_version`` its files come from, or ``None``: no timetable that
+    date (no saved release covers it, or it couldn't be read), and no
+    files. A date's release is the one in effect on it, so adjacent dates
+    can differ around a changeover. A route with no trips that date has no
+    file even when the date has a version."""
+
+
+type StopTimeRow = tuple[
+    str | None, int | None, int | None, int | None, int | None, int | None, int | None
+]
+"""One stop time, as GTFS ``stop_times.txt`` has it: ``[stop_id,
+stop_sequence, arrival, departure, pickup_type, drop_off_type,
+timepoint]``. ``arrival`` and ``departure`` are POSIX seconds (UTC),
+converted with GTFS's rule (from noon minus 12 hours, New York time, on
+the service date), so times past midnight and on clock-change days are
+right; ``null`` when GTFS gives none or it can't be read. The three codes
+are GTFS's: ``pickup_type`` 1 means no pickup (don't show a departure),
+``drop_off_type`` 1 no drop-off; ``timepoint`` 1 exact, 0 approximate. An
+empty code is written as GTFS defines it (0, 0, 1); an illegal one is
+``null``, as is a ``stop_sequence`` that isn't a non-negative integer."""
+
+
+class TimetableTrip(TypedDict):
+    """One scheduled trip in a ``timetable/<key>/<date>.json`` file.
+
+    A file lists its trips by first departure (trips without one last),
+    then ``trip_id``; each trip's ``stop_times`` by ``stop_sequence``.
+    """
+
+    trip_id: str
+    direction_id: int | None
+    trip_headsign: str | None
+    service_date: str
+    """``YYYY-MM-DD``, the file's date."""
+    feed_version: str
+    """The release it comes from, as in ``Status.timetables``."""
+    stop_times: list[StopTimeRow]
 
 
 type DetourWindow = tuple[str | None, str | None, HoursObject | None]

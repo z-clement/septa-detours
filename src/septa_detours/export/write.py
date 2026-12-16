@@ -1,17 +1,24 @@
 """Write the data contract to ``web/data/`` (``export/contract.py``).
 
-What goes in each file is decided in ``site.py``; this module only
+What goes in each file is decided in ``site.py`` and ``timetable.py``; this module only
 decides where and how it's written: compact UTF-8 JSON, replaced
 atomically. ``web/data/`` is pipeline output, gitignored.
 """
 
 import json
+import re
 from collections.abc import Collection, Mapping
+from datetime import date
 from pathlib import Path
 
 from septa_detours.export.site import is_route_key
 from septa_detours.io import write_bytes_atomic
 from septa_detours.paths import WEB_DATA_DIR
+
+TIMETABLE_DIR = "timetable"
+"""Holds ``<route key>/<YYYY-MM-DD>.json`` (``write_timetables``)."""
+
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 SITE_FILES = frozenset(
     {
@@ -36,7 +43,7 @@ def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[P
     1. Check every path: only ``SITE_FILES`` and ``routes/<key>.json``
        (so nothing can land outside ``root``). Nothing is written if any
        is wrong.
-    2. Encode every file in memory (``_encode_json``), so a NaN anywhere
+    2. Encode every file in memory (``encode_json``), so a NaN anywhere
        fails before any file changes.
     3. Write each atomically: route files, then the rest, ``status.json``
        last (the page reads it first, so it should describe a finished
@@ -65,7 +72,7 @@ def write_site(files: Mapping[str, object], root: Path = WEB_DATA_DIR) -> list[P
     bad = sorted(name for name in files if not _is_site_file(name))
     if bad:
         raise ValueError(f"not data contract files: {bad}")
-    encoded = {name: _encode_json(value) for name, value in files.items()}
+    encoded = {name: encode_json(value) for name, value in files.items()}
     order = sorted(
         encoded, key=lambda name: (name == "status.json", name in SITE_FILES)
     )
@@ -96,6 +103,69 @@ def _delete_stale(root: Path, written: Collection[str]) -> None:
                 path.unlink()
 
 
+def write_timetables(
+    files: Mapping[str, bytes], root: Path = WEB_DATA_DIR
+) -> list[Path]:
+    """Write encoded ``timetable/<key>/<YYYY-MM-DD>.json`` files under ``root``.
+
+    The values are ``encode_json``'s: a day's files are encoded as they are
+    built, so only their bytes are held. Each file is replaced atomically;
+    nothing is deleted (``delete_stale_timetables``).
+
+    Returns:
+        The paths written, in ``files`` order.
+
+    Raises:
+        ValueError: A path isn't a timetable file's (nothing is written).
+        OSError: A file can't be written.
+    """
+    bad = sorted(name for name in files if not is_timetable_file(name))
+    if bad:
+        raise ValueError(f"not timetable files: {bad}")
+    written = []
+    for name, content in files.items():
+        path = root / name
+        write_bytes_atomic(content, path)
+        written.append(path)
+    return written
+
+
+def delete_stale_timetables(root: Path, written: Collection[str]) -> None:
+    """Delete timetable files not in ``written``, then emptied route folders.
+
+    ``written`` holds paths relative to ``root``, as ``write_timetables``
+    takes them. Only names ``is_timetable_file`` accepts are deleted, so
+    a wrong ``root`` can't lose much.
+    """
+    timetable_dir = root / TIMETABLE_DIR
+    if not timetable_dir.is_dir():
+        return
+    for route_dir in timetable_dir.iterdir():
+        if not (route_dir.is_dir() and is_route_key(route_dir.name)):
+            continue
+        for path in route_dir.iterdir():
+            name = f"{TIMETABLE_DIR}/{route_dir.name}/{path.name}"
+            if path.is_file() and is_timetable_file(name) and name not in written:
+                path.unlink()
+        if not any(route_dir.iterdir()):
+            route_dir.rmdir()
+
+
+def is_timetable_file(name: str) -> bool:
+    """Whether ``name`` is ``timetable/<route key>/<YYYY-MM-DD>.json``."""
+    parts = name.split("/")
+    if len(parts) != 3 or parts[0] != TIMETABLE_DIR or not is_route_key(parts[1]):
+        return False
+    stem = parts[2].removesuffix(".json")
+    if stem == parts[2] or _ISO_DATE.fullmatch(stem) is None:
+        return False
+    try:
+        date.fromisoformat(stem)
+    except ValueError:
+        return False
+    return True
+
+
 def _is_site_file(name: str) -> bool:
     """Whether ``name`` is a contract file's path relative to the data dir."""
     if name in SITE_FILES:
@@ -109,7 +179,7 @@ def _is_route_file(name: str) -> bool:
     return name.endswith(".json") and is_route_key(name.removesuffix(".json"))
 
 
-def _encode_json(value: object) -> bytes:
+def encode_json(value: object) -> bytes:
     """Compact UTF-8 JSON plus a newline.
 
     - ``allow_nan=False``: NaN and Infinity aren't JSON, and the browser's

@@ -6,9 +6,11 @@ The rail feed has no ``feed_info.txt`` (its version must come out null).
 Detours are real route 2 notices matched onto the fake route 21.
 """
 
+import io
 import json
 import subprocess
 import sys
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -182,7 +184,8 @@ def test_export_site_writes_every_file_and_summarizes(detours) -> None:
     ]
     assert summary == (
         "wrote 10 files to web/data (0.0 MB: 3 routes (2 with shapes), "
-        f"1 start points from 3 detours in detours-{STAMP}.json)"
+        f"1 start points from 3 detours in detours-{STAMP}.json), "
+        "and 0 timetable files (0.0 MB) for 0 of 3 dates"
     )
 
 
@@ -198,10 +201,75 @@ def test_export_site_status(detours) -> None:
         "snapshot_fetched_at": "2026-11-25T02:53:44Z",
         "gtfs": {"bus": "v202611220", "rail": None},
         "detours": {"total": 3, "matched": 2, "placed": 1},
+        # No release saved: no timetables. NOW is 09:00 in New York.
+        "timetables": {"2026-11-24": None, "2026-11-25": None, "2026-11-26": None},
     }
     assert [d["source_key"] for d in result["unmatched"]] == [
         detours[1].notice.source_key
     ]
+
+
+def save_release(path: Path) -> None:
+    """A release whose bus feed runs route 21's trips t1 and t2 on weekdays."""
+    stop_times = BUS["stop_times.txt"].replace(
+        "drop_off_type\n", "drop_off_type,timepoint\n"
+    )
+    stop_times = stop_times.replace(",0,0\n", ",0,0,1\n")
+    bus = {
+        **BUS,
+        "stop_times.txt": stop_times,
+        "calendar.txt": (
+            "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,"
+            "start_date,end_date\nwk,1,1,1,1,1,0,0,20261122,20270220\n"
+        ),
+        "calendar_dates.txt": "service_id,date,exception_type\n",
+    }
+    outer = io.BytesIO()
+    with zipfile.ZipFile(outer, "w") as release:
+        for feed, files in (("bus", bus), ("rail", RAIL)):
+            inner = io.BytesIO()
+            with zipfile.ZipFile(inner, "w") as feed_zip:
+                for name, text in files.items():
+                    feed_zip.writestr(name, text)
+            release.writestr(f"google_{feed}.zip", inner.getvalue())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(outer.getvalue())
+
+
+@pytest.mark.usefixtures("site_gtfs")
+def test_export_site_timetables(detours) -> None:
+    # Tuesday to Thursday (Thanksgiving: no exception in this calendar).
+    save_release(Path("data/raw/gtfs/gtfs_public-v202611220.zip"))
+    write_detours(detours)
+    summary = export_site(DETOURS_FILE, now=NOW)
+    assert summary.endswith("and 3 timetable files (0.0 MB) for 3 of 3 dates")
+    assert read("status.json")["timetables"] == {
+        "2026-11-24": "v202611220",
+        "2026-11-25": "v202611220",
+        "2026-11-26": "v202611220",
+    }
+    assert [trip["trip_id"] for trip in read("timetable/bus-21/2026-11-25.json")] == [
+        "t1",
+        "t2",
+    ]
+    nine = int(datetime(2026, 11, 25, 14, tzinfo=UTC).timestamp())  # 09:00 EST
+    assert read("timetable/bus-21/2026-11-25.json")[1]["stop_times"] == [
+        ["30001", 1, nine, nine, 0, 0, 1]
+    ]
+
+
+@pytest.mark.usefixtures("site_gtfs")
+def test_export_site_warns_about_an_unreadable_release(detours, capsys) -> None:
+    release = Path("data/raw/gtfs/gtfs_public-v202611220.zip")
+    release.parent.mkdir(parents=True)
+    release.write_bytes(b"<html>not a zip</html>")
+    write_detours(detours)
+    export_site(DETOURS_FILE, now=NOW)
+    assert capsys.readouterr().err == (
+        "::warning::timetables from gtfs_public-v202611220.zip: "
+        "File is not a zip file\n"
+    )
+    assert set(read("status.json")["timetables"].values()) == {None}
 
 
 @pytest.mark.usefixtures("site_gtfs")

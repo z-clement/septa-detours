@@ -7,7 +7,7 @@ import math
 import re
 from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from itertools import pairwise
 from typing import Final, NamedTuple
 
@@ -920,6 +920,7 @@ def status(
     snapshot: str,
     gtfs_versions: Mapping[Feed, str | None],
     generated_at: datetime,
+    timetables: Mapping[date, str | None],
 ) -> Status:
     """Build ``status.json``: provenance, totals, and unmatched detours.
 
@@ -932,13 +933,16 @@ def status(
             ``2026-11-25T121123Z.json``.
         gtfs_versions: Each feed's ``feed_version`` (``None`` if unknown).
         generated_at: When the export ran.
+        timetables: Each published service date's bus ``feed_version``
+            (``None``: no timetable that date).
 
     Returns:
         ``generated_at`` as ISO 8601 UTC with ``Z``. ``snapshot_fetched_at``
         read from an ``ingest``-style name, else ``None`` (a hand-named
         snapshot, or one that isn't a real date). ``detours`` counts all,
         matched and placed; ``unmatched`` holds each unmatched detour's
-        ``detour_object``, in snapshot order.
+        ``detour_object``, in snapshot order. ``timetables`` keys are ISO
+        dates, in date order.
 
     Raises:
         ValueError: ``generated_at`` has no time zone.
@@ -960,6 +964,9 @@ def status(
         "unmatched": [
             detour_object(detour) for detour in detours if detour.match is None
         ],
+        "timetables": {
+            day.isoformat(): version for day, version in sorted(timetables.items())
+        },
     }
 
 
