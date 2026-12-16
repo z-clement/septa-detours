@@ -18,7 +18,12 @@ import pytest
 
 from septa_detours.gtfs import __main__ as gtfs_main
 from septa_detours.gtfs.load import load_feed_info
-from septa_detours.gtfs.unpack import find_gtfs_zip, release_in_effect, unpack_gtfs
+from septa_detours.gtfs.unpack import (
+    extract_tables,
+    find_gtfs_zip,
+    release_in_effect,
+    unpack_gtfs,
+)
 
 FEED_INFO = (
     "feed_publisher_name,feed_publisher_url,feed_lang,"
@@ -88,6 +93,22 @@ def tree(root: Path) -> dict[str, bytes]:
 @pytest.fixture
 def release(tmp_path: Path) -> Path:
     return write_release(tmp_path / "raw" / "gtfs_public-v202611220.zip")
+
+
+def test_extract_tables_takes_only_the_feeds_and_tables_asked(
+    release: Path, tmp_path: Path
+) -> None:
+    # fare_media is in the zip but not asked for; calendar is asked for
+    # but not in the zip.
+    root = tmp_path / "timetable"
+    extracted = extract_tables(
+        release, ["bus"], root, ["stop_times", "feed_info", "calendar"]
+    )
+    assert extracted == ["bus/feed_info.txt", "bus/stop_times.txt"]
+    assert tree(root) == {
+        "bus/feed_info.txt": BUS["feed_info.txt"],
+        "bus/stop_times.txt": BUS["stop_times.txt"],
+    }
 
 
 def test_unpacks_each_feed_into_its_directory(release: Path, tmp_path: Path) -> None:

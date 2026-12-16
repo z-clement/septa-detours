@@ -17,15 +17,14 @@ import io
 import shutil
 import tempfile
 import zipfile
+from collections.abc import Collection, Sequence
 from datetime import date
 from pathlib import Path
 
-from septa_detours.gtfs.load import ALL_FEEDS, TABLE_SCHEMAS
+from septa_detours.gtfs.load import ALL_FEEDS, TABLE_SCHEMAS, Feed
 from septa_detours.paths import GTFS_DIR, RAW_GTFS_DIR, gtfs_release_order
 
 INGEST_COMMAND = "uv run septa-detours ingest gtfs"
-
-_READ_TABLES = frozenset(f"{table}.txt" for table in TABLE_SCHEMAS)
 
 
 def release_in_effect(day: date, raw_root: Path = RAW_GTFS_DIR) -> Path | None:
@@ -85,7 +84,7 @@ def unpack_gtfs(release_zip: Path, root: Path = GTFS_DIR) -> list[str]:
     root.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{root.name}-new-", dir=root.parent))
     try:
-        tables = _extract_feeds(release_zip, staging)
+        tables = extract_tables(release_zip, ALL_FEEDS, staging)
         _swap_in(staging, root)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
@@ -93,34 +92,53 @@ def unpack_gtfs(release_zip: Path, root: Path = GTFS_DIR) -> list[str]:
     return tables
 
 
-def _extract_feeds(release_zip: Path, staging: Path) -> list[str]:
-    """Extract every feed's read tables into ``staging/<feed>/``."""
-    tables = []
+def extract_tables(
+    release_zip: Path,
+    feeds: Sequence[Feed],
+    root: Path,
+    tables: Collection[str] = TABLE_SCHEMAS.keys(),
+) -> list[str]:
+    """Extract ``feeds``' ``tables`` from a release into ``root/<feed>/``.
+
+    Return them as ``<feed>/<name>.txt``, feeds in the order given, names
+    sorted. Tables a feed lacks are skipped (its loader raises
+    ``FileNotFoundError`` later). Only those exact names are written: the
+    zip comes from the internet.
+
+    Raises:
+        ValueError: A feed's inner zip is missing or holds none of
+            ``tables``.
+        zipfile.BadZipFile: ``release_zip`` (or an inner zip) isn't a zip.
+        OSError: ``release_zip`` can't be read, or ``root`` can't be
+            written (including a ``root/<feed>`` that already exists).
+    """
+    wanted = frozenset(f"{table}.txt" for table in tables)
+    extracted = []
     with zipfile.ZipFile(release_zip) as outer:
         inner_names = set(outer.namelist())
-        for feed in ALL_FEEDS:
+        for feed in feeds:
             inner_name = f"google_{feed}.zip"
             if inner_name not in inner_names:
                 msg = f"{release_zip.name} has no {inner_name}"
                 raise ValueError(msg)
             inner_bytes = io.BytesIO(outer.read(inner_name))
             with zipfile.ZipFile(inner_bytes) as inner:
-                names = sorted(_READ_TABLES.intersection(inner.namelist()))
+                names = sorted(wanted.intersection(inner.namelist()))
                 if not names:
                     msg = (
                         f"{release_zip.name}: {inner_name} has none of the tables read"
                     )
                     raise ValueError(msg)
-                feed_dir = staging / feed
-                feed_dir.mkdir()
+                feed_dir = root / feed
+                feed_dir.mkdir(parents=True)
                 for name in names:
                     with (
                         inner.open(name) as source,
                         (feed_dir / name).open("wb") as out,
                     ):
                         shutil.copyfileobj(source, out)
-                tables.extend(f"{feed}/{name}" for name in names)
-    return tables
+                extracted.extend(f"{feed}/{name}" for name in names)
+    return extracted
 
 
 def _swap_in(staging: Path, root: Path) -> None:
