@@ -23,8 +23,9 @@ rebuilding.
   in effect on New York's date to `data/raw/gtfs/gtfs_public-<tag>.zip`,
   unless it's already saved there. Set `GITHUB_TOKEN` to lift GitHub's
   limit of 60 API requests an hour.
-- **`septa-detours gtfs unpack [release_zip]`**: reads the newest saved
-  release (or the one given); replaces `data/gtfs/{bus,rail}/` with the
+- **`septa-detours gtfs unpack [release_zip]`**: reads the saved release
+  in effect on New York's date (or the one given), so one saved ahead of
+  its start waits; replaces `data/gtfs/{bus,rail}/` with the
   tables the loaders read (`TABLE_SCHEMAS` in `gtfs/load.py`, the bus
   feed's 133 MB `stop_times.txt` among them); the rest stay in the zip.
 - **`septa-detours gtfs check`**: reads each feed's `feed_info.txt`;

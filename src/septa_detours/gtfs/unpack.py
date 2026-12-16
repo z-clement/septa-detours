@@ -17,6 +17,7 @@ import io
 import shutil
 import tempfile
 import zipfile
+from datetime import date
 from pathlib import Path
 
 from septa_detours.gtfs.load import ALL_FEEDS, TABLE_SCHEMAS
@@ -27,26 +28,40 @@ INGEST_COMMAND = "uv run septa-detours ingest gtfs"
 _READ_TABLES = frozenset(f"{table}.txt" for table in TABLE_SCHEMAS)
 
 
-def find_latest_gtfs_zip(raw_root: Path = RAW_GTFS_DIR) -> Path:
-    """The saved release with the newest ``(start date, revision)``.
+def release_in_effect(day: date, raw_root: Path = RAW_GTFS_DIR) -> Path | None:
+    """The saved release in effect on ``day``, or ``None``.
 
-    Ordered by ``paths.gtfs_release_order``. Other files (``*.zip.tmp``
-    leftovers, anything else) are ignored.
-
-    Raises:
-        FileNotFoundError: ``raw_root`` is missing or holds no release;
-            the message names the ingest command.
+    As ``ingest.gtfs.pick_release`` chooses: of the releases whose start
+    date (in the tag) is on or before ``day``, the newest ``(start date,
+    revision)`` (``paths.gtfs_release_order``). A release saved ahead of
+    its start is skipped. Other files (``*.zip.tmp`` leftovers, anything
+    else) are ignored.
     """
+    stamp = day.strftime("%Y%m%d")
     releases = []
     if raw_root.is_dir():
         for path in raw_root.iterdir():
             order = gtfs_release_order(path.name)
-            if order is not None:
+            if order is not None and order[0] <= stamp:
                 releases.append((order, path))
-    if not releases:
-        msg = f"no GTFS release in {raw_root}; fetch one with: {INGEST_COMMAND}"
+    return max(releases)[1] if releases else None
+
+
+def find_gtfs_zip(day: date, raw_root: Path = RAW_GTFS_DIR) -> Path:
+    """``release_in_effect`` on ``day``, which must exist.
+
+    Raises:
+        FileNotFoundError: No saved release is in effect on ``day``; the
+            message names the ingest command.
+    """
+    release = release_in_effect(day, raw_root)
+    if release is None:
+        msg = (
+            f"no GTFS release in effect on {day.isoformat()} in {raw_root}; "
+            f"fetch one with: {INGEST_COMMAND}"
+        )
         raise FileNotFoundError(msg)
-    return max(releases)[1]
+    return release
 
 
 def unpack_gtfs(release_zip: Path, root: Path = GTFS_DIR) -> list[str]:

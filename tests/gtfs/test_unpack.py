@@ -11,13 +11,14 @@ import io
 import re
 import zipfile
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from septa_detours.gtfs import __main__ as gtfs_main
 from septa_detours.gtfs.load import load_feed_info
-from septa_detours.gtfs.unpack import find_latest_gtfs_zip, unpack_gtfs
+from septa_detours.gtfs.unpack import find_gtfs_zip, release_in_effect, unpack_gtfs
 
 FEED_INFO = (
     "feed_publisher_name,feed_publisher_url,feed_lang,"
@@ -244,18 +245,44 @@ def test_finds_the_newest_release_by_date_then_revision(tmp_path: Path) -> None:
         "gtfs_public-v202611229.zip",
         "gtfs_public-v2026112210.zip",  # revision 10 beats 9
         "gtfs_public-v202611220.zip",
-        "gtfs_public-v202612060.zip.tmp",  # an interrupted download
+        "gtfs_public-v202611290.zip.tmp",  # an interrupted download
         "gtfs_public-latest.zip",
         "gtfs.zip",
     ]:
         (tmp_path / name).write_bytes(b"")
-    assert find_latest_gtfs_zip(tmp_path) == tmp_path / "gtfs_public-v2026112210.zip"
+    day = date(2026, 12, 16)
+    assert release_in_effect(day, tmp_path) == tmp_path / "gtfs_public-v2026112210.zip"
 
 
 def test_a_later_date_beats_any_revision(tmp_path: Path) -> None:
     for name in ["gtfs_public-v2026110199.zip", "gtfs_public-v202611220.zip"]:
         (tmp_path / name).write_bytes(b"")
-    assert find_latest_gtfs_zip(tmp_path) == tmp_path / "gtfs_public-v202611220.zip"
+    day = date(2026, 12, 16)
+    assert release_in_effect(day, tmp_path) == tmp_path / "gtfs_public-v202611220.zip"
+
+
+@pytest.mark.parametrize(
+    ("day", "tag"),
+    [
+        (date(2026, 11, 21), "v202611010"),
+        (date(2026, 11, 22), "v202611220"),  # the start day counts
+        (date(2026, 12, 19), "v202611220"),
+        (date(2026, 12, 20), "v202612200"),
+    ],
+)
+def test_a_release_saved_ahead_of_its_start_waits(
+    tmp_path: Path, day: date, tag: str
+) -> None:
+    for name in ["v202611010", "v202611220", "v202612200"]:
+        (tmp_path / f"gtfs_public-{name}.zip").write_bytes(b"")
+    assert release_in_effect(day, tmp_path) == tmp_path / f"gtfs_public-{tag}.zip"
+
+
+def test_none_in_effect_before_the_first(tmp_path: Path) -> None:
+    (tmp_path / "gtfs_public-v202611220.zip").write_bytes(b"")
+    assert release_in_effect(date(2026, 11, 21), tmp_path) is None
+    with pytest.raises(FileNotFoundError, match="in effect on 2026-11-21"):
+        find_gtfs_zip(date(2026, 11, 21), tmp_path)
 
 
 @pytest.mark.parametrize("make_dir", [True, False])
@@ -268,10 +295,10 @@ def test_no_release_names_the_ingest_command(tmp_path: Path, make_dir: bool) -> 
         FileNotFoundError,
         match=re.escape("fetch one with: uv run septa-detours ingest gtfs"),
     ):
-        find_latest_gtfs_zip(raw)
+        find_gtfs_zip(date(2026, 12, 16), raw)
 
 
-def test_main_unpacks_the_newest_saved_release(
+def test_main_unpacks_the_release_in_effect_today(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -281,6 +308,11 @@ def test_main_unpacks_the_newest_saved_release(
         rail={"trips.txt": b"old\r\n"},
     )
     write_release(tmp_path / "data" / "raw" / "gtfs" / "gtfs_public-v202611220.zip")
+    write_release(
+        tmp_path / "data" / "raw" / "gtfs" / "gtfs_public-v202612200.zip",
+        rail={"trips.txt": b"not yet\r\n"},
+    )
+    monkeypatch.setattr(gtfs_main, "septa_today", lambda: date(2026, 12, 16))
     monkeypatch.chdir(tmp_path)
     assert gtfs_main.main(["unpack"]) == 0
     assert capsys.readouterr().out == (
@@ -308,7 +340,11 @@ def test_main_unpacks_a_given_release(
 @pytest.mark.parametrize(
     ("setup", "error"),
     [
-        ("none", "error: no GTFS release in data/raw/gtfs; fetch one with: "),
+        (
+            "none",
+            "error: no GTFS release in effect on 2026-12-16 in data/raw/gtfs; "
+            "fetch one with: ",
+        ),
         ("no-rail", "error: gtfs_public-v202611220.zip has no google_rail.zip\n"),
         ("corrupt", "error: File is not a zip file\n"),
     ],
@@ -320,6 +356,7 @@ def test_main_errors_exit_one(
     setup: str,
     error: str,
 ) -> None:
+    monkeypatch.setattr(gtfs_main, "septa_today", lambda: date(2026, 12, 16))
     path = tmp_path / "data" / "raw" / "gtfs" / "gtfs_public-v202611220.zip"
     if setup == "no-rail":
         write_release(path, rail=None)

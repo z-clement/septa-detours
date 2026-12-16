@@ -15,7 +15,8 @@ Exit codes:
     0: ``check`` always, warnings included: an old feed must never stop
        the hosted job (a missing feed fails ``match`` soon after).
        ``unpack``: ``data/gtfs/`` was replaced.
-    1: ``unpack``: no saved release, or it isn't a valid release zip;
+    1: ``unpack``: no saved release in effect today (New York's date), or
+       it isn't a valid release zip;
        ``data/gtfs/`` is left as it was.
     2: bad command-line arguments.
 """
@@ -30,7 +31,7 @@ from pathlib import Path
 from septa_detours.clock import septa_today
 from septa_detours.gtfs.expiry import WARN_WITHIN_DAYS, end_date_warning
 from septa_detours.gtfs.load import ALL_FEEDS, load_feed_info
-from septa_detours.gtfs.unpack import find_latest_gtfs_zip, unpack_gtfs
+from septa_detours.gtfs.unpack import find_gtfs_zip, unpack_gtfs
 from septa_detours.paths import GTFS_DIR
 
 GITHUB_WARNING = "::warning::"
@@ -83,7 +84,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "release_zip",
         nargs="?",
         type=Path,
-        help="gtfs_public-<tag>.zip (default: the newest in data/raw/gtfs/)",
+        help=(
+            "gtfs_public-<tag>.zip (default: the one in data/raw/gtfs/ in effect today)"
+        ),
     )
     return parser
 
@@ -101,7 +104,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     if args.command == "unpack":
         try:
-            release_zip = args.release_zip or find_latest_gtfs_zip()
+            release_zip = args.release_zip or find_gtfs_zip(septa_today())
             tables = unpack_gtfs(release_zip)
         except (FileNotFoundError, ValueError, zipfile.BadZipFile) as exc:
             print(f"error: {exc}", file=sys.stderr)
