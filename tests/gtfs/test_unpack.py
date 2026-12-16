@@ -24,17 +24,22 @@ FEED_INFO = (
     "feed_start_date,feed_end_date,feed_version\r\n"
     "SEPTA,https://septa.org/,en,20261122,20270220,{version}\r\n"
 )
+FARE_MEDIA = (
+    b"fare_media_id,fare_media_name,fare_media_type\r\n"
+    b"contactless,Contactless Payment,3\r\n"
+)
+"""A real table no loader reads."""
 BUS = {
     "routes.txt": b"route_id,route_short_name\r\n21,21\r\nL1,L1\r\n",
     "stops.txt": b"stop_id,stop_name\r\n1,Broad St & Washington Av\r\n",
     "feed_info.txt": FEED_INFO.format(version="v202611220").encode(),
     "stop_times.txt": b"trip_id,arrival_time,stop_id\r\n1,05:00:00,1\r\n",
-    "calendar_dates.txt": b"service_id,date,exception_type\r\n1,20261225,2\r\n",
+    "fare_media.txt": FARE_MEDIA,
 }
 RAIL = {
     "trips.txt": b"route_id,trip_id,shape_id\r\nAIR,101,001005\r\n",
     "feed_info.txt": FEED_INFO.format(version="v202611150").encode(),
-    "calendar_dates.txt": b"service_id,date,exception_type\r\n1,20261225,2\r\n",
+    "fare_media.txt": FARE_MEDIA,
 }
 TABLES = [
     "bus/feed_info.txt",
@@ -163,7 +168,7 @@ def test_only_flat_table_names_are_written(tmp_path: Path, unsafe: str) -> None:
         ),
         (
             BUS,
-            {"calendar_dates.txt": RAIL["calendar_dates.txt"]},
+            {"fare_media.txt": FARE_MEDIA},
             "gtfs_public-v202611220.zip: google_rail.zip has none of the tables read",
         ),
     ],

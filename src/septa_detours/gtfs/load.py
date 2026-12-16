@@ -109,6 +109,29 @@ FEED_INFO_SCHEMA = pl.Schema(
         "feed": pl.String,
     }
 )
+CALENDAR_SCHEMA = pl.Schema(
+    {
+        "service_id": pl.String,
+        "monday": pl.Int8,
+        "tuesday": pl.Int8,
+        "wednesday": pl.Int8,
+        "thursday": pl.Int8,
+        "friday": pl.Int8,
+        "saturday": pl.Int8,
+        "sunday": pl.Int8,
+        "start_date": pl.String,
+        "end_date": pl.String,
+        "feed": pl.String,
+    }
+)
+CALENDAR_DATES_SCHEMA = pl.Schema(
+    {
+        "service_id": pl.String,
+        "date": pl.String,
+        "exception_type": pl.Int8,
+        "feed": pl.String,
+    }
+)
 
 TABLE_SCHEMAS: Mapping[str, pl.Schema] = {
     "routes": ROUTES_SCHEMA,
@@ -119,6 +142,8 @@ TABLE_SCHEMAS: Mapping[str, pl.Schema] = {
     "stop_times": STOP_TIMES_SCHEMA,
     "shapes": SHAPES_SCHEMA,
     "feed_info": FEED_INFO_SCHEMA,
+    "calendar": CALENDAR_SCHEMA,
+    "calendar_dates": CALENDAR_DATES_SCHEMA,
 }
 """Every table a loader reads (name without ``.txt``), with its schema.
 
@@ -346,3 +371,29 @@ def load_feed_info(
     ``FileNotFoundError``, and the caller decides what that means.
     """
     return _load(feeds, "feed_info", root)
+
+
+def load_calendar(
+    feeds: Sequence[Feed] = ALL_FEEDS,
+    root: Path = GTFS_DIR,
+) -> pl.DataFrame:
+    """Load ``calendar`` for the given feeds: each service's weekly pattern.
+
+    Columns and dtypes: ``CALENDAR_SCHEMA``; the dates stay ``YYYYMMDD``
+    strings (``service.running_services`` reads them). A feed without the
+    file raises ``FileNotFoundError``.
+    """
+    return _load(feeds, "calendar", root)
+
+
+def load_calendar_dates(
+    feeds: Sequence[Feed] = ALL_FEEDS,
+    root: Path = GTFS_DIR,
+) -> pl.DataFrame:
+    """Load ``calendar_dates`` for the given feeds: services added or removed.
+
+    Columns and dtypes: ``CALENDAR_DATES_SCHEMA``; ``date`` stays a
+    ``YYYYMMDD`` string. A feed without the file raises
+    ``FileNotFoundError``.
+    """
+    return _load(feeds, "calendar_dates", root)
