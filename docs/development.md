@@ -19,10 +19,11 @@ already has, so it's cheap to run again; the street cache rarely needs
 rebuilding.
 
 - **`septa-detours ingest gtfs`**: reads GitHub's release list for
-  [septadev/GTFS](https://github.com/septadev/GTFS); writes the release
-  in effect on New York's date to `data/raw/gtfs/gtfs_public-<tag>.zip`,
-  unless it's already saved there. Set `GITHUB_TOKEN` to lift GitHub's
-  limit of 60 API requests an hour.
+  [septadev/GTFS](https://github.com/septadev/GTFS); writes each release
+  in effect yesterday, today or tomorrow (New York's dates; two around a
+  changeover) to `data/raw/gtfs/gtfs_public-<tag>.zip`, unless it's
+  already saved there, and prints one line per release. Set
+  `GITHUB_TOKEN` to lift GitHub's limit of 60 API requests an hour.
 - **`septa-detours gtfs unpack [release_zip]`**: reads the saved release
   in effect on New York's date (or the one given), so one saved ahead of
   its start waits; replaces `data/gtfs/{bus,rail}/` with the

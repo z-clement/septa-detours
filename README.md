@@ -79,7 +79,7 @@ Run every command from the repo root (default paths are relative to it):
 uv sync
 
 # Reference data (occasionally)
-uv run septa-detours ingest gtfs     # SEPTA's GTFS release in effect
+uv run septa-detours ingest gtfs     # SEPTA's GTFS releases in effect
 uv run septa-detours gtfs unpack     # -> data/gtfs/
 mkdir -p data/processed && curl -fL -o data/processed/streets.parquet \
   https://github.com/z-clement/septa-detours/releases/download/reference/streets.parquet

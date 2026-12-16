@@ -38,3 +38,11 @@ def test_septa_today_is_new_yorks_date(
 def test_parse_reads_alert_times_in_the_same_zone() -> None:
     assert times.SEPTA_ZONE is clock.SEPTA_ZONE
     assert str(clock.SEPTA_ZONE) == "America/New_York"
+
+
+def test_timetable_dates_cross_a_year() -> None:
+    assert clock.timetable_dates(date(2027, 1, 1)) == (
+        date(2026, 12, 31),
+        date(2027, 1, 1),
+        date(2027, 1, 2),
+    )

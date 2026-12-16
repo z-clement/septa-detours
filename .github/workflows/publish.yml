@@ -46,9 +46,10 @@ jobs:
       - name: Install (Python from .python-version, locked dependencies)
         run: uv sync --locked --no-dev
 
-      # GTFS: SEPTA's release in effect, cached between runs. The newest
-      # cache is restored by prefix; `ingest gtfs` downloads only when the
-      # release in effect isn't the cached one.
+      # GTFS: SEPTA's releases in effect yesterday, today and tomorrow (two
+      # around a changeover), cached between runs. The newest cache is
+      # restored by prefix; `ingest gtfs` downloads only a release that
+      # isn't cached, and `gtfs unpack` takes the one in effect today.
       - name: Restore GTFS cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -63,17 +64,22 @@ jobs:
         run: |
           if out=$(uv run septa-detours ingest gtfs); then
             echo "$out"
-            zip=$(echo "$out" | cut -d' ' -f2)
-            if [[ $out == wrote* ]]; then
-              # Keep only the release in effect in the cache.
-              find data/raw/gtfs -name 'gtfs_public-*.zip' ! -path "$zip" -delete
-              echo "save_key=gtfs-$(basename "$zip" .zip)" >> "$GITHUB_OUTPUT"
+            # One "wrote|have <zip> (...)" line per release.
+            mapfile -t zips < <(echo "$out" | cut -d' ' -f2)
+            if grep -q '^wrote' <<< "$out"; then
+              # Keep only these releases in the cache.
+              for zip in data/raw/gtfs/gtfs_public-*.zip; do
+                if ! printf '%s\n' "${zips[@]}" | grep -qxF "$zip"; then
+                  rm "$zip"
+                fi
+              done
+              tags=$(printf '%s\n' "${zips[@]}" | sed 's/.*gtfs_public-\(.*\)\.zip/\1/' | paste -sd- -)
+              echo "save_key=gtfs-$tags" >> "$GITHUB_OUTPUT"
             fi
-            uv run septa-detours gtfs unpack "$zip"
           else
-            echo "::warning::Couldn't check SEPTA's GTFS releases; using the cached one"
-            uv run septa-detours gtfs unpack
+            echo "::warning::Couldn't check SEPTA's GTFS releases; using the cached ones"
           fi
+          uv run septa-detours gtfs unpack
           uv run septa-detours gtfs check
 
       - name: Save GTFS cache (new release only)

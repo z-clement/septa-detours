@@ -15,11 +15,12 @@ that verifies the domain on the account. The old
 
 - **`publish`** (`.github/workflows/publish.yml`), every 15 minutes and
   on "Run workflow":
-  1. GTFS: restore the newest cached SEPTA release, `ingest gtfs` (a
-     download only when the release in effect isn't the cached one),
-     `gtfs unpack`, `gtfs check` (a `::warning::` within 14 days of a
-     feed's end). If GitHub's release list can't be read, it warns and
-     uses the cached release.
+  1. GTFS: restore the newest cache of SEPTA releases, `ingest gtfs` (a
+     download only for a release in effect yesterday, today or tomorrow
+     that isn't cached; the cache keeps just those), `gtfs unpack` (the
+     one in effect today), `gtfs check` (a `::warning::` within 14 days
+     of a feed's end). If GitHub's release list can't be read, it warns
+     and uses the cached releases.
   2. `streets.parquet` from this repo's `reference` release.
   3. `ingest` -> `match` -> `export site` -> `export deploy _site` ->
      Pages.

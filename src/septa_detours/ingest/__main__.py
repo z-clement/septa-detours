@@ -3,7 +3,7 @@
 Usage (from the repo root)::
 
     uv run septa-detours ingest [alerts]          # an alerts snapshot
-    uv run septa-detours ingest gtfs              # SEPTA's GTFS release in effect
+    uv run septa-detours ingest gtfs              # SEPTA's GTFS releases in effect
     uv run septa-detours ingest osm               # Geofabrik's OSM extracts
     uv run septa-detours ingest store <snapshot>  # hosted job only: pushes
 
@@ -11,7 +11,8 @@ What each reads and writes: ``docs/development.md``.
 
 Output: ``wrote <path>`` on stdout for each file written (``osm``:
 ``wrote``/``have <path>``, ``have`` for an extract already saved;
-``gtfs``: ``wrote``/``have <path> (<tag>, in effect since <date>)``; ``store``:
+``gtfs``: ``wrote``/``have <path> (<tag>, in effect from <date>)``, one
+line per release, oldest first; ``store``:
 ``stored <name> on snapshots (<id>)`` or ``unchanged: ...``); progress
 (``fetching ...``; for ``osm``, ``<region>: <MB> of <MB> MB, <rate> MB/s``
 every 50 MB) and errors on stderr.
@@ -35,7 +36,7 @@ from pathlib import Path
 
 import httpx
 
-from septa_detours.clock import septa_today
+from septa_detours.clock import septa_today, timetable_dates
 from septa_detours.ingest.alerts import save_alerts_snapshot
 from septa_detours.ingest.client import make_client
 from septa_detours.ingest.gtfs import fetch_gtfs
@@ -66,7 +67,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help=(
             "alerts: one SEPTA alerts API snapshot (default); "
             "osm: Geofabrik OSM extracts for every region SEPTA serves; "
-            "gtfs: SEPTA's GTFS release in effect today; "
+            "gtfs: SEPTA's GTFS releases in effect yesterday, today and tomorrow; "
             f"store: push a snapshot to the {STORE_BRANCH} branch if it changed "
             "(hosted job only)"
         ),
@@ -104,18 +105,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _fetch_gtfs() -> int:
-    """Save the GTFS release in effect; exit code 0 or 1."""
+    """Save the GTFS releases in effect on the timetable dates; exit code 0 or 1."""
     token = os.environ.get("GITHUB_TOKEN") or None
+    days = timetable_dates(septa_today())
     try:
         with make_client() as client:
-            release, path, downloaded = fetch_gtfs(client, septa_today(), token=token)
+            saved = fetch_gtfs(client, days, token=token)
     except _FETCH_ERRORS as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    verb = "wrote" if downloaded else "have"
-    since = release.service_start.isoformat()
-    print(f"{verb} {path} ({release.tag}, in effect since {since})")
+    for release, path, downloaded in saved:
+        verb = "wrote" if downloaded else "have"
+        since = release.service_start.isoformat()
+        print(f"{verb} {path} ({release.tag}, in effect from {since})")
     return 0
 
 

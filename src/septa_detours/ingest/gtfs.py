@@ -6,7 +6,9 @@ e.g. ``v202611220``), one asset ``gtfs_public.zip``, which holds
 ``google_bus.zip`` and ``google_rail.zip``. Releases appear 2-6 days
 *before* their start date (``v202611220`` on 2026-11-18), and revisions
 sometimes after it, so GitHub's "latest" release isn't the feed in
-effect. :func:`pick_release` chooses the one that is.
+effect. :func:`pick_release` chooses the one that is on a date;
+:func:`fetch_gtfs` saves one for each date timetables are published for
+(``clock.timetable_dates``), so around a changeover two.
 
 Reading the release list is about *what* to download, not interpreting
 data: the zip itself is saved untouched, as ingest always does, to
@@ -133,6 +135,21 @@ def pick_release(releases: Sequence[Release], today: date) -> GtfsRelease:
     return max(candidates, key=lambda r: (r.service_start, r.revision))
 
 
+def pick_releases(
+    releases: Sequence[Release], days: Iterable[date]
+) -> list[GtfsRelease]:
+    """``pick_release`` for each of ``days``, each release once, oldest first.
+
+    Around a changeover, adjacent days have different releases: the one
+    published ahead of its start is wanted for the days from its start.
+
+    Raises:
+        ValueError: No release is in effect on one of ``days``.
+    """
+    picked = {pick_release(releases, day) for day in days}
+    return sorted(picked, key=lambda r: (r.service_start, r.revision))
+
+
 def fetch_releases(client: httpx.Client, token: str | None = None) -> list[Release]:
     """GET SEPTA's newest GTFS releases from GitHub's API.
 
@@ -161,32 +178,37 @@ def raw_gtfs_path(tag: str, root: Path = RAW_GTFS_DIR) -> Path:
 
 def fetch_gtfs(
     client: httpx.Client,
-    today: date,
+    days: Sequence[date],
     root: Path = RAW_GTFS_DIR,
     token: str | None = None,
-) -> tuple[GtfsRelease, Path, bool]:
-    """Save the GTFS release in effect on ``today``; skip it if already saved.
+) -> list[tuple[GtfsRelease, Path, bool]]:
+    """Save each GTFS release in effect on one of ``days``; skip those saved.
 
-    Returns the release, its path, and whether it was downloaded now
-    (False: the file was already there and checks out, e.g. restored from
-    the job's cache). An existing file that fails the check is downloaded
-    again. The download is checked against the API's size and SHA-256
-    (when given) as it streams; a mismatch leaves no file behind (and an
-    older one untouched).
+    Returns, per release (``pick_releases`` order), the release, its path,
+    and whether it was downloaded now (False: the file was already there
+    and checks out, e.g. restored from the job's cache). An existing file
+    that fails the check is downloaded again. Each download is checked
+    against the API's size and SHA-256 (when given) as it streams; a
+    mismatch leaves no file behind (and an older one untouched). Other
+    files in ``root`` are left alone.
 
     Raises:
         httpx.HTTPError: Network failure, timeout, or non-2xx status.
         pydantic.ValidationError: From :func:`fetch_releases`.
-        ValueError: No release in effect, or the download doesn't match.
+        ValueError: No release in effect on one of ``days``, or a download
+            doesn't match.
     """
-    release = pick_release(fetch_releases(client, token), today)
-    path = raw_gtfs_path(release.tag, root)
-    if path.is_file() and _matches(path, release):
-        return release, path, False
-    with client.stream("GET", release.url) as response:
-        response.raise_for_status()
-        write_chunks_atomic(_verified_chunks(response.iter_bytes(), release), path)
-    return release, path, True
+    saved = []
+    for release in pick_releases(fetch_releases(client, token), days):
+        path = raw_gtfs_path(release.tag, root)
+        downloaded = not (path.is_file() and _matches(path, release))
+        if downloaded:
+            with client.stream("GET", release.url) as response:
+                response.raise_for_status()
+                chunks = _verified_chunks(response.iter_bytes(), release)
+                write_chunks_atomic(chunks, path)
+        saved.append((release, path, downloaded))
+    return saved
 
 
 def _matches(path: Path, release: GtfsRelease) -> bool:

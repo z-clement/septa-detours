@@ -27,6 +27,7 @@ from septa_detours.ingest.gtfs import (
     fetch_gtfs,
     parse_releases,
     pick_release,
+    pick_releases,
     raw_gtfs_path,
 )
 
@@ -125,6 +126,25 @@ def test_nothing_in_effect_yet_is_an_error() -> None:
 def test_empty_list_is_an_error() -> None:
     with pytest.raises(ValueError, match="among 0 releases"):
         pick_release([], date(2026, 11, 27))
+
+
+def test_a_changeover_window_gets_both_releases_oldest_first() -> None:
+    days = [date(2026, 11, 22), date(2026, 11, 21), date(2026, 11, 20)]
+    assert pick_releases(REAL, days) == [
+        expected("v202611010", date(2026, 11, 1), 0),
+        expected("v202611220", date(2026, 11, 22), 0),
+    ]
+
+
+def test_a_quiet_window_gets_one_release() -> None:
+    days = [date(2026, 11, 26), date(2026, 11, 27), date(2026, 11, 28)]
+    assert pick_releases(REAL, days) == [expected("v202611220", date(2026, 11, 22), 0)]
+
+
+def test_a_window_day_with_no_release_is_an_error() -> None:
+    days = [date(2026, 7, 11), date(2026, 7, 12)]
+    with pytest.raises(ValueError, match="in effect on 2026-07-11"):
+        pick_releases(REAL, days)
 
 
 @pytest.mark.parametrize(
@@ -270,7 +290,7 @@ class FakeGitHub:
 def test_downloads_the_release_in_effect_untouched(tmp_path: Path) -> None:
     github = FakeGitHub()
     with github.client() as client:
-        release, path, downloaded = fetch_gtfs(client, TODAY, tmp_path / "gtfs")
+        [(release, path, downloaded)] = fetch_gtfs(client, [TODAY], tmp_path / "gtfs")
     assert (release.tag, downloaded) == ("v202611220", True)
     assert path == tmp_path / "gtfs" / "gtfs_public-v202611220.zip"
     assert path.read_bytes() == ZIP
@@ -282,10 +302,28 @@ def test_downloads_the_release_in_effect_untouched(tmp_path: Path) -> None:
     assert github.requests[0].headers["Accept"] == "application/vnd.github+json"
 
 
+def test_a_changeover_saves_the_missing_release_only(tmp_path: Path) -> None:
+    older = raw_gtfs_path("v202611010", tmp_path)
+    older.write_bytes(b"older feed, " * 30)
+    github = FakeGitHub()
+    days = [date(2026, 11, 21), date(2026, 11, 22)]
+    with github.client() as client:
+        saved = fetch_gtfs(client, days, tmp_path)
+    assert [(r.tag, path.name, downloaded) for r, path, downloaded in saved] == [
+        ("v202611010", "gtfs_public-v202611010.zip", False),
+        ("v202611220", "gtfs_public-v202611220.zip", True),
+    ]
+    assert github.urls() == [
+        f"{RELEASES_URL}?per_page=30",
+        f"{DOWNLOAD}/v202611220/gtfs_public.zip",
+        f"{OBJECTS}/v202611220",
+    ]
+
+
 def test_token_goes_to_the_api_only(tmp_path: Path) -> None:
     github = FakeGitHub()
     with github.client() as client:
-        fetch_gtfs(client, TODAY, tmp_path, token="ghs_secret")
+        fetch_gtfs(client, [TODAY], tmp_path, token="ghs_secret")
     auth = [r.headers.get("Authorization") for r in github.requests]
     assert auth == ["Bearer ghs_secret", None, None]
 
@@ -293,7 +331,7 @@ def test_token_goes_to_the_api_only(tmp_path: Path) -> None:
 def test_no_token_no_authorization(tmp_path: Path) -> None:
     github = FakeGitHub()
     with github.client() as client:
-        fetch_gtfs(client, TODAY, tmp_path)
+        fetch_gtfs(client, [TODAY], tmp_path)
     assert all("Authorization" not in r.headers for r in github.requests)
 
 
@@ -301,7 +339,7 @@ def test_a_saved_copy_that_checks_out_is_not_downloaded_again(tmp_path: Path) ->
     raw_gtfs_path("v202611220", tmp_path).write_bytes(ZIP)
     github = FakeGitHub()
     with github.client() as client:
-        release, path, downloaded = fetch_gtfs(client, TODAY, tmp_path)
+        [(release, path, downloaded)] = fetch_gtfs(client, [TODAY], tmp_path)
     assert (release.tag, downloaded) == ("v202611220", False)
     assert github.urls() == [f"{RELEASES_URL}?per_page=30"]
     assert path.read_bytes() == ZIP
@@ -316,7 +354,7 @@ def test_a_saved_copy_that_fails_the_check_is_replaced(
     raw_gtfs_path("v202611220", tmp_path).write_bytes(saved)
     github = FakeGitHub()
     with github.client() as client:
-        _, path, downloaded = fetch_gtfs(client, TODAY, tmp_path)
+        [(_, path, downloaded)] = fetch_gtfs(client, [TODAY], tmp_path)
     assert downloaded is True
     assert path.read_bytes() == ZIP
 
@@ -336,7 +374,7 @@ def test_a_bad_download_leaves_no_file(
     older.write_bytes(b"older feed")
     github = FakeGitHub(served)
     with github.client() as client, pytest.raises(ValueError, match=message):
-        fetch_gtfs(client, TODAY, tmp_path)
+        fetch_gtfs(client, [TODAY], tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["gtfs_public-v202611010.zip"]
     assert older.read_bytes() == b"older feed"
 
@@ -345,14 +383,14 @@ def test_without_a_digest_only_the_size_is_checked(tmp_path: Path) -> None:
     other = ZIP[:-1] + b"X"
     github = FakeGitHub(other, digest=False)
     with github.client() as client:
-        _, path, _ = fetch_gtfs(client, TODAY, tmp_path)
+        [(_, path, _)] = fetch_gtfs(client, [TODAY], tmp_path)
     assert path.read_bytes() == other
 
 
 def test_api_error_writes_nothing(tmp_path: Path) -> None:
     github = FakeGitHub(api_status=403)  # e.g. the rate limit
     with github.client() as client, pytest.raises(httpx.HTTPStatusError):
-        fetch_gtfs(client, TODAY, tmp_path / "gtfs")
+        fetch_gtfs(client, [TODAY], tmp_path / "gtfs")
     assert not (tmp_path / "gtfs").exists()
     assert len(github.requests) == 1
 
@@ -360,7 +398,7 @@ def test_api_error_writes_nothing(tmp_path: Path) -> None:
 def test_download_error_writes_nothing(tmp_path: Path) -> None:
     github = FakeGitHub(download_status=503)
     with github.client() as client, pytest.raises(httpx.HTTPStatusError):
-        fetch_gtfs(client, TODAY, tmp_path / "gtfs")
+        fetch_gtfs(client, [TODAY], tmp_path / "gtfs")
     assert not (tmp_path / "gtfs").exists()
 
 
@@ -378,28 +416,43 @@ def test_main_gtfs_reports_wrote_then_have(
     assert ingest_main.main(["gtfs"]) == 0
     assert capsys.readouterr().out == (
         "wrote data/raw/gtfs/gtfs_public-v202611220.zip "
-        "(v202611220, in effect since 2026-11-22)\n"
+        "(v202611220, in effect from 2026-11-22)\n"
         "have data/raw/gtfs/gtfs_public-v202611220.zip "
-        "(v202611220, in effect since 2026-11-22)\n"
+        "(v202611220, in effect from 2026-11-22)\n"
     )
     assert github.requests[0].headers["Authorization"] == "Bearer ghs_from_env"
 
 
-def test_main_gtfs_uses_the_date_it_is_given(
+@pytest.mark.parametrize(
+    ("today", "tags"),
+    [
+        # Two days before v202611220 starts: only the older feed.
+        (date(2026, 11, 20), ["v202611010"]),
+        # The day before: tomorrow is v202611220's first day.
+        (date(2026, 11, 21), ["v202611010", "v202611220"]),
+        # Its first day: yesterday was still the older feed's.
+        (date(2026, 11, 22), ["v202611010", "v202611220"]),
+        (date(2026, 11, 23), ["v202611220"]),
+    ],
+)
+def test_main_gtfs_saves_the_releases_of_yesterday_to_tomorrow(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    today: date,
+    tags: list[str],
 ) -> None:
-    # The day before v202611220 starts: the older feed is in effect.
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    monkeypatch.setattr(ingest_main, "septa_today", lambda: date(2026, 11, 21))
+    monkeypatch.setattr(ingest_main, "septa_today", lambda: today)
     github = FakeGitHub()
     monkeypatch.setattr(ingest_main, "make_client", github.client)
     assert ingest_main.main(["gtfs"]) == 0
-    assert capsys.readouterr().out == (
-        "wrote data/raw/gtfs/gtfs_public-v202611010.zip "
-        "(v202611010, in effect since 2026-11-01)\n"
+    starts = {"v202611010": "2026-11-01", "v202611220": "2026-11-22"}
+    assert capsys.readouterr().out == "".join(
+        f"wrote data/raw/gtfs/gtfs_public-{tag}.zip "
+        f"({tag}, in effect from {starts[tag]})\n"
+        for tag in tags
     )
     assert "Authorization" not in github.requests[0].headers
 
@@ -414,5 +467,5 @@ def test_main_gtfs_error_exits_one(
     monkeypatch.setattr(ingest_main, "make_client", FakeGitHub().client)
     assert ingest_main.main(["gtfs"]) == 1
     assert capsys.readouterr().err == (
-        "error: no GTFS release in effect on 2026-07-01 among 3 releases\n"
+        "error: no GTFS release in effect on 2026-06-30 among 3 releases\n"
     )
